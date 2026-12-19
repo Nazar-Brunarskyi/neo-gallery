@@ -1,0 +1,55 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  NeO Gallery: the temporary deployer role. It exists only between
+  permissions-up and permissions-down. Deployed and deleted by the account admin.
+
+Parameters:
+  Stage:
+    Type: String
+    Default: dev
+    AllowedPattern: '[a-z0-9-]+'
+    Description: Name of the deployment. Becomes part of the role name.
+
+Resources:
+  DeployerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub neo-${Stage}-deployer
+      Description: Deploys the NeO Gallery stacks. Created by permissions-up, deleted by permissions-down.
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          # Any identity of this account that is itself allowed to assume roles, in practice the admin.
+          - Effect: Allow
+            Principal:
+              AWS: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:root
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: deploy-through-cdk
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              # The deployer changes nothing by itself. It hands the work to the roles
+              # created by `cdk bootstrap`; what the stacks may create is limited by the
+              # execution policy given to that bootstrap.
+              - Sid: AssumeCdkBootstrapRoles
+                Effect: Allow
+                Action: sts:AssumeRole
+                Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-*
+              - Sid: ReadCdkBootstrapVersion
+                Effect: Allow
+                Action: ssm:GetParameter
+                Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/cdk-bootstrap/*
+              - Sid: ReadStacks
+                Effect: Allow
+                Action:
+                  - cloudformation:DescribeStacks
+                  - cloudformation:ListStacks
+                  - cloudformation:GetTemplate
+                Resource: '*'
+
+Outputs:
+  DeployerRoleArn:
+    Description: ARN of the deployer role.
+    Value: !GetAtt DeployerRole.Arn

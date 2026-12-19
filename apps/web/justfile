@@ -1,0 +1,16 @@
+# Module `web`: the web version (Vite + React).
+# The app is not generated yet: see README.md in this folder.
+
+# run the site locally
+dev:
+    pnpm dev
+
+# build the static site
+build:
+    pnpm build
+
+test:
+    pnpm test
+
+lint:
+    pnpm lint

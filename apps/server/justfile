@@ -1,0 +1,15 @@
+# Module `server`: the account server (Rust, AWS Lambda).
+
+# run the server locally
+dev:
+    cargo run -p neo-server
+
+# build the zip package for AWS Lambda
+build:
+    cargo lambda build -p neo-server --release --arm64
+
+test:
+    cargo test -p neo-server
+
+lint:
+    cargo clippy -p neo-server -- -D warnings

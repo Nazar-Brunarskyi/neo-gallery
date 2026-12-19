@@ -1,0 +1,16 @@
+# Module `desktop`: the Tauri app for macOS and Windows 10+.
+# The app is not generated yet: see README.md in this folder.
+
+# run the app in development mode
+dev:
+    pnpm tauri dev
+
+# build the app for the system this command runs on
+build:
+    pnpm tauri build
+
+test:
+    pnpm test
+
+lint:
+    pnpm lint

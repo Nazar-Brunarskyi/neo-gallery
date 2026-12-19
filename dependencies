@@ -1,0 +1,20 @@
+# Tools this project needs, by group and system.
+# Read by scripts/deps.sh:  sh scripts/deps.sh <check|install> <group|all>
+#
+# Columns: group, command that must exist, package on macOS, package on Windows.
+# A package is written as installer:name. Installers: brew, winget, cargo, npm.
+
+# group    command        macos                                        windows
+base       git            brew:git                                     winget:Git.Git
+base       just           brew:just                                    winget:Casey.Just
+base       rustup         brew:rustup                                  winget:Rustlang.Rustup
+base       node           brew:node@22                                 winget:OpenJS.NodeJS.LTS
+base       pnpm           npm:pnpm                                     npm:pnpm
+
+desktop    wasm-pack      brew:wasm-pack                               cargo:wasm-pack
+
+android    java           brew:temurin@21                              winget:EclipseAdoptium.Temurin.21.JDK
+android    cargo-ndk      cargo:cargo-ndk                              cargo:cargo-ndk
+
+infra      aws            brew:awscli                                  winget:Amazon.AWSCLI
+infra      cargo-lambda   brew:cargo-lambda/cargo-lambda/cargo-lambda  winget:CargoLambda.CargoLambda

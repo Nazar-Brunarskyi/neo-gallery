@@ -1,0 +1,19 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/core",
+    "crates/api",
+    "crates/core-ffi",
+    "crates/core-wasm",
+    "apps/server",
+    # "apps/desktop/src-tauri",  # add once the Tauri app is generated
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace.dependencies]
+neo-core = { path = "crates/core" }
+neo-api = { path = "crates/api" }

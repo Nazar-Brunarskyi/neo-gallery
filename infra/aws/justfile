@@ -1,0 +1,31 @@
+# Module `aws`: infrastructure. Every recipe is a thin wrapper over a script in scripts/.
+# Order of a deployment: permissions-up, up, permissions-down. `deploy` does all three.
+
+# sign in through the AWS CLI
+login:
+    sh scripts/login.sh
+
+# show which AWS identity the scripts would use
+whoami:
+    sh scripts/login.sh --show
+
+# admin creates the temporary deployer role
+permissions-up:
+    sh scripts/permissions-up.sh
+
+# admin deletes the deployer role
+permissions-down:
+    sh scripts/permissions-down.sh
+
+# deployer deploys the stacks (needs permissions-up first)
+up:
+    sh scripts/up.sh
+
+# permissions-up, up, permissions-down; permissions are removed even if the deploy fails
+deploy:
+    sh scripts/deploy.sh
+
+# destroy the stacks; permissions are added and removed around it
+[confirm("Destroy the NeO Gallery stacks in this AWS account?")]
+down:
+    sh scripts/down.sh

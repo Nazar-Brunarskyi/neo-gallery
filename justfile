@@ -1,0 +1,59 @@
+# NeO Gallery: the single entry point for every command.
+# Each zone has its own module next to its code. This file only connects the
+# modules and holds recipes that span several zones.
+# On Windows run `just` from Git Bash: every recipe and script uses sh.
+
+set dotenv-load
+
+mod core 'crates'
+mod desktop 'apps/desktop'
+mod web 'apps/web'
+mod android 'apps/android'
+mod server 'apps/server'
+mod aws 'infra/aws'
+
+# list every command
+default:
+    @{{ just_executable() }} --list --list-submodules
+
+# install the tools of a group: base, desktop, android, infra, all
+[group('setup')]
+deps-install group='base':
+    sh scripts/deps.sh install {{ group }}
+
+# check that the tools of a group are installed
+[group('setup')]
+deps-check group='base':
+    sh scripts/deps.sh check {{ group }}
+
+# install JavaScript dependencies
+[group('setup')]
+install:
+    pnpm install
+
+# Android end to end: core for Android, Kotlin bindings, then Gradle
+[group('build')]
+build-android: core::bindings android::build
+
+# web end to end: core as WebAssembly, then the site
+[group('build')]
+build-web: core::wasm web::build
+
+# Add desktop, web and android below once those apps are generated.
+
+# lint every zone that exists
+[group('check')]
+lint: core::lint server::lint
+
+# test every zone that exists
+[group('check')]
+test: core::test server::test
+
+# check that the agent files (rules, skills, roles, links) are consistent
+[group('check')]
+check-agents:
+    sh scripts/check-agents.sh
+
+# what CI runs
+[group('check')]
+ci: lint core::check-wasm test check-agents

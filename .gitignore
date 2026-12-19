@@ -1,0 +1,26 @@
+# Secrets and local settings
+.env
+
+# Rust
+/target/
+
+# JavaScript
+node_modules/
+dist/
+
+# Android
+.gradle/
+apps/android/**/build/
+local.properties
+
+# Generated from the Rust core (rebuilt by `just core bindings` and `just core wasm`)
+apps/android/core-bindings/src/main/kotlin/
+apps/android/core-bindings/src/main/jniLibs/
+packages/platform/wasm/
+
+# AWS CDK
+cdk.out/
+
+# OS
+.DS_Store
+Thumbs.db

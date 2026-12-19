@@ -1,0 +1,6 @@
+[package]
+name = "neo-api"
+description = "Request and response types shared by the core and the account server."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true

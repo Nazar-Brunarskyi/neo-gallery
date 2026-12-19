@@ -1,0 +1,9 @@
+# Scripts run in sh on every system, including Git Bash on Windows, so they must keep LF endings.
+* text=auto eol=lf
+*.sh text eol=lf
+justfile text eol=lf
+dependencies text eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.icns binary

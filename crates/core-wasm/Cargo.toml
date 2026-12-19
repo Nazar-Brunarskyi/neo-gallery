@@ -1,0 +1,9 @@
+[package]
+name = "neo-wasm"
+description = "WebAssembly wrapper that exposes neo-core to the web version."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+neo-core.workspace = true

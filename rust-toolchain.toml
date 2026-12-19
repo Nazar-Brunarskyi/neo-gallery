@@ -1,0 +1,5 @@
+[toolchain]
+channel = "1.99.1"
+components = ["rustfmt", "clippy"]
+# The core must always build for the browser (see ARCHITECTURE.md, rule 8).
+targets = ["wasm32-unknown-unknown"]

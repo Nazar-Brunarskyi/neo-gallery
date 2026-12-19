@@ -1,0 +1,94 @@
+# NeO Gallery
+
+Uploads photos and videos to S3 storage the user owns, and lets them browse and view the files.
+Clients: a desktop app (macOS, Windows 10+), an Android app, a web version. One Rust core serves
+all three, and each client talks to S3 directly. A small account server only signs users in and
+issues one-hour keys.
+
+Everything agents read lives in [.agents/](.agents/README.md): the architecture, rules by area,
+skills and roles. This file is the entry point.
+
+## State of the repo
+
+A skeleton. The Rust crates are empty stubs with no external dependencies. The desktop, web and
+Android apps and the CDK app are not generated yet; each of those folders has a `README.md` that
+says how it will be created. Do not assume code exists: look.
+
+## Core rules
+
+These apply to every task. Rules for one area are in the guides below.
+
+- [.agents/ARCHITECTURE.md](.agents/ARCHITECTURE.md) is the record of every decision. Items marked
+  `[decided]` are the owner's: if a task conflicts with one, stop and ask. Items marked `[proposed]`
+  may be followed, but say that you relied on one.
+- When an instruction and the code disagree, follow the code and fix the instruction in the same change.
+- Run everything through `just`. Do not invent a command that is not a recipe; add the recipe.
+- Before you report work as done, run `lint` and `test` for every zone you touched, and put the
+  output in your report. Say plainly what you could not run and why.
+- Keep a change inside the request and the zone it belongs to. No drive-by refactoring.
+- Everything in the repository is in English: code, comments, scripts, commit messages and all
+  documentation, including every `README.md`.
+- Say *viewing* (opening a file) or *thumbnail* (a small image in a list). Never *preview*.
+
+## Ask the owner first
+
+- Anything that changes a real AWS account: `just aws deploy`, `up`, `down`, `permissions-up`,
+  `permissions-down`, and any `aws` or `cdk` command that is not read-only.
+- Installing tools on the machine (`just deps-install`).
+- Committing or pushing.
+- Changing anything marked `[decided]`.
+
+## Commands
+
+`just` with no arguments lists every command.
+
+```
+just <zone> <verb>        # zones: core, desktop, web, android, server, aws
+                          # verbs: dev or run, build, test, lint, fmt
+just lint                 # every zone that exists
+just test
+just core check-wasm      # the core must build for the browser
+just check-agents         # rules, skills, roles and links are consistent
+just deps-check <group>   # groups: base, desktop, android, infra, all
+```
+
+## Read the guide for your area first
+
+Before your first edit, plan or review finding, open every guide whose paths the task touches.
+Reviewing a change counts: it touches the areas it changes.
+
+| Guide | Read it before you write or review |
+|---|---|
+| [.agents/rules/core.md](.agents/rules/core.md) | `crates/core`, `crates/api`: shared logic, S3, sync, bucket layout, thumbnails |
+| [.agents/rules/bindings.md](.agents/rules/bindings.md) | `crates/core-ffi`, `crates/core-wasm`, `apps/desktop/src-tauri`: the wrappers |
+| [.agents/rules/ui.md](.agents/rules/ui.md) | `packages/`, `apps/web`, `apps/desktop/src`: React screens and the platform interface |
+| [.agents/rules/android.md](.agents/rules/android.md) | `apps/android`: Kotlin, Compose, background sync |
+| [.agents/rules/server.md](.agents/rules/server.md) | `apps/server`, `crates/api`: the account server |
+| [.agents/rules/infra.md](.agents/rules/infra.md) | `infra/aws`: CDK, permissions, deploy scripts |
+| [.agents/rules/tooling.md](.agents/rules/tooling.md) | any `justfile`, `scripts/`, `dependencies` |
+
+## Skills
+
+Procedures for one kind of task. If your agent does not load skills by itself, read the file when
+its trigger applies.
+
+| Skill | Use it when |
+|---|---|
+| [changing-rust-core](.agents/skills/changing-rust-core/SKILL.md) | you add or change anything under `crates/` |
+| [adding-just-recipes](.agents/skills/adding-just-recipes/SKILL.md) | you add a command, a script or a required tool |
+| [deploying-aws-infra](.agents/skills/deploying-aws-infra/SKILL.md) | you deploy, destroy or change AWS infrastructure or its permissions |
+| [recording-architecture-decisions](.agents/skills/recording-architecture-decisions/SKILL.md) | the owner decides something, or you propose or change a design |
+| [maintaining-agent-files](.agents/skills/maintaining-agent-files/SKILL.md) | you change a rule, skill, role or this file |
+
+## Roles
+
+A role is a scope of work with its own owner. Take one by reading its file.
+
+| Role | Scope |
+|---|---|
+| [core-engineer](.agents/agents/core-engineer.md) | `crates/` |
+| [ui-engineer](.agents/agents/ui-engineer.md) | `packages/`, `apps/web`, `apps/desktop` |
+| [android-engineer](.agents/agents/android-engineer.md) | `apps/android` |
+| [backend-engineer](.agents/agents/backend-engineer.md) | `apps/server`, `crates/api` |
+| [infra-engineer](.agents/agents/infra-engineer.md) | `infra/aws`, `scripts/`, `dependencies`, every `justfile` |
+| [architecture-reviewer](.agents/agents/architecture-reviewer.md) | read-only review against the architecture and the rules |

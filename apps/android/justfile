@@ -1,0 +1,16 @@
+# Module `android`: the Android app (Kotlin + Jetpack Compose).
+# The project is not generated yet: see README.md in this folder.
+
+# build a debug APK
+build:
+    ./gradlew assembleDebug
+
+# install on a connected device or emulator
+run:
+    ./gradlew installDebug
+
+test:
+    ./gradlew test
+
+lint:
+    ./gradlew lint

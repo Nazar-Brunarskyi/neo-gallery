@@ -1,0 +1,9 @@
+[package]
+name = "neo-server"
+description = "Account server: sign-in, storages attached to an account, temporary keys."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+neo-api.workspace = true

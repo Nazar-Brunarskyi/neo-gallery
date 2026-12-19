@@ -1,0 +1,28 @@
+---
+paths:
+  - "**/justfile"
+  - "scripts/**"
+  - "infra/aws/scripts/**"
+  - "dependencies"
+---
+
+# Commands, scripts and tools
+
+`just` is the only entry point. A command that lives in someone's shell history does not exist.
+
+- **POSIX sh only.** `[check: sh -n <script>]` No bash-only syntax, no PowerShell. On Windows
+  recipes run in Git Bash. (I-15)
+- **Quote every path; no absolute paths.** `[review]` The project folder name contains a space. (I-14)
+- **Zone recipes in the zone's `justfile`; cross-zone order in the root one.** `[review]`
+- **Shared verbs.** `[review]` `dev` or `run`, `build`, `test`, `lint`, `fmt`. Add a verb only when none fits.
+- **A comment above every recipe.** `[check: just --list --list-submodules]` It becomes the description.
+- **More than a few lines, or any branching, is a script.** `[review]` Call it as `sh path/to/script.sh`, never by bare path.
+- **A tool a recipe needs is a row in `dependencies`,** added in the same change. `[check: sh scripts/deps.sh check all]`
+- **Installing tools needs the owner's say-so.** `[review]` Checking does not.
+
+For the step-by-step procedure use the skill [adding-just-recipes](../skills/adding-just-recipes/SKILL.md).
+
+## Done means
+
+The recipe appears in `just --list --list-submodules` with a description, you ran it, and you
+report what you could not run because a tool or an app is missing.

@@ -1,0 +1,9 @@
+[package]
+name = "neo-ffi"
+description = "UniFFI wrapper that exposes neo-core to Kotlin."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+neo-core.workspace = true
