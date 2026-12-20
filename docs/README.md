@@ -13,15 +13,15 @@ docs/
 ├── decisions/
 │   ├── README.md            the decision log: every decision of the project, in date order
 │   └── <topic>.md           decisions that belong to no single feature
-├── specs/                   approved designs: YYYY-MM-DD-<topic>.md
-└── plans/                   implementation plans: YYYY-MM-DD-<topic>.md
+├── specs/                   designs: YYYY-MM-DD-<topic>.md, working files kept out of git
+└── plans/                   implementation plans: YYYY-MM-DD-<topic>.md, kept out of git
 ```
 
 ## How to read it
 
 - To learn what a feature does, open its row in [the feature catalog](features/README.md), then its `feature.md`.
 - To learn why something is the way it is, find its id in [the decision log](decisions/README.md) and follow the link to the entry.
-- To learn what was agreed before work began, read its spec in [specs/](specs/) and its plan in [plans/](plans/).
+- To learn what was agreed before work began, read *Decision* and *Agreed* in its decision entry. Its spec and its plan are working files under `specs/` and `plans/`, kept out of git (D-31 in [the process decisions](decisions/process.md)), so they exist only in the clone where they were written.
 
 ## How to write it
 
@@ -59,7 +59,7 @@ Recorded in decisions.md (a link to that file): D-nn, D-nn.
 ## D-nn: The decision in one line
 
 Status: decided, YYYY-MM-DD
-Spec: a link to the spec, only when there is one
+Spec: the title and file name of the spec, without a link, only when there is one
 
 **Before.** The architecture at that moment, in the part this decision touches.
 
@@ -67,7 +67,7 @@ Spec: a link to the spec, only when there is one
 
 **Agreed.** What follows from it: the scope, rules and limits agreed on that basis.
 
-**Done.** What was built or changed because of it, with links to the spec, the plan and commits.
+**Done.** What was built or changed because of it, naming the spec and the plan, with the commit ids.
 
 **Changed.** What is different in the system afterwards.
 
@@ -92,7 +92,7 @@ Spec: a link to the spec, only when there is one
 | The owner decides, confirms or reverses something | The entry, the log row, and the inline mark in the architecture file if the text carries one |
 | A change alters how a feature behaves | That feature's `feature.md`, and *Done* and *Changed* of the decisions it carries out |
 | A new feature appears | A folder with both files and a catalog row |
-| A spec is approved | Its status; when the work ships, `implemented` |
+| A spec is approved | Its status, in the spec file, which is in no commit; when the work ships, `implemented` |
 | Something is learned about how a decision turned out | A dated line under *Outcome* |
 
 `just check-docs` checks the shape of this folder.

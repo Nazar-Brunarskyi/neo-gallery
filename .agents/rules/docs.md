@@ -25,6 +25,9 @@ is enforced and by what.
 - **A reversal is a new decision.** `[review]` The old entry's status becomes `superseded by D-nn`.
 - **Specs and plans are named `YYYY-MM-DD-<topic>.md`.** `[review]`
 - **A spec has a `| Status |` row in its header table.** `[check: just check-docs]`
+- **No tracked file links to a spec or a plan.** `[review]` They are kept out of git (D-31), so the
+  link works only in the clone that wrote them, where `just check-agents` cannot see it break.
+  Give the title and the file name in words.
 - **Keep `docs/` true in the same commit.** `[review]` The "Keeping it true" table in
   [docs/README.md](../../docs/README.md) names what is updated when.
 - **No link to a target that does not exist, also in examples.** `[check: just check-agents]`

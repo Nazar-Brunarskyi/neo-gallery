@@ -6,9 +6,7 @@ description: Use when about to commit, when a pre-commit check fails, or when a 
 # Committing changes
 
 The commit rules are the core rule and "Ask the owner first" in [AGENTS.md](../../../AGENTS.md), and
-[D-29](../../../docs/decisions/process.md). The design is section 7
-of [the spec](../../../docs/specs/2026-12-20-docs-flow-and-commit-harness.md). This skill is the
-procedure. The git hook runs the mechanical checks again at commit time; it does not replace the steps.
+[D-29](../../../docs/decisions/process.md). This skill is the procedure. The git hook runs the mechanical checks again at commit time; it does not replace the steps.
 
 ## Steps
 
@@ -52,6 +50,6 @@ Two findings stop it and go to the owner instead of being committed:
 - Never use `--no-verify`. If a hook fails, fix the cause. If the hook itself is wrong, tell the owner.
 - In a project, the session that runs the plan commits. Implementer subagents write the change
   and report; they do not commit and do not start reviewers. Superpowers' task review runs after
-  the task's commits (spec section 6), and what it finds is committed through this procedure too.
+  the task's commits (D-28), and what it finds is committed through this procedure too.
 
 If the hook is not active in your clone, run `just hooks-install`.

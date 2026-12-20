@@ -5,9 +5,8 @@ description: Use when starting any change to the repository, before the first ed
 
 # Planning a change
 
-The flow is [D-28](../../../docs/decisions/process.md). The design is section 6 of
-[the spec](../../../docs/specs/2026-12-20-docs-flow-and-commit-harness.md). This skill is the
-procedure. Commits go through [committing-changes](../committing-changes/SKILL.md); the shape of
+The flow is D-28, and D-31 keeps specs and plans out of git; both are in
+[the process decisions](../../../docs/decisions/process.md). This skill is the procedure. Commits go through [committing-changes](../committing-changes/SKILL.md); the shape of
 specs, plans and decisions is in [the docs rule](../../rules/docs.md).
 
 ## 1. Size the change
@@ -36,8 +35,9 @@ When unsure, it is a project.
 
 No stop is skipped, and approval is never inferred from silence, from a "keep going" about
 something else, or from the size of the change. Nothing but the spec (and, for a project, its plan
-after the first approval) is written before the approval that covers it. A spec is
-committed after the owner approves it, not when it is written.
+after the first approval) is written before the approval that covers it. A spec and a plan are
+never committed: `docs/specs/` and `docs/plans/` are in `.gitignore`, and no tracked file links to
+one. Name it in words, with its file name.
 
 Superpowers runs the steps: `brainstorming`, `writing-plans`, `subagent-driven-development`. A tool
 without it follows the same steps by hand.
@@ -49,7 +49,7 @@ without it follows the same steps by hand.
 | Spec in `docs/superpowers/specs/` | `docs/specs/YYYY-MM-DD-<topic>.md` |
 | Plan in `docs/superpowers/plans/` | `docs/plans/YYYY-MM-DD-<topic>.md` |
 | The design is approved from the written document | The owner approves the design artifact and the spec together |
-| The spec is committed as soon as it is written | It is committed after the owner approves it |
+| The spec is committed as soon as it is written | Specs and plans are never committed; they stay out of git |
 | "A quick, clear task: do it" | Nothing is edited before one explicit approval |
 | Implementers commit per task | The session that runs the plan commits, through `committing-changes` |
 | A task is reviewed once, after its commit | That review stays, and the repository's review runs before each commit as well |

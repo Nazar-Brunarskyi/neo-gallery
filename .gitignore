@@ -21,9 +21,13 @@ packages/platform/wasm/
 # AWS CDK
 cdk.out/
 
-# Superpowers specs and plans (working files, kept out of git)
+# Files the Superpowers plugin writes (working files, kept out of git): specs and plans,
+# its state folder, and its default folders for specs and plans and for linked worktrees
 docs/specs/
 docs/plans/
+.superpowers/
+docs/superpowers/
+.worktrees/
 
 # Knowledge graph (local, rebuilt by just graph)
 graphify-out/

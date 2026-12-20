@@ -137,7 +137,7 @@ All `[decided]` unless marked.
 │   └── scripts/          sh scripts behind `just aws ...`
 ├── scripts/              repo-wide scripts: deps.sh, check-agents.sh, check-docs.sh, pre-commit.sh, graph-rebuild.sh, tests/
 ├── dependencies          the tools the project needs, by group and system
-├── docs/                 feature catalog, decision history, specs and plans
+├── docs/                 feature catalog, decision history; specs and plans, out of git
 ├── .githooks/            tracked git hooks; each calls a script in scripts/
 ├── .agents/              this file, rules, skills and roles for coding agents
 └── justfile              the single entry point for every command
@@ -239,9 +239,10 @@ The rules that keep the design intact. Each names what catches a violation: a co
   plan, approval, implementation, on a `work/<topic>` branch merged into `main` with a fast-forward
   when the owner says so; a small change gets one approval on a chat design and goes on `main`;
   the commit is asked of the owner, as outside any plan. Each task gets two reviews: the repository's and Superpowers' own. (D-28) `[decided]`
-  Specs and plans are committed under `docs/specs/` and `docs/plans/`, and implementer subagents do
-  not commit; the session that runs the plan does. `[proposed]` The procedure is the skill
-  `planning-a-change`.
+  Specs and plans are written under `docs/specs/` and `docs/plans/` and kept out of git, like
+  everything else the Superpowers plugin writes. (D-31) `[decided]` No tracked file links to a spec
+  or a plan, and implementer subagents do not commit; the session that runs the plan does.
+  `[proposed]` The procedure is the skill `planning-a-change`.
 - **Knowledge graph.** Graphify builds a graph of the code and of the structure of the Markdown
   files with `just graph`. It is local to each clone, kept out of git in `graphify-out/`, and
   refreshed in the background by the hooks in `.githooks/` through `scripts/graph-rebuild.sh`; the
