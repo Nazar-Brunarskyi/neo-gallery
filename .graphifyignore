@@ -14,5 +14,5 @@ graphify-out/
 # Skills and roles are procedures read in full by agents, not code or documentation to search.
 .agents/skills/
 .agents/agents/
-# Plans are working files that change a lot and are kept out of git.
+# Plans are working files that change a lot, not documentation to search.
 docs/plans/

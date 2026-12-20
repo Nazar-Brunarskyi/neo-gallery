@@ -40,11 +40,9 @@ connects to" question.
 
 ## Never run here
 
-| Command | Why |
-|---|---|
-| `graphify install` | writes Graphify's own skill files outside `.agents/` (D-19) |
-| `graphify hook install` | writes into `.git/hooks`, next to the hooks in `.githooks/` that already refresh the graph |
-| `graphify claude install` | writes into `CLAUDE.md` and `.claude/`, which hold only a link and `settings.json` (D-19) |
+`graphify install`, `graphify hook install` and `graphify claude install` write into
+`.git/hooks`, `CLAUDE.md` and `.claude/`, which this repository manages itself: the hooks are in
+`.githooks/`, and the agent files are under `.agents/` (D-19).
 
 The two guards in `.claude/settings.json` add a reminder to query the graph first. They are
 silent when `graphify` or the graph is missing, and they never block a call.

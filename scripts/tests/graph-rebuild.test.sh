@@ -82,4 +82,27 @@ expect_out "8 post-commit rebuilds" "rebuild" \
 expect_out "9 post-checkout of a branch rebuilds" "rebuild" \
     run_in "$repo" GRAPHIFY_BIN="$stub" sh "$SCRIPT" post-checkout a b 1
 
+# 10: a rebase in progress (a rebase-merge folder in the git dir).
+repo=$(new_repo)
+stub=$(add_graph "$repo")
+mkdir "$repo/.git/rebase-merge"
+expect_out "10 post-commit during a rebase" "skip: operation in progress" \
+    run_in "$repo" GRAPHIFY_BIN="$stub" sh "$SCRIPT" post-commit
+
+# 11: a merge in progress (MERGE_HEAD in the git dir).
+repo=$(new_repo)
+stub=$(add_graph "$repo")
+: >"$repo/.git/MERGE_HEAD"
+expect_out "11 post-checkout during a merge" "skip: operation in progress" \
+    run_in "$repo" GRAPHIFY_BIN="$stub" sh "$SCRIPT" post-checkout a b 1
+
+# 12: HOME is unset, the real (not dry) run: the exit code is still 0.
+repo=$(new_repo)
+stub=$(add_graph "$repo")
+if (unset HOME; cd "$repo" && GRAPHIFY_BIN="$stub" sh "$SCRIPT" post-commit >/dev/null 2>&1); then
+    pass
+else
+    fail_case "12 HOME unset" "expected exit 0"
+fi
+
 finish
