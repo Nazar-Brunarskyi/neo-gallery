@@ -1,6 +1,6 @@
 # Process: decisions
 
-Decisions about how the repository is documented and run, oldest first. They belong to no single feature. Sources: [the architecture file](../../.agents/ARCHITECTURE.md), the specs in [docs/specs](../specs/2026-12-20-docs-flow-and-commit-harness.md) and git history.
+Decisions about how the repository is documented and run, oldest first. They belong to no single feature. Sources: [the architecture file](../../.agents/ARCHITECTURE.md), the specs in [docs/specs](../specs/) and git history.
 
 ## D-27: Documentation lives in docs/, and the decision log moves there
 
@@ -32,7 +32,7 @@ Spec: [Documentation, work flow and commit harness: design](../specs/2026-12-20-
 
 **Done.** The skill `.agents/skills/planning-a-change/SKILL.md`, the section "How work flows" in `AGENTS.md`, the "Work flow" bullet under "Tooling" in `.agents/ARCHITECTURE.md`, and the Superpowers paragraph in `.agents/README.md`. Task 6 of the plan [2026-12-20-docs-flow-and-commit-harness.md](../plans/2026-12-20-docs-flow-and-commit-harness.md) writes them, and that plan is run under the flow it defines. 2026-12-20: carried out in commits 97fbc48, f4d7f23 and e283313.
 
-**Changed.** Nothing yet.
+**Changed.** 2026-12-20: work on the repository starts with its size in one line. A project goes spec and design artifact, approval, plan, approval, implementation, on a `work/<topic>` branch, with specs and plans committed under `docs/specs/` and `docs/plans/`; a small change gets one approval on a chat design and goes on `main`. The skill `planning-a-change` is the procedure.
 
 **Outcome.** Nothing yet.
 
@@ -49,7 +49,7 @@ Spec: [Documentation, work flow and commit harness: design](../specs/2026-12-20-
 
 **Done.** `scripts/pre-commit.sh` with its tests `scripts/tests/pre-commit.test.sh`, the hook `.githooks/pre-commit`, the skill `.agents/skills/committing-changes/SKILL.md`, the recipes `just pre-commit` and `just hooks-install`, and the changes to `AGENTS.md` and `.agents/ARCHITECTURE.md`. Task 5 of the plan [2026-12-20-docs-flow-and-commit-harness.md](../plans/2026-12-20-docs-flow-and-commit-harness.md) carries it out. 2026-12-20: carried out in commits 84ded08, 3f6b55c and 7e903d4.
 
-**Changed.** Nothing yet.
+**Changed.** 2026-12-20: in a clone where `just hooks-install` has turned the hooks on, every commit runs `scripts/pre-commit.sh`, which maps the staged paths to `sh -n`, `just check-agents`, `just check-docs` and the lint of the touched zones, and a failed check stops the commit. Every commit follows the skill `committing-changes`: a review of the staged change, its findings fixed in a separate commit, and an approved plan authorising the commits it lists.
 
 **Outcome.** Nothing yet.
 
@@ -66,6 +66,6 @@ Spec: [Documentation, work flow and commit harness: design](../specs/2026-12-20-
 
 **Done.** `scripts/graph-rebuild.sh` with its tests `scripts/tests/graph-rebuild.test.sh`, the hooks `.githooks/post-commit`, `.githooks/post-checkout`, `.githooks/post-merge` and `.githooks/post-rewrite`, `.graphifyignore`, the skill `.agents/skills/using-the-code-graph/SKILL.md`, the recipe `just graph`, the group `agents` in `dependencies` and the installer `uv` in `scripts/deps.sh`, the two guards in `.claude/settings.json`, and the changes to `.gitignore`, `scripts/check-agents.sh`, `AGENTS.md`, `.agents/ARCHITECTURE.md` and `.agents/README.md`. Task 7 of the plan [2026-12-20-docs-flow-and-commit-harness.md](../plans/2026-12-20-docs-flow-and-commit-harness.md) carries it out. On 2026-12-20 the first `just graph` built the graph: 311 nodes, 339 edges and 63 communities, all extracted from files with no model. 2026-12-20: carried out in commits dba8e87 and a82d6e1.
 
-**Changed.** Nothing yet.
+**Changed.** 2026-12-20: `just graph` builds a graph of the code and of the structure of the Markdown files in `graphify-out/`, outside git, and the hooks `post-commit`, `post-checkout`, `post-merge` and `post-rewrite` refresh an existing graph in the background through `scripts/graph-rebuild.sh`. Two guards in `.claude/settings.json` add Graphify's note to tool calls, and the skill `using-the-code-graph` says how the graph is used.
 
 **Outcome.** 2026-12-20: the graph holds little of the product, because the Rust crates are stubs.

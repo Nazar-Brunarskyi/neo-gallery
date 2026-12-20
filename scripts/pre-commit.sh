@@ -32,8 +32,17 @@ else
     ROOT=$(git rev-parse --show-toplevel)
     cd "$ROOT"
     git -c core.quotepath=off diff --cached --no-renames --name-only --diff-filter=ACMRD >"$PATHS"
+    # Git still prints a name with a tab, a double quote or a backslash in C quotes,
+    # which no pattern below would match.
+    if grep -q '^"' "$PATHS"; then
+        grep '^"' "$PATHS" | while IFS= read -r path; do
+            printf 'pre-commit: %s: the hook cannot check a file name with a tab, a quote or a backslash. Rename the file.\n' "$path" >&2
+        done
+        exit 1
+    fi
 fi
 
+# A zone joins this table when it joins the root lint and test recipes.
 # Maps every path to its checks. A deleted path selects the same just checks
 # as a changed one: a link may now point nowhere. Every "just" check is added at most once.
 agents=0
@@ -80,20 +89,33 @@ if [ ! -s "$CHECKS" ]; then
 fi
 
 if grep -q '^just ' "$CHECKS" && ! command -v "$JUST_BIN" >/dev/null 2>&1; then
-    printf "pre-commit: 'just' is not on PATH. Install it with: sh scripts/deps.sh install base\n" >&2
+    {
+        printf "pre-commit: 'just' is not on PATH.\n"
+        printf 'The program that ran git may have a shorter PATH than a terminal. The PATH it saw:\n'
+        printf '  %s\n' "${PATH:-}"
+        printf "Commit from a terminal, or add the folder of 'just' to that program's PATH.\n"
+        printf "If 'just' is not installed, install it with: sh scripts/deps.sh install base\n"
+    } >&2
     exit 1
 fi
 
-failed=0
+# Every check runs, also after one fails. </dev/null keeps a check that reads
+# stdin from swallowing the rest of the list.
+failed=""
 while IFS= read -r line; do
     printf 'pre-commit: %s\n' "$line"
+    ok=1
     case "$line" in
-        "sh -n "*) sh -n -- "${line#sh -n }" || failed=1 ;;
+        "sh -n "*) sh -n -- "${line#sh -n }" </dev/null || ok=0 ;;
         "just "*)
             # shellcheck disable=SC2086
-            "$JUST_BIN" ${line#just } || failed=1
+            "$JUST_BIN" ${line#just } </dev/null || ok=0
             ;;
     esac
+    [ "$ok" -eq 1 ] || failed="${failed:+$failed; }$line"
 done <"$CHECKS"
 
-exit "$failed"
+if [ -n "$failed" ]; then
+    printf 'pre-commit: FAILED: %s\n' "$failed" >&2
+    exit 1
+fi

@@ -16,6 +16,7 @@ A skeleton: the folder structure, commands, scripts and empty Rust crates. The d
 sh scripts/deps.sh check base      # which of the required tools are already installed
 sh scripts/deps.sh install base    # install the missing ones
 just                               # list every command
+just hooks-install                 # turn on the git hooks in .githooks/ for this clone
 ```
 
 On Windows, run commands from Git Bash: every recipe and script is written in `sh`.

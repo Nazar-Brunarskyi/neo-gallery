@@ -40,7 +40,9 @@ These apply to every task. Rules for one area are in the guides below.
 - Anything that changes a real AWS account: `just aws deploy`, `up`, `down`, `permissions-up`,
   `permissions-down`, and any `aws` or `cdk` command that is not read-only.
 - Installing tools on the machine (`just deps-install`).
-- Committing, unless an approved plan lists the commit; a listed commit's fix commits are covered. Pushing, always. Merging a `work/` branch into `main`.
+- Committing, unless an approved plan lists the commit; a listed commit's fix commits are covered.
+- Pushing, always.
+- Merging a `work/` branch into `main`.
 - Changing anything marked `[decided]`.
 
 ## How work flows
@@ -51,7 +53,7 @@ These apply to every task. Rules for one area are in the guides below.
   reasonable shape) goes: spec and design artifact, approval, plan, approval, implementation, on a
   `work/<topic>` branch.
 - A small change gets its design in the chat and one approval, and goes on `main`; the commit is asked of the owner.
-- Nothing is edited before the approval. No stop is skipped or inferred.
+- Nothing but the spec (and, for a project, its plan after the first approval) is written before the approval that covers it. No stop is skipped or inferred.
 
 ## Commands
 
@@ -64,7 +66,7 @@ just lint                 # every zone that exists
 just test
 just core check-wasm      # the core must build for the browser
 just check-agents         # rules, skills, roles and links are consistent
-just check-docs           # the shape of docs/: features, decisions, specs, plans
+just check-docs           # the shape of docs/: features, decisions, the status row of specs
 just test-scripts         # the tests of the sh scripts
 just pre-commit           # the checks the commit hook runs, on the staged files
 just hooks-install        # turn on the tracked git hooks in this clone
@@ -85,7 +87,7 @@ Reviewing a change counts: it touches the areas it changes.
 | [.agents/rules/android.md](.agents/rules/android.md) | `apps/android`: Kotlin, Compose, background sync |
 | [.agents/rules/server.md](.agents/rules/server.md) | `apps/server`, `crates/api`: the account server |
 | [.agents/rules/infra.md](.agents/rules/infra.md) | `infra/aws`: CDK, permissions, deploy scripts |
-| [.agents/rules/tooling.md](.agents/rules/tooling.md) | any `justfile`, `scripts/`, `dependencies` |
+| [.agents/rules/tooling.md](.agents/rules/tooling.md) | any `justfile`, `scripts/`, `.githooks/`, `dependencies` |
 | [.agents/rules/docs.md](.agents/rules/docs.md) | `docs/`: features, decisions, specs, plans |
 
 ## Skills
@@ -114,5 +116,5 @@ A role is a scope of work with its own owner. Take one by reading its file.
 | [ui-engineer](.agents/agents/ui-engineer.md) | `packages/`, `apps/web`, `apps/desktop` |
 | [android-engineer](.agents/agents/android-engineer.md) | `apps/android` |
 | [backend-engineer](.agents/agents/backend-engineer.md) | `apps/server`, `crates/api` |
-| [infra-engineer](.agents/agents/infra-engineer.md) | `infra/aws`, `scripts/`, `dependencies`, every `justfile` |
+| [infra-engineer](.agents/agents/infra-engineer.md) | `infra/aws`, `scripts/`, `.githooks/`, `dependencies`, every `justfile` |
 | [architecture-reviewer](.agents/agents/architecture-reviewer.md) | read-only review against the architecture and the rules |

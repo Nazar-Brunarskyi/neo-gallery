@@ -35,7 +35,8 @@ When unsure, it is a project.
   [recording-architecture-decisions](../recording-architecture-decisions/SKILL.md).
 
 No stop is skipped, and approval is never inferred from silence, from a "keep going" about
-something else, or from the size of the change. Nothing is edited before the approval. A spec is
+something else, or from the size of the change. Nothing but the spec (and, for a project, its plan
+after the first approval) is written before the approval that covers it. A spec is
 committed after the owner approves it, not when it is written.
 
 Superpowers runs the steps: `brainstorming`, `writing-plans`, `subagent-driven-development`. A tool

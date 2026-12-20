@@ -173,6 +173,13 @@ root=$(new_root); good_tree "$root"
 fence "$root/docs/features/viewing/decisions.md"
 fence "$root/.agents/rules/a.md"
 expect_ok "19 fenced blocks are skipped" sh "$CHECK" "$root"
+printf '%s\n' '```' '| [D-88](nowhere.md) | An example | x | 2026-01-01 |' '```' \
+    >>"$root/docs/decisions/README.md"
+expect_ok "19b a fenced row in the log is skipped" sh "$CHECK" "$root"
+file="$root/docs/features/viewing/feature.md"
+{ printf '%s\n' '```' 'Status: done' '```'; cat "$file"; } >"$file.tmp"
+mv "$file.tmp" "$file"
+expect_ok "19c a fenced Status line in a feature.md is skipped" sh "$CHECK" "$root"
 
 # 20
 root=$(new_root); good_tree "$root"
@@ -198,5 +205,30 @@ expect_fail "22 problem count" "check-docs: 2 problem(s)" sh "$CHECK" "$root"
 root=$(new_root); good_tree "$root"
 rm "$root/docs/decisions/README.md"
 expect_fail "23 decisions README missing" "docs/decisions/README.md is missing" sh "$CHECK" "$root"
+
+# 24: CRLF line endings and trailing blanks on a heading are not problems.
+root=$(new_root); good_tree "$root"
+for file in "$root/docs/features/viewing/feature.md" "$root/docs/features/viewing/decisions.md" \
+    "$root/docs/decisions/README.md"; do
+    awk '{ printf "%s\r\n", $0 }' "$file" >"$file.tmp"
+    mv "$file.tmp" "$file"
+done
+expect_ok "24 CRLF line endings" sh "$CHECK" "$root"
+root=$(new_root); good_tree "$root"
+file="$root/docs/features/viewing/feature.md"
+sed 's/^## Where it runs$/## Where it runs  /' "$file" >"$file.tmp"
+mv "$file.tmp" "$file"
+expect_ok "24b trailing blanks on a heading" sh "$CHECK" "$root"
+
+# 25: a decision with two rows in the log.
+root=$(new_root); good_tree "$root"
+printf '| [D-16](../features/viewing/decisions.md) | A title | viewing | 2026-12-19 |\n' \
+    >>"$root/docs/decisions/README.md"
+expect_fail "25 two log rows for one id" "log has two rows for D-16" sh "$CHECK" "$root"
+
+# 26: a superseded decision.
+root=$(new_root); good_tree "$root"
+{ printf '# Decisions of viewing\n\n'; entry D-16 "superseded by D-17"; } >"$root/docs/features/viewing/decisions.md"
+expect_ok "26 superseded by D-nn" sh "$CHECK" "$root"
 
 finish

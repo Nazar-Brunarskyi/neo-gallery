@@ -21,7 +21,7 @@ docs/
 
 - To learn what a feature does, open its row in [the feature catalog](features/README.md), then its `feature.md`.
 - To learn why something is the way it is, find its id in [the decision log](decisions/README.md) and follow the link to the entry.
-- To learn what was agreed before work began, read the spec in [specs](specs/2026-12-20-docs-flow-and-commit-harness.md) and the plan in [plans](plans/2026-12-20-docs-flow-and-commit-harness.md).
+- To learn what was agreed before work began, read its spec in [specs/](specs/) and its plan in [plans/](plans/).
 
 ## How to write it
 
@@ -80,7 +80,7 @@ Spec: a link to the spec, only when there is one
 - Ids are `D-nn` for decided and `P-nn` for proposed. They are never reused and never renumbered. A decided entry has the status `decided, <date>`; a proposed one has `proposed, <date>`.
 - A decision has exactly one entry: in the feature whose behaviour it changes, or in a topic file under `docs/decisions/` if it changes no feature or several. Entries are in date order, oldest first.
 - *Before*, *Decision* and *Agreed* are written when the decision is made and are not edited later. *Done*, *Changed* and *Outcome* grow: new lines are added with their date, old lines stay.
-- A part with nothing to say yet reads `Nothing yet.` A part of a carried-over decision whose content was never written down reads `Not recorded.` Nothing is invented.
+- A part with nothing to say yet reads `Nothing yet.` A part of a carried-over decision whose content was never written down says in a sentence what was not recorded, for example "The alternatives and the reason are not recorded."; a part with nothing at all to say about the past reads `Not recorded.` Nothing is invented.
 - A reversal is a new decision. The old entry's status becomes `superseded by D-nn`.
 - A confirmed proposal keeps its entry. Its heading takes the new `D-nn` id, and the status line names the old one, for example `decided, 2026-12-22 (was P-06, proposed 2026-12-19)`.
 - Every entry has one row in the decision log, and every row has an entry.

@@ -2,6 +2,7 @@
 paths:
   - "**/justfile"
   - "scripts/**"
+  - ".githooks/**"
   - "infra/aws/scripts/**"
   - "dependencies"
 ---

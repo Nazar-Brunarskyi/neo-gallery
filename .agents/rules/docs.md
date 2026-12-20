@@ -20,7 +20,8 @@ is enforced and by what.
 - **Never edit *Before*, *Decision* or *Agreed* after they are written.** `[review]` *Done*,
   *Changed* and *Outcome* only gain dated lines.
 - **Nothing is invented.** `[review]` A part with nothing to say reads `Nothing yet.`; a part whose
-  content was never written down reads `Not recorded.`
+  content was never written down says in a sentence what was not recorded; a part with nothing at
+  all to say about the past reads `Not recorded.`
 - **A reversal is a new decision.** `[review]` The old entry's status becomes `superseded by D-nn`.
 - **Specs and plans are named `YYYY-MM-DD-<topic>.md`.** `[review]`
 - **A spec has a `| Status |` row in its header table.** `[check: just check-docs]`

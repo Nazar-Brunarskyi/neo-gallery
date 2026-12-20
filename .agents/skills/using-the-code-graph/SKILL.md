@@ -29,6 +29,9 @@ connects to" question.
 
 ## Build and refresh
 
+- `just deps-check agents` shows whether `graphify` is installed. `just deps-install agents`
+  installs it, with the owner's say-so: installing tools is on the "Ask the owner first" list in
+  [AGENTS.md](../../../AGENTS.md).
 - `just graph` builds the graph, or refreshes it. It reads code and the structure of Markdown
   files locally, with no model and no network.
 - After a commit, a branch switch, a merge and a rebase, the hooks in `.githooks/` refresh a graph
@@ -44,5 +47,15 @@ connects to" question.
 `.git/hooks`, `CLAUDE.md` and `.claude/`, which this repository manages itself: the hooks are in
 `.githooks/`, and the agent files are under `.agents/` (D-19).
 
-The two guards in `.claude/settings.json` add a reminder to query the graph first. They are
-silent when `graphify` or the graph is missing, and they never block a call.
+## The session guards
+
+The two guards in `.claude/settings.json` add a note to a tool call. The wording is Graphify's
+own: it says the query is mandatory before files are read, even in subagents, or that the graph
+may be stale and `graphify update` should run. This repository treats the note as advice:
+
+- A file whose path is already known is read directly. The guides named in `AGENTS.md` are read
+  first, as before.
+- The refresh is `just graph`, never `graphify update` typed by hand. A read-only role does not
+  refresh.
+
+The guards are silent when `graphify` or the graph is missing, and they never block a call.

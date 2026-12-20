@@ -246,8 +246,9 @@ The rules that keep the design intact. Each names what catches a violation: a co
   files with `just graph`. It is local to each clone, kept out of git in `graphify-out/`, and
   refreshed in the background by the hooks in `.githooks/` through `scripts/graph-rebuild.sh`; the
   model-based pass is the owner's manual step, and Graphify's own installers are never run.
-  (D-30) `[decided]` Two `PreToolUse` guards in `.claude/settings.json` remind a session to query
-  the graph first. `[proposed]` The procedure is the skill `using-the-code-graph`.
+  (D-30) `[decided]` Two `PreToolUse` guards in `.claude/settings.json` add Graphify's note to
+  query the graph first, which this repository treats as advice. `[proposed]` The procedure is
+  the skill `using-the-code-graph`.
 
 ## AWS
 
