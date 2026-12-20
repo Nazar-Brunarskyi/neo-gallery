@@ -71,7 +71,8 @@ log="$HOME/.cache/graphify-rebuild.log"
 mkdir -p "$HOME/.cache" 2>/dev/null || exit 0
 # Detached: the git command does not wait for the update.
 (
-    printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$hook"
+    # Every clone on the machine shares the log: the line names the repository.
+    printf '%s %s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$hook" "$root"
     "$GRAPHIFY_BIN" update .
 ) </dev/null >>"$log" 2>&1 &
 exit 0

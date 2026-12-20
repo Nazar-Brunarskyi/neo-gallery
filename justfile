@@ -40,6 +40,7 @@ build-android: core::bindings android::build
 build-web: core::wasm web::build
 
 # Add desktop, web and android below once those apps are generated.
+# A zone joins the pre-commit hook (scripts/pre-commit.sh) when it joins lint and test.
 
 # lint every zone that exists
 [group('check')]
@@ -54,7 +55,7 @@ test: core::test server::test test-scripts
 check-agents:
     sh scripts/check-agents.sh
 
-# check the shape of docs/: catalog, decision entries, log, specs
+# check the shape of docs/: catalog, decision entries, log, the status row of specs
 [group('check')]
 check-docs:
     sh scripts/check-docs.sh

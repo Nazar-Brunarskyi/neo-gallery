@@ -16,7 +16,7 @@ Everything agents read lives in `.agents/`. Tool folders such as `.claude/` only
 | a constraint for one area of the repo | the matching file in `.agents/rules/` |
 | a multi-step procedure used for some tasks | a skill in `.agents/skills/<name>/SKILL.md` |
 | a scope of work with its own owner | a role in `.agents/agents/<name>.md` |
-| what the system is and why | `.agents/ARCHITECTURE.md`, through the skill `recording-architecture-decisions` |
+| what the system is, or why it is so | what it is in `.agents/ARCHITECTURE.md`, why in [the decision log](../../../docs/decisions/README.md), through the skill `recording-architecture-decisions` |
 
 ## Before adding a rule
 

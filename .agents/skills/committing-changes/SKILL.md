@@ -14,11 +14,14 @@ procedure. The git hook runs the mechanical checks again at commit time; it does
 
 1. Stage this change's files by name. Never `git add -A` or `git add .`.
 2. Run `just pre-commit`, then `just <zone> test` for every touched zone that the root `test`
-   recipe lists (today `core` and `server`), and `just core check-wasm` when `crates/` is touched.
-   Fix every failure before going on.
+   recipe lists, `just test-scripts` when `scripts/` or `.githooks/` is touched, and
+   `just core check-wasm` when `crates/` is touched. Fix every failure before going on. The
+   hook's checks read the working tree, not the staged content, so a partly staged file or an
+   untracked scratch `.md` can fail or pass a commit it is not part of.
 3. Review the staged change. The `architecture-reviewer` role reads `git diff --cached` against
    the rules for the paths touched, the invariants, the `[decided]` items, the approved spec when
-   there is one, and the documentation loop. A tool without subagents does this review itself.
+   there is one, and the documentation loop, and looks for a secret in the change. A tool without
+   subagents does this review itself.
 4. Commit the change as staged, whatever the review found, unless a finding stops the commit
    (see below).
 5. If there are findings, fix them, run step 2 again, and commit the fixes separately. The subject

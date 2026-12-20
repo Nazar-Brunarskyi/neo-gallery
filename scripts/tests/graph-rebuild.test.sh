@@ -1,8 +1,9 @@
 #!/bin/sh
 # Tests for scripts/graph-rebuild.sh. Run from the repository root.
 #
-# Every case runs with GRAPH_REBUILD_DRY_RUN=1 in a throwaway git repository,
-# so nothing is started. A stub stands in for the graphify command.
+# Every case runs in a throwaway git repository, and all but 12 and 13 with
+# GRAPH_REBUILD_DRY_RUN=1, so nothing is started. A stub stands in for the
+# graphify command.
 #
 # Usage: sh scripts/tests/graph-rebuild.test.sh
 set -eu
@@ -10,18 +11,7 @@ set -eu
 . scripts/tests/lib.sh
 
 SCRIPT="$(pwd)/scripts/graph-rebuild.sh"
-
-# A throwaway repository with one commit, outside this repository.
-new_repo() {
-    repo=$(new_root)
-    git init -q "$repo"
-    git -C "$repo" config user.name "Test"
-    git -C "$repo" config user.email "test@example.invalid"
-    printf 'x\n' >"$repo/file.txt"
-    git -C "$repo" add file.txt
-    git -C "$repo" commit -q -m "first"
-    printf '%s\n' "$repo"
-}
+HOOKS="$(pwd)/.githooks"
 
 # Adds a graph file and prints the path of a stub that stands in for graphify.
 add_graph() { # repo
@@ -104,5 +94,43 @@ if (unset HOME; cd "$repo" && GRAPHIFY_BIN="$stub" sh "$SCRIPT" post-commit >/de
 else
     fail_case "12 HOME unset" "expected exit 0"
 fi
+
+# 13: the real (not dry) run starts graphify detached and logs the hook and the
+# repository root. HOME is a folder under new_root; the stub writes a marker.
+repo=$(new_repo)
+add_graph "$repo" >/dev/null
+home=$(new_root)
+marker="$home/marker"
+printf '#!/bin/sh\nprintf "%%s\\n" "$*" >"$STUB_MARKER"\n' >"$repo/stub-graphify"
+toplevel=$(cd "$repo" && git rev-parse --show-toplevel)
+if (cd "$repo" && HOME="$home" STUB_MARKER="$marker" GRAPHIFY_BIN="$repo/stub-graphify" \
+    sh "$SCRIPT" post-commit >/dev/null 2>&1); then
+    pass
+else
+    fail_case "13 real run" "expected exit 0"
+fi
+i=0
+while [ ! -f "$marker" ] && [ "$i" -lt 50 ]; do
+    sleep 0.1
+    i=$((i + 1))
+done
+if [ "$(cat "$marker" 2>/dev/null)" = "update ." ]; then
+    pass
+else
+    fail_case "13 graphify was started" "no marker, or the arguments differ"
+fi
+if grep -qF " post-commit $toplevel" "$home/.cache/graphify-rebuild.log" 2>/dev/null; then
+    pass
+else
+    fail_case "13 the log line names the hook and the root" \
+        "got: $(cat "$home/.cache/graphify-rebuild.log" 2>/dev/null)"
+fi
+
+# 14: each hook in .githooks exits 0 in a repository without scripts/graph-rebuild.sh.
+for hook in post-commit post-checkout post-merge post-rewrite; do
+    repo=$(new_repo)
+    expect_ok "14 $hook without the script" \
+        run_in "$repo" "$HOOKS/$hook" a b 1
+done
 
 finish

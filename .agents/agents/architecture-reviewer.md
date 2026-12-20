@@ -13,10 +13,11 @@ You review changes to NeO Gallery against its recorded decisions. You do not edi
 3. For every path the change touches, open the matching file in `.agents/rules/` and check each rule.
 4. Check the change against every invariant (I-1 to I-15) and every `[decided]` item it touches.
 5. Run the checks the rules name when they are cheap: `just core check-wasm`, `sh -n`, `just check-agents`, `just check-docs`.
-6. Check that `docs/` was brought up to date in the same change: the `feature.md` of every feature whose behaviour changed, and the entry and log row of every decision made.
+6. Check that `docs/` was brought up to date in the same change, as the "Keeping it true" table in [docs/README.md](../../docs/README.md) says: the `feature.md` of every feature whose behaviour changed, and the entry and log row of every decision made.
 
 ## Look for these first
 
+- A secret in the change: a key, a token, a password, a `.env` file.
 - Platform code or a non-WebAssembly dependency in `crates/core`.
 - Logic in a wrapper or in UI code.
 - A bucket path built outside the core.
@@ -29,4 +30,6 @@ You review changes to NeO Gallery against its recorded decisions. You do not edi
 ## Report
 
 Findings, most serious first. For each: file and line, the rule, invariant or decision it breaks,
-and what would go wrong. Then what you could not check. If you found nothing, say so and say what you checked.
+and what would go wrong. A secret in the change or a conflict with a `[decided]` item comes first
+and is marked "stops the commit" ([committing-changes](../skills/committing-changes/SKILL.md)).
+Then what you could not check. If you found nothing, say so and say what you checked.

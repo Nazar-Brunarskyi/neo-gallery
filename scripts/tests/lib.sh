@@ -1,6 +1,8 @@
 # Test helpers, sourced by every scripts/tests/*.test.sh. POSIX sh.
 #
 #   new_root                       prints a fresh folder named "a root with spaces"
+#   new_repo                       prints a fresh git repository in such a folder,
+#                                  with one commit of the file old.sh
 #   expect_ok <label> <cmd...>     passes when the command exits 0
 #   expect_fail <label> <text> <cmd...>
 #                                  passes when the command exits non-zero and
@@ -12,6 +14,12 @@
 #
 # Run the tests from the repository root (scripts/tests/run.sh does this).
 
+# Git gives a hook GIT_INDEX_FILE, and GIT_DIR in a linked worktree: with them set,
+# a git command in a throwaway repository would act on the enclosing one. The
+# scripts' own variables are unset too, so each case sets what it needs.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX
+unset GRAPHIFY_SKIP_HOOK GRAPH_REBUILD_DRY_RUN GRAPHIFY_BIN JUST_BIN
+
 TEST_TMP=$(mktemp -d)
 trap 'rm -rf "$TEST_TMP"' EXIT
 PASSED=0
@@ -21,6 +29,17 @@ new_root() {
     base=$(mktemp -d "$TEST_TMP/root.XXXXXX")
     mkdir "$base/a root with spaces"
     printf '%s\n' "$base/a root with spaces"
+}
+
+new_repo() {
+    repo=$(new_root)
+    git init -q "$repo"
+    git -C "$repo" config user.name "Test"
+    git -C "$repo" config user.email "test@example.invalid"
+    printf 'true\n' >"$repo/old.sh"
+    git -C "$repo" add old.sh
+    git -C "$repo" commit -q -m "first"
+    printf '%s\n' "$repo"
 }
 
 pass() {

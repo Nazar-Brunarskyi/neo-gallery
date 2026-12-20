@@ -25,9 +25,10 @@ fail() {
     printf 'FAIL  %s\n' "$1" >>"$failures"
 }
 
-# Prints a Markdown file without its fenced code blocks.
+# Prints a Markdown file without its fenced code blocks, and without a carriage
+# return or blanks at the end of a line.
 unfence() { # file
-    awk '/^```/ { fenced = !fenced; next } !fenced { print }' "$1"
+    awk '{ sub(/[ \t\r]+$/, "") } /^```/ { fenced = !fenced; next } !fenced { print }' "$1"
 }
 
 # Moves the problems an awk program printed ("!message" lines) into the failure list
@@ -181,6 +182,7 @@ else
 
     awk -F'\t' '
         FILENAME == ARGV[1] { efile[$1] = $2; order[++n] = $1; next }
+        $1 in rtarget { print "!log has two rows for " $1; next }
         { rtarget[$1] = $2; rows[++m] = $1 }
         END {
             for (i = 1; i <= n; i++)
