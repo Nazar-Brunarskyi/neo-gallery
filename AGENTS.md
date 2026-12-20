@@ -68,7 +68,8 @@ just check-docs           # the shape of docs/: features, decisions, specs, plan
 just test-scripts         # the tests of the sh scripts
 just pre-commit           # the checks the commit hook runs, on the staged files
 just hooks-install        # turn on the tracked git hooks in this clone
-just deps-check <group>   # groups: base, desktop, android, infra, all
+just graph                # build or refresh the local knowledge graph (not in git)
+just deps-check <group>   # groups: base, desktop, android, infra, agents, all
 ```
 
 ## Read the guide for your area first
@@ -97,6 +98,7 @@ its trigger applies.
 | [changing-rust-core](.agents/skills/changing-rust-core/SKILL.md) | you add or change anything under `crates/` |
 | [adding-just-recipes](.agents/skills/adding-just-recipes/SKILL.md) | you add a command, a script or a required tool |
 | [deploying-aws-infra](.agents/skills/deploying-aws-infra/SKILL.md) | you deploy, destroy or change AWS infrastructure or its permissions |
+| [using-the-code-graph](.agents/skills/using-the-code-graph/SKILL.md) | a question is about where something lives or what connects to what in the code or the documentation, or the graph in `graphify-out` is missing or stale |
 | [recording-architecture-decisions](.agents/skills/recording-architecture-decisions/SKILL.md) | the owner decides something, or you propose or change a design |
 | [committing-changes](.agents/skills/committing-changes/SKILL.md) | you are about to commit, a pre-commit check fails, or a review of a change returns findings |
 | [planning-a-change](.agents/skills/planning-a-change/SKILL.md) | you start any change, before the first edit, or you write a spec, a design artifact or a plan |

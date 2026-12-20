@@ -2,7 +2,7 @@
 # Read by scripts/deps.sh:  sh scripts/deps.sh <check|install> <group|all>
 #
 # Columns: group, command that must exist, package on macOS, package on Windows.
-# A package is written as installer:name. Installers: brew, winget, cargo, npm.
+# A package is written as installer:name. Installers: brew, winget, cargo, npm, uv.
 
 # group    command        macos                                        windows
 base       git            brew:git                                     winget:Git.Git
@@ -18,3 +18,8 @@ android    cargo-ndk      cargo:cargo-ndk                              cargo:car
 
 infra      aws            brew:awscli                                  winget:Amazon.AWSCLI
 infra      cargo-lambda   brew:cargo-lambda/cargo-lambda/cargo-lambda  winget:CargoLambda.CargoLambda
+
+# uv is the installer of the Graphify command (the graph is local, see D-30).
+# The winget id of uv is not checked on macOS: confirm it with `winget search uv` on the first Windows run.
+agents     uv             brew:uv                                      winget:astral-sh.uv
+agents     graphify       uv:graphifyy==0.9.40                         uv:graphifyy==0.9.40

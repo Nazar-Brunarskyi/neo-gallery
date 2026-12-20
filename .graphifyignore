@@ -1,0 +1,18 @@
+# Files Graphify does not read. Same syntax as .gitignore.
+
+# Build output of Rust: generated, huge, no meaning of its own.
+target/
+# Installed JavaScript packages: not this project's code.
+node_modules/
+# Lock files list every dependency version: noise in a graph.
+Cargo.lock
+pnpm-lock.yaml
+# The graph's own output must not feed the next build.
+graphify-out/
+# Agent settings and links: tooling for agents, not part of the product.
+.claude/
+# Skills and roles are procedures read in full by agents, not code or documentation to search.
+.agents/skills/
+.agents/agents/
+# Plans are working files that change a lot and are kept out of git.
+docs/plans/
