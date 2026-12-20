@@ -8,8 +8,8 @@ various types to a storage, and on desktop and the web a whole folder with its s
 ## How it works
 
 1. The user picks files, or a folder. Desktop uses the folder picker and drag and drop; the web version uses a folder input or drag and drop.
-2. The core uploads each file straight to the bucket; large files go in parts and can resume after an interruption.
-3. The client that uploads a file also creates its thumbnail afterwards (see [thumbnails](../thumbnails/feature.md)).
+2. Each file goes straight to the bucket. Proposed, P-05: the core does the upload, and large files go in parts and can resume after an interruption.
+3. The client that uploads a file also creates its thumbnail (D-17; see [thumbnails](../thumbnails/feature.md)).
 
 ## Rules and edge cases
 

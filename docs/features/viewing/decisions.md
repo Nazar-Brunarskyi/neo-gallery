@@ -10,7 +10,7 @@ Status: decided, 2026-12-19
 
 **Decision.** On all three clients a photo opens and a video plays inside the app. The alternatives and the reason are not recorded.
 
-**Agreed.** The core issues a short-lived signed link to a file; the platform shows the photo or plays the video from it, straight from S3. If the browser cannot show a format, the app offers to download the file.
+**Agreed.** The decision settles that a photo or video opens and plays inside the app on all three clients. How it is carried out is still proposed (P-05): the core issues a short-lived signed link to a file, and the platform shows the photo or plays the video from it, straight from S3. Separately, the architecture file's section on the web version on Windows 7 says that if the browser cannot show a photo or video format, the app offers to download the file; that line is not part of D-16.
 
 **Done.** Nothing yet.
 
@@ -26,7 +26,7 @@ Status: decided, 2026-12-20
 
 **Decision.** A client that can read a photo format browsers cannot show (HEIC, RAW) uploads a JPEG viewing copy with the photo. The alternatives and the reason are not recorded.
 
-**Agreed.** The platform decodes the photo and the core encodes the JPEG copy, stored under `.neo/`. Android and macOS can do this for HEIC. The web version cannot, so a photo uploaded from the web is shown by name with an offer to download. HEVC video is not transcoded: it plays where the platform can play it and is offered as a download elsewhere.
+**Agreed.** The decision settles only that a client able to read such a photo also uploads a JPEG copy for viewing, so the photo can be seen on every client. How it is carried out is still proposed (proposed, P-06): the platform decodes the photo and the core encodes the JPEG copy, stored under `.neo/`; Android and macOS can do this for HEIC; the web version cannot, so a photo uploaded from the web is shown by name with an offer to download; HEVC video is not transcoded, plays where the platform can play it and is offered as a download elsewhere.
 
 **Done.** Commit 217fcdc recorded the decision in the architecture file ("Photos a browser cannot show", "Viewing copies", "HEVC video", the bucket layout wording) and added a rule to the Android rules. Nothing is built.
 
