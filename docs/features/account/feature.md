@@ -8,13 +8,13 @@ get the storages attached to it on this device, and signs out to remove them aga
 ## How it works
 
 1. The user signs in. The account server does only three things: it signs the user in, remembers which storages are attached to the account, and issues keys to a storage that last one hour.
-2. The core fetches the account's storages and their keys from the server and keeps the session.
+2. The core fetches the account's storages and their keys from the server and keeps the session (proposed, P-05).
 3. Files never travel through the server: the app reads and writes the bucket directly.
 
 ## Rules and edge cases
 
 - Signing out removes every storage that came from the account from the device.
-- The server runs on AWS Lambda and costs nothing while idle; registration is closed and there is one user for now.
+- The server runs on AWS Lambda and costs nothing while idle; registration is closed and there is one user for now (proposed, P-04: from the Cognito row of the service stack).
 
 See [The account server](../../../.agents/ARCHITECTURE.md#the-account-server-appsserver-decided) in the architecture file.
 

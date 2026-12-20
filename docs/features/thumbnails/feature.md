@@ -7,6 +7,8 @@ small image for each file instead of its name.
 
 ## How it works
 
+The creator of the thumbnail is decided (D-17). The steps below follow P-06, which is proposed.
+
 1. The client that uploads a file creates its thumbnail and uploads it next to the file under `.neo/` in the same bucket.
 2. Photos: the core scales the photo down to a small JPEG with the same code on every client.
 3. Videos: the platform supplies one frame and the core turns it into a thumbnail.

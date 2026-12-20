@@ -19,7 +19,7 @@ See [Open questions](../../../.agents/ARCHITECTURE.md#open-questions) in the arc
 
 ## Where it runs
 
-- Not decided; the intent is every client. Invariants: I-2, I-6. See [the invariants](../../../.agents/ARCHITECTURE.md#invariants).
+- Not decided. Each client builds a local index from the files under `.neo/` (D-22). Invariants: I-2, I-6. See [the invariants](../../../.agents/ARCHITECTURE.md#invariants).
 
 ## Decisions
 
