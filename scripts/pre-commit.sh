@@ -88,7 +88,7 @@ failed=0
 while IFS= read -r line; do
     printf 'pre-commit: %s\n' "$line"
     case "$line" in
-        "sh -n "*) sh -n "${line#sh -n }" || failed=1 ;;
+        "sh -n "*) sh -n -- "${line#sh -n }" || failed=1 ;;
         "just "*)
             # shellcheck disable=SC2086
             "$JUST_BIN" ${line#just } || failed=1
