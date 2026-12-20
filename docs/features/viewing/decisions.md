@@ -30,6 +30,6 @@ Status: decided, 2026-12-20
 
 **Done.** Commit 217fcdc recorded the decision in the architecture file ("Photos a browser cannot show", "Viewing copies", "HEVC video", the bucket layout wording) and added a rule to the Android rules. Nothing is built.
 
-**Changed.** The open question was replaced by the decision; "Open questions" now keeps only HEVC playback on clients that cannot play it.
+**Changed.** The open question about HEIC, RAW and HEVC was removed from "Open questions" in 217fcdc. Of its parts, only HEVC playback on clients that cannot play it remains there, as a new item; "Open questions" has two other items, not about viewing.
 
 **Outcome.** Nothing yet.

@@ -10,7 +10,7 @@ Status: decided, 2026-12-19
 
 **Decision.** The client that uploads a file creates its thumbnail, on every client including the web: Android, Windows desktop, macOS desktop, and the web version through the core in WebAssembly. The alternatives and the reason are not recorded.
 
-**Agreed.** Thumbnails are small images shown in a file list. The details are proposal P-06. Thumbnail speed on the Windows 7 machine was deferred by the owner on 2026-12-19: build as if there is no problem, with no measurement and no off switch.
+**Agreed.** Thumbnails are small images shown in a file list. The details are proposal P-06. Related context, not part of what was agreed: the architecture file lists thumbnail speed on the Windows 7 machine under "Deferred".
 
 **Done.** Nothing yet.
 

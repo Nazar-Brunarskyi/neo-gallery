@@ -10,7 +10,7 @@ Status: decided, 2026-12-19
 
 **Decision.** Plain folder structure is the only metadata for now; albums, tags and search come later. The alternatives and the reason are not recorded.
 
-**Agreed.** At e391999 the architecture file added that the architecture must leave room for albums, tags and search. Where they would live was left as an open question.
+**Agreed.** The architecture must leave room for albums, tags and search. Where they would live was left as an open question at the time.
 
 **Done.** Nothing yet.
 
