@@ -329,7 +329,7 @@ Subject: `Teach the agent files where documentation and decisions live`
 | is under `crates/`, or is `Cargo.toml` or `Cargo.lock` | `just core lint` |
 | is under `apps/server/` | `just server lint` |
 
-- Produces: when a `just` check applies and `just` is not on `PATH`, stderr gets `pre-commit: 'just' is not on PATH. Install it with: sh scripts/deps.sh install base` and the exit code is 1.
+- Produces: the `just` command is taken from the variable `JUST_BIN` (default `just`), so that a test can name a command that does not exist. When a `just` check applies and that command is not on `PATH`, stderr gets `pre-commit: 'just' is not on PATH. Install it with: sh scripts/deps.sh install base` and the exit code is 1.
 - Produces: recipes `just pre-commit` (`sh scripts/pre-commit.sh`, group `check`) and `just hooks-install` (`git config core.hooksPath .githooks`, group `setup`).
 
 - [ ] **Step 1: Write the failing tests in `scripts/tests/pre-commit.test.sh`**
@@ -347,7 +347,7 @@ Cases 1 to 8 pipe paths into `--list` and compare the whole output. Cases 9 and 
 | 7 | `apps/server/src/main.rs` | `just server lint` |
 | 8 | `package.json` and `docs/a b.md` | `just check-agents`, `just check-docs` |
 | 9 | a repository whose only staged change is the deletion of `old.sh` | exit 0, `pre-commit: nothing to check` |
-| 10 | a repository with `note.md` staged, run with `PATH=/usr/bin:/bin` | exit 1, stderr holds `'just' is not on PATH` |
+| 10 | a repository with `note.md` staged, run with `JUST_BIN=no-such-just-command` | exit 1, stderr holds `'just' is not on PATH` |
 
 - [ ] **Step 2: Run the tests and see them fail**
 
@@ -434,14 +434,14 @@ Subject: `Add the work flow: sizing, spec with design artifact, plan, two approv
 - Modify: `docs/decisions/process.md`, `docs/decisions/README.md` (D-30)
 
 **Interfaces:**
-- Produces: `sh scripts/graph-rebuild.sh <post-commit|post-checkout|post-merge|post-rewrite> [git's hook arguments]`. It always exits 0 and uses `set -u` without `-e`. It starts `graphify update .` detached and appends its output to `$HOME/.cache/graphify-rebuild.log`. With `GRAPH_REBUILD_DRY_RUN=1` it starts nothing and prints one line: `rebuild` or `skip: <reason>`.
+- Produces: `sh scripts/graph-rebuild.sh <post-commit|post-checkout|post-merge|post-rewrite> [git's hook arguments]`. It always exits 0 and uses `set -u` without `-e`. It starts `graphify update .` detached and appends its output to `$HOME/.cache/graphify-rebuild.log`. With `GRAPH_REBUILD_DRY_RUN=1` it starts nothing and prints one line: `rebuild` or `skip: <reason>`. The `graphify` command is taken from the variable `GRAPHIFY_BIN` (default `graphify`).
 - Produces: the guards, checked in this order:
 
 | Condition | Reason |
 |---|---|
 | the first argument is not one of the four hook names | usage on stderr, no line |
 | `graphify-out/graph.json` does not exist | `no graph` |
-| `graphify` is not on `PATH` | `graphify not installed` |
+| the `graphify` command is not found | `graphify not installed` |
 | `GRAPHIFY_SKIP_HOOK=1` | `paused` |
 | the checkout is a linked worktree (git dir differs from the common dir) | `linked worktree` |
 | `post-commit` during a rebase; `post-checkout` during a rebase, merge or cherry-pick | `operation in progress` |
@@ -452,14 +452,14 @@ Subject: `Add the work flow: sizing, spec with design artifact, plan, two approv
 
 - [ ] **Step 1: Write the failing tests in `scripts/tests/graph-rebuild.test.sh`**
 
-Every case runs with `GRAPH_REBUILD_DRY_RUN=1` inside a throwaway git repository under `new_root`. A stub `graphify` (an sh file that exits 0) sits in a folder the test puts first on `PATH` where the case needs the tool.
+Every case runs with `GRAPH_REBUILD_DRY_RUN=1` inside a throwaway git repository under `new_root`. Where a case needs the tool, `GRAPHIFY_BIN` names a stub (an executable sh file under `new_root` that exits 0); the tests never change `PATH`.
 
 | # | Setup | Expected |
 |---|---|---|
 | 1 | no arguments | exit 0, stderr holds `usage:` |
 | 2 | `bogus` | exit 0, stderr holds `usage:` |
 | 3 | `post-commit`, no graph | exit 0, `skip: no graph` |
-| 4 | `post-commit`, graph present, `PATH=/usr/bin:/bin` | exit 0, `skip: graphify not installed` |
+| 4 | `post-commit`, graph present, `GRAPHIFY_BIN=no-such-graphify-command` | exit 0, `skip: graphify not installed` |
 | 5 | `post-commit`, graph and stub, `GRAPHIFY_SKIP_HOOK=1` | `skip: paused` |
 | 6 | `post-checkout a b 0`, graph and stub | `skip: not a branch switch` |
 | 7 | `post-rewrite amend`, graph and stub | `skip: not a rebase` |
@@ -511,8 +511,8 @@ Expected: the file exists; `git status` shows nothing under `graphify-out/`; `ch
 }
 ```
 
-Run: `python3 -m json.tool .claude/settings.json`
-Expected: valid JSON.
+Run: `node -e "JSON.parse(require('fs').readFileSync('.claude/settings.json', 'utf8'))"`
+Expected: no output and exit 0 (`node` is already a required tool).
 
 - [ ] **Step 10: Write the skill `using-the-code-graph`**
 
@@ -545,7 +545,7 @@ Expected: after the commit, `tail -1 "$HOME/.cache/graphify-rebuild.log"` shows 
 Run: `just ci`
 Expected: lint, `check-wasm`, tests (including `test-scripts`), `check-agents` and `check-docs` all pass. Put the output in the report.
 
-- [ ] **Step 2: Read the result as a newcomer.** Open `AGENTS.md`, follow its links to the three new skills, the docs rule, `docs/README.md` and the log. Every link resolves, no file says the opposite of another, and the word *preview* appears nowhere: `grep -rni preview AGENTS.md .agents docs` returns only the glossary lines that forbid it.
+- [ ] **Step 2: Read the result as a newcomer.** Open `AGENTS.md`, follow its links to the three new skills, the docs rule, `docs/README.md` and the log. Every link resolves, no file says the opposite of another, and the word *preview* is used nowhere: every line that `grep -rni preview AGENTS.md .agents docs` returns is a line that forbids the word (the glossary, the rules, and the constraint lines of this plan).
 
 - [ ] **Step 3: Set the spec's status** to `implemented on <date>`, and add to *Done* of D-27 to D-30 the ids of the commits that carried each out.
 

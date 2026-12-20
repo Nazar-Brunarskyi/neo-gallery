@@ -353,7 +353,8 @@ Outside a plan the agent asks before committing. Pushing always asks.
 - **The tool.** `graphify` 0.9.40 is already installed on the owner's machine through `uv`. The
   `dependencies` file gains a group `agents` with `uv` and `graphify`, and `scripts/deps.sh` gains
   the installer `uv` (`uv tool install <package>`). The PyPI package is `graphifyy`, pinned to
-  `0.9.40`. Nothing is installed by this work.
+  `0.9.40`. This work does not install Graphify. (It does install `just`, which the repository
+  already required and the owner's machine lacked.)
 - **The graph is local.** `graphify-out/` is added to `.gitignore`. Each clone builds its own.
 - **Build.** `just graph` runs `graphify update .`: code and the structure of Markdown files,
   parsed locally, with no model and no network. So `docs/` and `.agents/ARCHITECTURE.md` are in
@@ -361,8 +362,8 @@ Outside a plan the agent asks before committing. Pushing always asks.
   already exists.
 - **Refresh.** `scripts/graph-rebuild.sh` starts `graphify update .` detached after a commit, a
   branch switch, a merge and a rebase. It does nothing when there is no graph yet, when
-  `graphify` is not installed, when `GRAPHIFY_SKIP_HOOK=1`, in a linked worktree, or in the middle
-  of a rebase, merge or cherry-pick.
+  `graphify` is not installed, when `GRAPHIFY_SKIP_HOOK=1`, in a linked worktree, after a commit
+  made during a rebase, or after a checkout made during a rebase, merge or cherry-pick.
 - **Meaning-based links.** Links that come from what a document says, not from its headings and
   links, need the model-based pass (`/graphify .` in a session). It costs tokens, so it is the
   owner's manual step, never a hook.
