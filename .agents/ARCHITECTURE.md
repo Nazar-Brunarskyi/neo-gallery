@@ -237,8 +237,8 @@ The rules that keep the design intact. Each names what catches a violation: a co
   `check-docs` and lint, and tests stay out of the hook. `[proposed]`
 - **Work flow.** Every request is sized first. A project goes spec and design artifact, approval,
   plan, approval, implementation, on a `work/<topic>` branch merged into `main` with a fast-forward
-  when the owner says so; a small change gets one approval on a chat design and is committed on
-  `main`. Each task gets two reviews: the repository's and Superpowers' own. (D-28) `[decided]`
+  when the owner says so; a small change gets one approval on a chat design and goes on `main`;
+  the commit is asked of the owner, as outside any plan. Each task gets two reviews: the repository's and Superpowers' own. (D-28) `[decided]`
   Specs and plans are committed under `docs/specs/` and `docs/plans/`, and implementer subagents do
   not commit; the session that runs the plan does. `[proposed]` The procedure is the skill
   `planning-a-change`.

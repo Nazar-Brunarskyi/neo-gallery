@@ -50,7 +50,7 @@ These apply to every task. Rules for one area are in the guides below.
 - A project (a new feature, command, hook, skill or script, or anything with more than one
   reasonable shape) goes: spec and design artifact, approval, plan, approval, implementation, on a
   `work/<topic>` branch.
-- A small change gets its design in the chat and one approval, and is committed on `main`.
+- A small change gets its design in the chat and one approval, and goes on `main`; the commit is asked of the owner.
 - Nothing is edited before the approval. No stop is skipped or inferred.
 
 ## Commands
