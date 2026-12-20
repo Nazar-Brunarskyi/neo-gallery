@@ -43,6 +43,16 @@ These apply to every task. Rules for one area are in the guides below.
 - Committing, unless an approved plan lists the commit; a listed commit's fix commits are covered. Pushing, always. Merging a `work/` branch into `main`.
 - Changing anything marked `[decided]`.
 
+## How work flows
+
+- Size the change in one line first; the owner can override it. The skill
+  [planning-a-change](.agents/skills/planning-a-change/SKILL.md) has the procedure.
+- A project (a new feature, command, hook, skill or script, or anything with more than one
+  reasonable shape) goes: spec and design artifact, approval, plan, approval, implementation, on a
+  `work/<topic>` branch.
+- A small change gets its design in the chat and one approval, and is committed on `main`.
+- Nothing is edited before the approval. No stop is skipped or inferred.
+
 ## Commands
 
 `just` with no arguments lists every command.
@@ -89,6 +99,7 @@ its trigger applies.
 | [deploying-aws-infra](.agents/skills/deploying-aws-infra/SKILL.md) | you deploy, destroy or change AWS infrastructure or its permissions |
 | [recording-architecture-decisions](.agents/skills/recording-architecture-decisions/SKILL.md) | the owner decides something, or you propose or change a design |
 | [committing-changes](.agents/skills/committing-changes/SKILL.md) | you are about to commit, a pre-commit check fails, or a review of a change returns findings |
+| [planning-a-change](.agents/skills/planning-a-change/SKILL.md) | you start any change, before the first edit, or you write a spec, a design artifact or a plan |
 | [maintaining-agent-files](.agents/skills/maintaining-agent-files/SKILL.md) | you change a rule, skill, role or this file |
 
 ## Roles

@@ -19,6 +19,23 @@ Spec: [Documentation, work flow and commit harness: design](../specs/2026-12-20-
 
 **Outcome.** Nothing yet.
 
+## D-28: Work larger than a small change goes spec, approval, plan, approval, implementation
+
+Status: decided, 2026-12-20
+Spec: [Documentation, work flow and commit harness: design](../specs/2026-12-20-docs-flow-and-commit-harness.md)
+
+**Before.** There was no fixed path from a request to code. The Superpowers plugin was enabled for the project in `.claude/settings.json` with its defaults: specs and plans under `docs/superpowers/`, a spec committed as soon as it was written, "a quick, clear task: do it", implementers committing per task, a linked worktree per piece of work, and one review of each task after its commit.
+
+**Decision.** Work larger than a small change goes spec and design artifact, approval, plan, approval, implementation, on a `work/<topic>` branch. Superpowers runs the steps, and each task gets two reviews: the repository's own, before the commit, and Superpowers' task review, after the task's commits. The owner chose the branch rule (a `work/<topic>` branch per project, merged into `main` with a fast-forward when the owner says so, small changes on `main`) and the two reviews. The author made one more call, which the owner may overturn: where specs and plans live. Three approaches were weighed. A is `docs/specs/` and `docs/plans/`, committed, so that decision entries can link to both the spec and the plan. B is the Superpowers default, `docs/superpowers/specs` and `docs/superpowers/plans`, which is the same content under a tool's name. C is outside git, which leaves nothing to link a decision to. A was chosen. The author also decided, and the owner may overturn, that implementer subagents do not commit and the session that runs the plan does, so that every commit passes the commit procedure, and that the design artifact is written in the language of the conversation. The owner approved the whole spec and its design artifact on 2026-12-20.
+
+**Agreed.** Every request is sized in one line, and the owner can override the size. A small change (a fix, a text or config change, or a change with one obvious shape inside existing files) gets a few lines of design in the chat and one stop for approval. A project (a new feature, command, hook, skill, script or public contract, a change with more than one reasonable shape, or anything uncertain) gets a spec in `docs/specs/` and a design artifact, written together, then a plan in `docs/plans/`, and two stops: the spec with its artifact, then the plan. No stop is skipped or inferred, and nothing is edited before one explicit approval. The spec is committed after the owner approves it. The design artifact is one web page per piece of work; a revision updates the same page, and its address goes in the spec's header. A tool that cannot publish one writes a self-contained HTML file outside the repository. A project is built on a `work/<topic>` branch in the current checkout; a linked worktree is used only when two sessions work at once. When the final review of the whole branch is clean, the owner is asked, and the branch is merged into `main` with a fast-forward. The two reviews run in this order and look at different things: the repository's review checks the rules, the invariants, the `[decided]` items and the documentation loop; Superpowers' task review checks the task against the plan and the spec, and the quality of the code. What the second finds is committed through the commit procedure like any other change.
+
+**Done.** The skill `.agents/skills/planning-a-change/SKILL.md`, the section "How work flows" in `AGENTS.md`, the "Work flow" bullet under "Tooling" in `.agents/ARCHITECTURE.md`, and the Superpowers paragraph in `.agents/README.md`. Task 6 of the plan [2026-12-20-docs-flow-and-commit-harness.md](../plans/2026-12-20-docs-flow-and-commit-harness.md) writes them, and that plan is the first project run this way.
+
+**Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.
+
 ## D-29: Every commit passes the mechanical checks; review findings are fixed in a second commit
 
 Status: decided, 2026-12-20
