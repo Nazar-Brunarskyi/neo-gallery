@@ -75,6 +75,13 @@ git -C "$repo" add "a dir/bad.sh"
 expect_fail "12 a script with a syntax error" "a dir/bad.sh" \
     run_in "$repo" JUST_BIN=true sh "$SCRIPT"
 
+# 13: a valid script whose name starts with a dash is not read as an option.
+repo=$(new_repo)
+printf 'true\n' >"$repo/-x.sh"
+git -C "$repo" add -- ./-x.sh
+expect_out "13 a path that starts with a dash" "pre-commit: sh -n -x.sh" \
+    run_in "$repo" JUST_BIN=true sh "$SCRIPT"
+
 # 10: just is missing: the commit is refused and the message says what to install.
 repo=$(new_repo)
 printf '# Note\n' >"$repo/note.md"
