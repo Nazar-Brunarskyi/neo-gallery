@@ -20,7 +20,7 @@ See [The account server](../../../.agents/ARCHITECTURE.md#the-account-server-app
 
 ## Where it runs
 
-- Desktop, Android and web. The web version works only through an account.
+- Desktop, Android and web. The web version works only through an account (proposed, P-07).
 - Invariants: I-1 (files never pass through the account server). See [the invariants](../../../.agents/ARCHITECTURE.md#invariants).
 
 ## Decisions
