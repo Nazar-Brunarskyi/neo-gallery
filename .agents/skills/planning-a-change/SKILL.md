@@ -29,7 +29,9 @@ When unsure, it is a project.
 - **Small change:** state the design in the chat, wait for one explicit approval, make the change,
   commit it through `committing-changes`.
 - **Project:** brainstorm, write the spec and the design artifact, stop for approval, write the
-  plan, stop for approval, implement task by task, then bring `docs/` up to date.
+  plan, stop for approval, implement task by task, then bring `docs/` up to date, as the table "Keeping it true" in
+  [docs/README.md](../../../docs/README.md) says, with
+  [recording-architecture-decisions](../recording-architecture-decisions/SKILL.md).
 
 No stop is skipped, and approval is never inferred from silence, from a "keep going" about
 something else, or from the size of the change. Nothing is edited before the approval. A spec is
@@ -69,20 +71,19 @@ without it follows the same steps by hand.
 
 A project is built on `work/<topic>`, in the current checkout. A linked worktree is used only when
 two sessions work on the repository at once. When the final review of the whole branch is clean,
-ask the owner, and merge into `main` with a fast-forward only when the owner says so. Never push.
+ask the owner, and merge into `main` with a fast-forward only when the owner says so. Pushing always asks.
 
 ## 6. Who commits and the two reviews
 
-- The session that runs the plan commits. Implementer subagents write the change and report; they
-  do not commit and do not start reviewers.
-- Each task gets two reviews, in this order: the repository's, inside `committing-changes` before
-  the commit (rules, invariants, `[decided]` items, the documentation loop); then Superpowers'
-  task review after the task's commits (the task against the plan and the spec, and code quality).
-- What Superpowers' review finds is fixed and committed through `committing-changes` like any
-  other change. Its review of the whole branch at the end also stays.
+Who commits, and what the repository's review reads, is in
+[committing-changes](../committing-changes/SKILL.md). Each task gets two reviews, in this order:
+the repository's, inside that procedure before the commit; then Superpowers' task review after the
+task's commits (the task against the plan and the spec, and code quality). Its review of the whole
+branch at the end also stays.
 
 ## When to stop and ask the owner
 
 - The size is in doubt, or the owner has not approved the spec or the plan.
 - A task conflicts with a `[decided]` item in [the architecture file](../../ARCHITECTURE.md).
-- A commit is not listed in an approved plan, a push, or the merge into `main`.
+- A commit is not listed in an approved plan (its fix commits are covered), a push, or the merge
+  into `main`. [committing-changes](../committing-changes/SKILL.md) has the rule.
