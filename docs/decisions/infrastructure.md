@@ -28,7 +28,7 @@ Status: decided, 2026-12-19
 
 **Agreed.** `cargo-lambda` is a required tool of the `infra` group.
 
-**Done.** Commit e391999 added `cargo-lambda` to the `dependencies` file. Nothing is built or deployed.
+**Done.** Commit e391999 added `cargo-lambda` to the `dependencies` file.
 
 **Changed.** Nothing yet.
 
@@ -44,7 +44,7 @@ Status: decided, 2026-12-19
 
 **Agreed.** The account and region come from an AWS CLI profile named in `.env`, which is not committed. Invariant I-14, that no AWS account id, region or absolute path appears in code, is related to this.
 
-**Done.** Commit e391999 created `infra/aws` with a README, a `justfile` and a placeholder for the CDK app. The CDK app is not generated yet.
+**Done.** Commit e391999 created `infra/aws` with a README, a `justfile` and a README for the CDK app folder. The CDK app is not generated yet.
 
 **Changed.** Nothing yet.
 
@@ -60,7 +60,7 @@ Status: decided, 2026-12-19
 
 **Agreed.** The flow is `just aws login`, `permissions-up`, `up`, `permissions-down`; `just aws deploy` runs all three and removes the rights even if the deploy fails; `just aws down` destroys the stacks. Invariant I-13 is related to this. How it is carried out is still proposed: the deployer's permission set is a separate CloudFormation template applied with the AWS CLI (proposed); the deployer itself only hands work to the roles created by `cdk bootstrap`, and what the stacks may create is limited by the execution policy given to that bootstrap, which is not written yet (proposed).
 
-**Done.** Commit e391999 added the permission template `infra/aws/permissions/deployer.yaml` and the scripts behind the `just aws` recipes. They have not been run against a real account.
+**Done.** Commit e391999 added the permission template `infra/aws/permissions/deployer.yaml` and the scripts behind the `just aws` recipes.
 
 **Changed.** Nothing yet.
 
