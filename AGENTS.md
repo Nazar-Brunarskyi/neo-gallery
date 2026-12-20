@@ -26,6 +26,7 @@ These apply to every task. Rules for one area are in the guides below.
   `[proposed]` may be followed, but say that you relied on one.
 - A change that alters how a feature behaves updates that feature's files under `docs/` in the same commit.
 - When an instruction and the code disagree, follow the code and fix the instruction in the same change.
+- Every commit goes through the skill `committing-changes`. Never use `--no-verify`.
 - Run everything through `just`. Do not invent a command that is not a recipe; add the recipe.
 - Before you report work as done, run `lint` and `test` for every zone you touched, and put the
   output in your report. Say plainly what you could not run and why.
@@ -39,7 +40,7 @@ These apply to every task. Rules for one area are in the guides below.
 - Anything that changes a real AWS account: `just aws deploy`, `up`, `down`, `permissions-up`,
   `permissions-down`, and any `aws` or `cdk` command that is not read-only.
 - Installing tools on the machine (`just deps-install`).
-- Committing or pushing.
+- Committing, unless an approved plan lists the commit. Pushing, always. Merging a `work/` branch into `main`.
 - Changing anything marked `[decided]`.
 
 ## Commands
@@ -55,6 +56,8 @@ just core check-wasm      # the core must build for the browser
 just check-agents         # rules, skills, roles and links are consistent
 just check-docs           # the shape of docs/: features, decisions, specs, plans
 just test-scripts         # the tests of the sh scripts
+just pre-commit           # the checks the commit hook runs, on the staged files
+just hooks-install        # turn on the tracked git hooks in this clone
 just deps-check <group>   # groups: base, desktop, android, infra, all
 ```
 
@@ -85,6 +88,7 @@ its trigger applies.
 | [adding-just-recipes](.agents/skills/adding-just-recipes/SKILL.md) | you add a command, a script or a required tool |
 | [deploying-aws-infra](.agents/skills/deploying-aws-infra/SKILL.md) | you deploy, destroy or change AWS infrastructure or its permissions |
 | [recording-architecture-decisions](.agents/skills/recording-architecture-decisions/SKILL.md) | the owner decides something, or you propose or change a design |
+| [committing-changes](.agents/skills/committing-changes/SKILL.md) | you are about to commit, a pre-commit check fails, or a review of a change returns findings |
 | [maintaining-agent-files](.agents/skills/maintaining-agent-files/SKILL.md) | you change a rule, skill, role or this file |
 
 ## Roles

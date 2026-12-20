@@ -64,6 +64,16 @@ check-docs:
 test-scripts:
     sh scripts/tests/run.sh
 
+# run the checks that apply to the staged files
+[group('check')]
+pre-commit:
+    sh scripts/pre-commit.sh
+
+# turn on the tracked git hooks in .githooks/ for this clone
+[group('setup')]
+hooks-install:
+    git config core.hooksPath .githooks
+
 # what CI runs
 [group('check')]
 ci: lint core::check-wasm test check-agents check-docs

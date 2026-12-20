@@ -5,6 +5,9 @@
 #   expect_fail <label> <text> <cmd...>
 #                                  passes when the command exits non-zero and
 #                                  its stderr contains <text>
+#   expect_out <label> <expected> <cmd...>
+#                                  passes when the command exits 0 and its stdout
+#                                  is exactly <expected> (a trailing newline is ignored)
 #   finish                         prints the totals; exits 1 if a case failed
 #
 # Run the tests from the repository root (scripts/tests/run.sh does this).
@@ -50,6 +53,22 @@ expect_fail() { # label stderr-substring command...
         pass
     else
         fail_case "$label" "stderr lacks '$text': $(head -n 3 "$TEST_TMP/err" | tr '\n' ' ')"
+    fi
+}
+
+expect_out() { # label expected-stdout command...
+    label=$1
+    want=$2
+    shift 2
+    if ! "$@" >"$TEST_TMP/out" 2>"$TEST_TMP/err"; then
+        fail_case "$label" "expected exit 0, got failure: $(head -n 3 "$TEST_TMP/err" | tr '\n' ' ')"
+        return 0
+    fi
+    got=$(cat "$TEST_TMP/out")
+    if [ "$got" = "$want" ]; then
+        pass
+    else
+        fail_case "$label" "stdout differs: wanted '$(printf '%s' "$want" | tr '\n' '|')', got '$(printf '%s' "$got" | tr '\n' '|')'"
     fi
 }
 
