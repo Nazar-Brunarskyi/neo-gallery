@@ -57,6 +57,24 @@ git -C "$repo" rm -q old.sh
 expect_out "9 a staged deletion" "pre-commit: nothing to check" \
     run_in "$repo" JUST_BIN=just sh "$SCRIPT"
 
+# 11: a staged deletion of a Markdown file still selects its just check, so a
+# link that now points nowhere is caught; a deleted script gets no sh -n line.
+repo=$(new_repo)
+printf '# Old\n' >"$repo/old.md"
+git -C "$repo" add old.md
+git -C "$repo" commit -q -m "add old.md"
+git -C "$repo" rm -q old.md old.sh
+expect_out "11 a staged deleted Markdown file" "pre-commit: just check-agents" \
+    run_in "$repo" JUST_BIN=true sh "$SCRIPT"
+
+# 12: a syntax error in a script under a folder with a space is reported by name.
+repo=$(new_repo)
+mkdir "$repo/a dir"
+printf 'if then\n' >"$repo/a dir/bad.sh"
+git -C "$repo" add "a dir/bad.sh"
+expect_fail "12 a script with a syntax error" "a dir/bad.sh" \
+    run_in "$repo" JUST_BIN=true sh "$SCRIPT"
+
 # 10: just is missing: the commit is refused and the message says what to install.
 repo=$(new_repo)
 printf '# Note\n' >"$repo/note.md"

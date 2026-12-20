@@ -31,10 +31,11 @@ if [ "$LIST" -eq 1 ]; then
 else
     ROOT=$(git rev-parse --show-toplevel)
     cd "$ROOT"
-    git -c core.quotepath=off diff --cached --name-only --diff-filter=ACMR >"$PATHS"
+    git -c core.quotepath=off diff --cached --no-renames --name-only --diff-filter=ACMRD >"$PATHS"
 fi
 
-# Maps every path to its checks. Every "just" check is added at most once.
+# Maps every path to its checks. A deleted path selects the same just checks
+# as a changed one: a link may now point nowhere. Every "just" check is added at most once.
 agents=0
 docs=0
 core=0
@@ -43,7 +44,12 @@ server=0
 while IFS= read -r path || [ -n "$path" ]; do
     [ -n "$path" ] || continue
     case "$path" in
-        *.sh | .githooks/*) printf 'sh -n %s\n' "$path" >>"$CHECKS" ;;
+        *.sh | .githooks/*)
+            # A deleted file has nothing to parse; --list cannot know and lists it.
+            if [ "$LIST" -eq 1 ] || [ -f "$path" ]; then
+                printf 'sh -n %s\n' "$path" >>"$CHECKS"
+            fi
+            ;;
     esac
     case "$path" in
         *.md | .agents/* | AGENTS.md | CLAUDE.md) agents=1 ;;

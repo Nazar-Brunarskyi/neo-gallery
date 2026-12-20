@@ -228,12 +228,13 @@ The rules that keep the design intact. Each names what catches a violation: a co
 - **Signing.** None for now: only the owner installs the apps. Revisit before giving an app to anyone else. `[decided]`
 - **Tools.** The `dependencies` file is a table: group, command, package on macOS, package on
   Windows. `scripts/deps.sh` checks or installs a group. `[decided]` for one file, `[proposed]` for its format.
-- **Commit harness.** Tracked hooks in `.githooks/`, turned on by `just hooks-install`; the
-  `pre-commit` hook runs `scripts/pre-commit.sh`, which checks the staged files (`sh -n`,
-  `check-agents`, `check-docs`, lint) and refuses the commit on a failure. The review of the staged
-  change is the skill `committing-changes`: the change is committed as it is, findings are fixed in a
-  second commit, and a secret or a conflict with a `[decided]` item stops the commit. An approved
-  plan authorises the commits it lists; pushing always asks. `--no-verify` is never used. (D-29) `[decided]`
+- **Commit harness.** The review of the staged change is the skill `committing-changes`: the change
+  is committed as it is, findings are fixed in a second commit, and a mechanical failure, a secret or
+  a conflict with a `[decided]` item stops the commit. An approved plan authorises the commits it
+  lists; pushing always asks. `--no-verify` is never used. (D-29) `[decided]` The mechanics are plain
+  tracked hooks in `.githooks/`, turned on by `just hooks-install` (not lefthook); the `pre-commit`
+  hook runs `scripts/pre-commit.sh`, which maps the staged paths to `sh -n`, `check-agents`,
+  `check-docs` and lint, and tests stay out of the hook. `[proposed]`
 
 ## AWS
 
