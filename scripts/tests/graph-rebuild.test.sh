@@ -110,8 +110,8 @@ else
     fail_case "13 real run" "expected exit 0"
 fi
 i=0
-while [ ! -f "$marker" ] && [ "$i" -lt 50 ]; do
-    sleep 0.1
+while [ ! -f "$marker" ] && [ "$i" -lt 5 ]; do
+    sleep 1
     i=$((i + 1))
 done
 if [ "$(cat "$marker" 2>/dev/null)" = "update ." ]; then
