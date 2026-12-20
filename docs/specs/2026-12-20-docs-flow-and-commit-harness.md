@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | approved by the owner on 2026-12-20 |
+| Status | implemented on 2026-12-20 |
 | Date | 2026-12-20 |
 | Design artifact | https://claude.ai/artifact/XdqmXF5qVk1nMTrDV3PD3F |
 | Features | none: this is about how the repository is run |
