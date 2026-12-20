@@ -21,6 +21,9 @@ packages/platform/wasm/
 # AWS CDK
 cdk.out/
 
+# Knowledge graph (local, rebuilt by just graph)
+graphify-out/
+
 # OS
 .DS_Store
 Thumbs.db

@@ -135,7 +135,7 @@ All `[decided]` unless marked.
 │   ├── permissions/      the deployer's permission set (CloudFormation)
 │   ├── app/              CDK app: service stack and storage stack
 │   └── scripts/          sh scripts behind `just aws ...`
-├── scripts/              repo-wide scripts: deps.sh, check-agents.sh, check-docs.sh, pre-commit.sh, tests/
+├── scripts/              repo-wide scripts: deps.sh, check-agents.sh, check-docs.sh, pre-commit.sh, graph-rebuild.sh, tests/
 ├── dependencies          the tools the project needs, by group and system
 ├── docs/                 feature catalog, decision history, specs and plans
 ├── .githooks/            tracked git hooks; each calls a script in scripts/
@@ -242,6 +242,12 @@ The rules that keep the design intact. Each names what catches a violation: a co
   Specs and plans are committed under `docs/specs/` and `docs/plans/`, and implementer subagents do
   not commit; the session that runs the plan does. `[proposed]` The procedure is the skill
   `planning-a-change`.
+- **Knowledge graph.** Graphify builds a graph of the code and of the structure of the Markdown
+  files with `just graph`. It is local to each clone, kept out of git in `graphify-out/`, and
+  refreshed in the background by the hooks in `.githooks/` through `scripts/graph-rebuild.sh`; the
+  model-based pass is the owner's manual step, and Graphify's own installers are never run.
+  (D-30) `[decided]` Two `PreToolUse` guards in `.claude/settings.json` remind a session to query
+  the graph first. `[proposed]` The procedure is the skill `using-the-code-graph`.
 
 ## AWS
 

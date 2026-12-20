@@ -16,12 +16,12 @@ mod aws 'infra/aws'
 default:
     @{{ just_executable() }} --list --list-submodules
 
-# install the tools of a group: base, desktop, android, infra, all
+# install the tools of a group: base, desktop, android, infra, agents, all
 [group('setup')]
 deps-install group='base':
     sh scripts/deps.sh install {{ group }}
 
-# check that the tools of a group are installed
+# check that the tools of a group are installed (base, desktop, android, infra, agents, all)
 [group('setup')]
 deps-check group='base':
     sh scripts/deps.sh check {{ group }}
@@ -63,6 +63,11 @@ check-docs:
 [group('check')]
 test-scripts:
     sh scripts/tests/run.sh
+
+# build or refresh the local knowledge graph in graphify-out/ (not in git)
+[group('graph')]
+graph:
+    graphify update .
 
 # run the checks that apply to the staged files
 [group('check')]

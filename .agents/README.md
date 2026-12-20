@@ -63,6 +63,11 @@ Superpowers runs the flow of a project: `brainstorming`, `writing-plans` and
 wins; the table is in [planning-a-change](skills/planning-a-change/SKILL.md). A tool without
 Superpowers follows the same steps by hand.
 
+The same file adds two `PreToolUse` guards for Graphify (`graphify hook-guard search` before Bash,
+`graphify hook-guard read` before Read and Glob). They remind a session to query the local graph
+first, are silent when `graphify` or the graph is missing, and never block a call. The procedure is
+[using-the-code-graph](skills/using-the-code-graph/SKILL.md).
+
 ## Where the conventions come from
 
 The layout follows what large open-source projects converged on by late 2026:

@@ -45,3 +45,4 @@ An entry has six parts (before, decision, agreed, done, changed, outcome); how t
 | [D-27](process.md) | Documentation lives in `docs/`: per feature a `feature.md` and a `decisions.md`, plus a log of every decision. The log moves there from the architecture file. | decided | 2026-12-20 | decisions/process |
 | [D-28](process.md) | Work larger than a small change goes spec and design artifact, approval, plan, approval, implementation, on a `work/<topic>` branch. Superpowers runs it, and each task gets two reviews: the repository's and Superpowers' own. | decided | 2026-12-20 | decisions/process |
 | [D-29](process.md) | Every commit passes the mechanical checks; review findings are fixed in a second commit after the reviewed one. An approved plan authorises its commits. | decided | 2026-12-20 | decisions/process |
+| [D-30](process.md) | A Graphify knowledge graph is kept per clone, outside git, and refreshed by git hooks. | decided | 2026-12-20 | decisions/process |
