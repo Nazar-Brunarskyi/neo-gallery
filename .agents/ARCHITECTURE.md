@@ -135,9 +135,10 @@ All `[decided]` unless marked.
 │   ├── permissions/      the deployer's permission set (CloudFormation)
 │   ├── app/              CDK app: service stack and storage stack
 │   └── scripts/          sh scripts behind `just aws ...`
-├── scripts/              repo-wide scripts: deps.sh, check-agents.sh
+├── scripts/              repo-wide scripts: deps.sh, check-agents.sh, check-docs.sh, pre-commit.sh, tests/
 ├── dependencies          the tools the project needs, by group and system
 ├── docs/                 feature catalog, decision history, specs and plans
+├── .githooks/            tracked git hooks; each calls a script in scripts/
 ├── .agents/              this file, rules, skills and roles for coding agents
 └── justfile              the single entry point for every command
 ```
@@ -227,6 +228,12 @@ The rules that keep the design intact. Each names what catches a violation: a co
 - **Signing.** None for now: only the owner installs the apps. Revisit before giving an app to anyone else. `[decided]`
 - **Tools.** The `dependencies` file is a table: group, command, package on macOS, package on
   Windows. `scripts/deps.sh` checks or installs a group. `[decided]` for one file, `[proposed]` for its format.
+- **Commit harness.** Tracked hooks in `.githooks/`, turned on by `just hooks-install`; the
+  `pre-commit` hook runs `scripts/pre-commit.sh`, which checks the staged files (`sh -n`,
+  `check-agents`, `check-docs`, lint) and refuses the commit on a failure. The review of the staged
+  change is the skill `committing-changes`: the change is committed as it is, findings are fixed in a
+  second commit, and a secret or a conflict with a `[decided]` item stops the commit. An approved
+  plan authorises the commits it lists; pushing always asks. `--no-verify` is never used. (D-29) `[decided]`
 
 ## AWS
 
