@@ -66,4 +66,4 @@ test-scripts:
 
 # what CI runs
 [group('check')]
-ci: lint core::check-wasm test check-agents
+ci: lint core::check-wasm test check-agents check-docs
