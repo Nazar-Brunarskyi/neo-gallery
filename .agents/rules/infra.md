@@ -14,7 +14,7 @@ The CDK app, the deployer's permission set and the scripts behind `just aws ...`
   deploy runs, the rights come down, even on failure. (I-13)
 - **Never leave the deployer role in place.** `[review]` After any failed run, `just aws permissions-down`.
 - **Exact permissions.** `[review]` When a deploy lacks a right, add that action on that resource.
-  No wildcard to make a deploy pass. Record the change in the architecture file.
+  No wildcard, ever, including for the first deploy. Record the change in the architecture file. (D-25)
 - **Any account, any region.** `[review]` No account id and no region in code; both come from `.env`. (I-14)
 - **The storage stack stands alone.** `[review]` A storage may live in a different AWS account from the service.
 - **`.env` is never committed.** `[check: git status]`

@@ -13,8 +13,10 @@ Kotlin and Jetpack Compose. Android owns what only Android can do; everything el
 - **A direct storage works with no account and no server.** `[review]` Background sync for it must
   not depend on a sign-in session. (I-2)
 - **Keys live in the Android Keystore.** `[review]` Never in plain preferences or files.
-- **Sync is one-way, phone to storage.** `[review]` Do not delete from the storage when a photo
-  disappears from the phone. This is a proposal (P-08), so ask before relying on the opposite.
+- **Sync is one-way, phone to storage.** `[review]` Never delete from the storage because a photo
+  disappeared from the phone. (D-26)
+- **HEIC and RAW get a JPEG viewing copy.** `[review]` Android decodes the photo and the core
+  makes the copy at upload. (D-21)
 - **The phone's folder.** `[review]` Named after the phone model, or a name the user gives; the
   phone's folder structure is mirrored inside it.
 

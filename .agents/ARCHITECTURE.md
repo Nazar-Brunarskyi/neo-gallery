@@ -63,7 +63,7 @@ One core serves all three clients. Each client reaches S3 itself. The account se
 
 | Platform | How | Status |
 |---|---|---|
-| macOS | desktop app on Tauri | `[decided]` |
+| macOS 15 and later | desktop app on Tauri | `[decided]` |
 | Windows 10+, 64-bit only | the same desktop app | `[decided]` |
 | Android | native app | `[decided]` |
 | Web | the same React code as the desktop app | `[decided]` |
@@ -105,11 +105,13 @@ All `[decided]` unless marked.
 - **Viewing.** On all three clients a photo or video opens and plays inside the app.
 - **Thumbnails.** The client that uploads a file creates its thumbnail: Android, Windows desktop,
   macOS desktop, and the web version through the core in WebAssembly.
-- **Metadata.** Plain folder structure is enough for now. Albums, tags and search come later, and
-  the architecture must leave room for them.
-
-Not confirmed, `[proposed]`: sync is one-way, phone to storage. Deleting a photo on the phone does
-not delete it from the storage.
+- **Photos a browser cannot show.** When a client that can read such a photo (HEIC, RAW) uploads
+  it, it also uploads a JPEG copy for viewing, so the photo can be seen on every client.
+- **Sync direction.** One-way, phone to storage. Deleting a photo on the phone does not delete it
+  from the storage: the storage acts as a backup.
+- **Metadata.** Plain folder structure is enough for now. Albums, tags and search come later. They
+  will be stored as files under `.neo/` in the bucket itself, so they work with no server and no
+  account; each client builds a local index from them.
 
 ## Components
 
@@ -146,7 +148,7 @@ A package cannot be named `core`: that is the name of Rust's built-in library.
 - **Account.** Sign-in, the session, fetching the account's storages and keys from the server.
 - **S3 access.** Listing, upload (large files in parts, resumable after an interruption), download.
 - **Viewing.** The core issues a short-lived signed link to a file; the platform shows the photo or plays the video from it, straight from S3.
-- **Bucket layout.** Where folders live, how the phone's folder is named, and the reserved `.neo/` folder for thumbnails and future metadata.
+- **Bucket layout.** Where folders live, how the phone's folder is named, and the reserved `.neo/` folder for thumbnails, viewing copies and metadata.
 - **Sync.** Comparing local files with the bucket, the queue, retries, local state.
 - **Thumbnails.** Scaling a photo, or a video frame, down to a small JPEG and uploading it next to the file.
 
@@ -162,6 +164,11 @@ A package cannot be named `core`: that is the name of Rust's built-in library.
 - **Videos.** The platform supplies one frame and the core turns it into a thumbnail. If the platform cannot decode the video, there is no thumbnail.
 - **Storage.** Thumbnails live under `.neo/` in the same bucket. A file with no thumbnail is shown by name.
 - **Web.** Thumbnails are made one at a time, in the background, after the file itself has uploaded.
+- **Viewing copies.** For a photo in a format browsers cannot show, the platform decodes it and the
+  core encodes a JPEG copy stored under `.neo/`. Android and macOS can do this for HEIC; the web
+  version cannot, so such a photo uploaded from the web is shown by name with an offer to download.
+- **HEVC video.** There is no transcoding. It gets a thumbnail when the uploading platform can
+  decode a frame, plays where the platform can play it, and is offered as a download elsewhere.
 
 ### The account server (`apps/server`) `[decided]`
 
@@ -215,6 +222,7 @@ The rules that keep the design intact. Each names what catches a violation: a co
 - **Shell.** Every recipe and script is POSIX sh. `[decided]` On Windows it runs in Git Bash. `[proposed]`
 - **Desktop builds.** `just desktop build` builds for the system it runs on: the macOS app on macOS, the Windows app on Windows.
 - **Language.** Code, comments, commit messages and all documentation are in English. `[decided]`
+- **Signing.** None for now: only the owner installs the apps. Revisit before giving an app to anyone else. `[decided]`
 - **Tools.** The `dependencies` file is a table: group, command, package on macOS, package on
   Windows. `scripts/deps.sh` checks or installs a group. `[decided]` for one file, `[proposed]` for its format.
 
@@ -263,6 +271,9 @@ The deployer's permission set is a separate CloudFormation template applied with
 `[proposed]` The deployer itself only hands work to the roles created by `cdk bootstrap`; what the
 stacks may create is limited by the execution policy given to that bootstrap, which is not written yet.
 
+Permissions are exact from the first deploy: every action is listed and scoped, with no wildcards.
+The first deploys will fail until the list is complete, and each failure adds one action. `[decided]`
+
 **Cost.** The service fits inside AWS's permanent free limits. The one real cost is storing the
 photos: about $0.023 per GB a month, roughly $2.30 for 100 GB.
 
@@ -302,30 +313,32 @@ dual-core CPU. It is not a priority, but the bar is set from the start.
 | D-18 | Folder structure is the only metadata for now; albums, tags and search come later. | `[decided]` | 2026-12-19 |
 | D-19 | Agent files live in `.agents/`; tool-specific folders only link to it. | `[decided]` | 2026-12-19 |
 | D-20 | All documentation in the project is written in English. | `[decided]` | 2026-12-20 |
+| D-21 | A client that can read a photo format browsers cannot show (HEIC, RAW) uploads a JPEG viewing copy with it. | `[decided]` | 2026-12-20 |
+| D-22 | Albums, tags and search will be stored as files under `.neo/` in the bucket, not on the server. | `[decided]` | 2026-12-20 |
+| D-23 | The desktop app supports macOS 15 and later. | `[decided]` | 2026-12-20 |
+| D-24 | No app signing for now: only the owner installs the apps. | `[decided]` | 2026-12-20 |
+| D-25 | The deployer's permissions are exact from the first deploy, with no wildcards. | `[decided]` | 2026-12-20 |
+| D-26 | Android sync is one-way, phone to storage; deleting on the phone keeps the file in the storage. | `[decided]` | 2026-12-20 |
 | P-01 | Android app in Kotlin + Jetpack Compose. | `[proposed]` | 2026-12-19 |
 | P-02 | Web version built with Vite; CloudFront in front of the S3 hosting for HTTPS. | `[proposed]` | 2026-12-19 |
 | P-03 | Two CDK stacks: service, and storage per bucket. | `[proposed]` | 2026-12-19 |
 | P-04 | Service stack: Lambda, DynamoDB, Cognito, S3 + CloudFront. | `[proposed]` | 2026-12-19 |
 | P-05 | What the core contains, as listed under "The core". | `[proposed]` | 2026-12-19 |
-| P-06 | Thumbnail details: core for photos, platform frame for videos, stored under `.neo/`. | `[proposed]` | 2026-12-19 |
+| P-06 | Thumbnail and viewing-copy details: core for photos, platform frame for videos, platform decoding for HEIC, stored under `.neo/`. | `[proposed]` | 2026-12-19 |
 | P-07 | Web works through an account only; sign-out also clears the local cache. | `[proposed]` | 2026-12-19 |
-| P-08 | Android sync is one-way, phone to storage. | `[proposed]` | 2026-12-19 |
 | P-09 | Git Bash provides sh on Windows. | `[proposed]` | 2026-12-19 |
 | P-10 | Shared UI on Tailwind v3 with `eslint-plugin-compat`. | `[proposed]` | 2026-12-19 |
 | P-11 | The `dependencies` file format: group, command, macOS package, Windows package. | `[proposed]` | 2026-12-19 |
 
 ## Open questions
 
-1. **Formats the core and the browser cannot read**: HEIC photos, RAW, HEVC video. In Chrome and
-   Firefox on Windows 7 they will not open and get no thumbnail; HEIC likewise in the desktop app
-   on Windows. For now the app shows the name and offers a download. A later option: a client that
-   can read the format (Android, macOS) adds the thumbnail.
-2. **Where albums, tags and search live.** With no server in direct mode, they would be files under
-   `.neo/` in the bucket, with each client building a local index from them.
-3. **Minimum macOS version.** It sets the version of Safari's engine that runs the desktop UI on macOS.
-4. **App signing.** macOS needs an Apple Developer account if other people install the app.
-5. **The deployer's exact permission list**, and the execution policy for `cdk bootstrap`. To be settled during the first deploy.
-6. **Is Android sync one-way?** See P-08.
+None that block the work. Three items are still to be worked out when their turn comes:
+
+1. **The format of the metadata files under `.neo/`**, when albums, tags and search are built (D-22).
+2. **The exact list of deployer permissions** and the execution policy for `cdk bootstrap`. The
+   approach is decided (D-25); the list itself is written during the first deploy.
+3. **HEVC video on clients that cannot play it.** For now it is offered as a download. Transcoding
+   is not planned.
 
 ## Deferred
 
