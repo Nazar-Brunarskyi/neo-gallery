@@ -65,6 +65,8 @@ if [ "${GRAPH_REBUILD_DRY_RUN:-}" = 1 ]; then
     exit 0
 fi
 
+# Without a home folder there is nowhere to log: do nothing, quietly.
+[ -n "${HOME:-}" ] || exit 0
 log="$HOME/.cache/graphify-rebuild.log"
 mkdir -p "$HOME/.cache" 2>/dev/null || exit 0
 # Detached: the git command does not wait for the update.
