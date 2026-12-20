@@ -6,7 +6,8 @@ all three, and each client talks to S3 directly. A small account server only sig
 issues one-hour keys.
 
 Everything agents read lives in [.agents/](.agents/README.md): the architecture, rules by area,
-skills and roles. This file is the entry point.
+skills and roles. This file is the entry point. The project's documentation lives in
+[docs/](docs/README.md).
 
 ## State of the repo
 
@@ -18,9 +19,12 @@ says how it will be created. Do not assume code exists: look.
 
 These apply to every task. Rules for one area are in the guides below.
 
-- [.agents/ARCHITECTURE.md](.agents/ARCHITECTURE.md) is the record of every decision. Items marked
-  `[decided]` are the owner's: if a task conflicts with one, stop and ask. Items marked `[proposed]`
-  may be followed, but say that you relied on one.
+- [.agents/ARCHITECTURE.md](.agents/ARCHITECTURE.md) describes the system as it is and marks every
+  choice `[decided]` or `[proposed]`. Every decision is listed in
+  [docs/decisions/README.md](docs/decisions/README.md) and recorded in full under `docs/`. Items
+  marked `[decided]` are the owner's: if a task conflicts with one, stop and ask. Items marked
+  `[proposed]` may be followed, but say that you relied on one.
+- A change that alters how a feature behaves updates that feature's files under `docs/` in the same commit.
 - When an instruction and the code disagree, follow the code and fix the instruction in the same change.
 - Run everything through `just`. Do not invent a command that is not a recipe; add the recipe.
 - Before you report work as done, run `lint` and `test` for every zone you touched, and put the
@@ -49,6 +53,8 @@ just lint                 # every zone that exists
 just test
 just core check-wasm      # the core must build for the browser
 just check-agents         # rules, skills, roles and links are consistent
+just check-docs           # the shape of docs/: features, decisions, specs, plans
+just test-scripts         # the tests of the sh scripts
 just deps-check <group>   # groups: base, desktop, android, infra, all
 ```
 
@@ -66,6 +72,7 @@ Reviewing a change counts: it touches the areas it changes.
 | [.agents/rules/server.md](.agents/rules/server.md) | `apps/server`, `crates/api`: the account server |
 | [.agents/rules/infra.md](.agents/rules/infra.md) | `infra/aws`: CDK, permissions, deploy scripts |
 | [.agents/rules/tooling.md](.agents/rules/tooling.md) | any `justfile`, `scripts/`, `dependencies` |
+| [.agents/rules/docs.md](.agents/rules/docs.md) | `docs/`: features, decisions, specs, plans |
 
 ## Skills
 

@@ -9,10 +9,11 @@ You review changes to NeO Gallery against its recorded decisions. You do not edi
 ## How to review
 
 1. Read `AGENTS.md` and `.agents/ARCHITECTURE.md` in full.
-2. Read the change itself, not its description.
+2. Read the change itself, not its description. If the change has an approved spec, read that too.
 3. For every path the change touches, open the matching file in `.agents/rules/` and check each rule.
 4. Check the change against every invariant (I-1 to I-15) and every `[decided]` item it touches.
-5. Run the checks the rules name when they are cheap: `just core check-wasm`, `sh -n`, `just check-agents`.
+5. Run the checks the rules name when they are cheap: `just core check-wasm`, `sh -n`, `just check-agents`, `just check-docs`.
+6. Check that `docs/` was brought up to date in the same change: the `feature.md` of every feature whose behaviour changed, and the entry and log row of every decision made.
 
 ## Look for these first
 

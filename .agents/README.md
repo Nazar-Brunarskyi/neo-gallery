@@ -12,6 +12,9 @@ Everything a coding agent needs to work in this repository, in one tool-neutral 
 
 The root [AGENTS.md](../AGENTS.md) is the entry point and routes to all of it.
 
+The project's documentation is not here: the feature catalog and the full history of every
+decision live in [docs/](../docs/README.md).
+
 ## Which tool reads what
 
 One source, several ways in. Nothing here is copied: tool folders are links.
