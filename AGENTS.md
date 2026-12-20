@@ -40,7 +40,7 @@ These apply to every task. Rules for one area are in the guides below.
 - Anything that changes a real AWS account: `just aws deploy`, `up`, `down`, `permissions-up`,
   `permissions-down`, and any `aws` or `cdk` command that is not read-only.
 - Installing tools on the machine (`just deps-install`).
-- Committing, unless an approved plan lists the commit. Pushing, always. Merging a `work/` branch into `main`.
+- Committing, unless an approved plan lists the commit; a listed commit's fix commits are covered. Pushing, always. Merging a `work/` branch into `main`.
 - Changing anything marked `[decided]`.
 
 ## Commands
