@@ -58,6 +58,11 @@ plain text files. `just check-agents` reports that case.
 `.claude/settings.json` enables the Superpowers plugin for Claude Code in this project. Other
 tools install it their own way.
 
+Superpowers runs the flow of a project: `brainstorming`, `writing-plans` and
+`subagent-driven-development`. Where its defaults differ from this repository, the repository
+wins; the table is in [planning-a-change](skills/planning-a-change/SKILL.md). A tool without
+Superpowers follows the same steps by hand.
+
 ## Where the conventions come from
 
 The layout follows what large open-source projects converged on by late 2026:
