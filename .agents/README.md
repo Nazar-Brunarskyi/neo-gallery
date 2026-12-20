@@ -4,7 +4,7 @@ Everything a coding agent needs to work in this repository, in one tool-neutral 
 
 ```
 .agents/
-├── ARCHITECTURE.md    what the system is, every decision, the invariants
+├── ARCHITECTURE.md    what the system is, the status of each choice, the invariants
 ├── rules/             constraints for one area each, scoped by path
 ├── skills/            procedures an agent loads when a task matches
 └── agents/            roles: a scope of work with its own owner
