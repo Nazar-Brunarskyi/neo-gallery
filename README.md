@@ -4,6 +4,8 @@ Uploads photos and videos to S3 storage you own, and lets you browse and view th
 
 Everything for coding agents (Claude, Codex, Grok and others) lives in [.agents/](.agents/README.md): the architecture and every decision in [.agents/ARCHITECTURE.md](.agents/ARCHITECTURE.md), rules by area, skills and roles. The entry point for agents is [AGENTS.md](AGENTS.md).
 
+What each feature does and the history of every decision are in [docs/](docs/README.md): a catalog of features, one folder per feature, and the decision log.
+
 ## Status
 
 A skeleton: the folder structure, commands, scripts and empty Rust crates. The desktop, web and Android apps and the CDK app are not generated yet; each of those folders has a `README.md` that says how it will be created.
