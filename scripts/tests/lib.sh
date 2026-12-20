@@ -1,0 +1,59 @@
+# Test helpers, sourced by every scripts/tests/*.test.sh. POSIX sh.
+#
+#   new_root                       prints a fresh folder named "a root with spaces"
+#   expect_ok <label> <cmd...>     passes when the command exits 0
+#   expect_fail <label> <text> <cmd...>
+#                                  passes when the command exits non-zero and
+#                                  its stderr contains <text>
+#   finish                         prints the totals; exits 1 if a case failed
+#
+# Run the tests from the repository root (scripts/tests/run.sh does this).
+
+TEST_TMP=$(mktemp -d)
+trap 'rm -rf "$TEST_TMP"' EXIT
+PASSED=0
+FAILED=0
+
+new_root() {
+    base=$(mktemp -d "$TEST_TMP/root.XXXXXX")
+    mkdir "$base/a root with spaces"
+    printf '%s\n' "$base/a root with spaces"
+}
+
+pass() {
+    PASSED=$((PASSED + 1))
+}
+
+fail_case() { # label detail
+    FAILED=$((FAILED + 1))
+    printf 'FAIL  %s\n' "$1" >&2
+    [ -z "${2:-}" ] || printf '      %s\n' "$2" >&2
+}
+
+expect_ok() { # label command...
+    label=$1
+    shift
+    if "$@" >"$TEST_TMP/out" 2>"$TEST_TMP/err"; then
+        pass
+    else
+        fail_case "$label" "expected exit 0, got failure: $(head -n 3 "$TEST_TMP/err" | tr '\n' ' ')"
+    fi
+}
+
+expect_fail() { # label stderr-substring command...
+    label=$1
+    text=$2
+    shift 2
+    if "$@" >"$TEST_TMP/out" 2>"$TEST_TMP/err"; then
+        fail_case "$label" "expected a non-zero exit, got 0"
+    elif grep -qF -- "$text" "$TEST_TMP/err"; then
+        pass
+    else
+        fail_case "$label" "stderr lacks '$text': $(head -n 3 "$TEST_TMP/err" | tr '\n' ' ')"
+    fi
+}
+
+finish() {
+    printf '%s passed, %s failed\n' "$PASSED" "$FAILED"
+    [ "$FAILED" -eq 0 ] || exit 1
+}
