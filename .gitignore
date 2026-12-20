@@ -21,6 +21,13 @@ packages/platform/wasm/
 # AWS CDK
 cdk.out/
 
+# Superpowers specs and plans (working files, kept out of git)
+docs/specs/
+docs/plans/
+
+# Knowledge graph (local, rebuilt by just graph)
+graphify-out/
+
 # OS
 .DS_Store
 Thumbs.db

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Git runs hooks from the root of the working tree.
+[ -f scripts/graph-rebuild.sh ] || exit 0
+exec sh scripts/graph-rebuild.sh post-checkout "$@"

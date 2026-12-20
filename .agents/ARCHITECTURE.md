@@ -1,7 +1,8 @@
 # NeO Gallery architecture
 
-The single record of how NeO Gallery is built and why. Rules in [rules/](rules/) and skills in
-[skills/](skills/) refer to this file; when they disagree with it, this file wins.
+How NeO Gallery is built, as it stands now. The history of why, decision by decision, is in
+[docs/](../docs/README.md). Rules in [rules/](rules/) and skills in [skills/](skills/) refer to this
+file; when they disagree with it, this file wins.
 
 **State (2026-12-19):** the repository is a skeleton. Folders, commands, scripts and empty Rust
 crates exist. The desktop, web and Android apps and the CDK app are not generated yet.
@@ -11,7 +12,7 @@ Every statement that is a choice carries a status:
 - `[decided]` — confirmed by the owner. Do not work against it; ask first.
 - `[proposed]` — in use, not confirmed. Follow it, but do not treat it as settled.
 
-The full list is in the [decision log](#decision-log).
+The full list is in the [decision log](../docs/decisions/README.md).
 
 ## What it is
 
@@ -134,8 +135,10 @@ All `[decided]` unless marked.
 │   ├── permissions/      the deployer's permission set (CloudFormation)
 │   ├── app/              CDK app: service stack and storage stack
 │   └── scripts/          sh scripts behind `just aws ...`
-├── scripts/              repo-wide scripts: deps.sh, check-agents.sh
+├── scripts/              repo-wide scripts: deps.sh, check-agents.sh, check-docs.sh, pre-commit.sh, graph-rebuild.sh, tests/
 ├── dependencies          the tools the project needs, by group and system
+├── docs/                 feature catalog, decision history, specs and plans
+├── .githooks/            tracked git hooks; each calls a script in scripts/
 ├── .agents/              this file, rules, skills and roles for coding agents
 └── justfile              the single entry point for every command
 ```
@@ -225,6 +228,27 @@ The rules that keep the design intact. Each names what catches a violation: a co
 - **Signing.** None for now: only the owner installs the apps. Revisit before giving an app to anyone else. `[decided]`
 - **Tools.** The `dependencies` file is a table: group, command, package on macOS, package on
   Windows. `scripts/deps.sh` checks or installs a group. `[decided]` for one file, `[proposed]` for its format.
+- **Commit harness.** The review of the staged change is the skill `committing-changes`: the change
+  is committed as it is, findings are fixed in a second commit, and a mechanical failure, a secret or
+  a conflict with a `[decided]` item stops the commit. An approved plan authorises the commits it
+  lists; pushing always asks. `--no-verify` is never used. (D-29) `[decided]` The mechanics are plain
+  tracked hooks in `.githooks/`, turned on by `just hooks-install` (not lefthook); the `pre-commit`
+  hook runs `scripts/pre-commit.sh`, which maps the staged paths to `sh -n`, `check-agents`,
+  `check-docs` and lint, and tests stay out of the hook. `[proposed]`
+- **Work flow.** Every request is sized first. A project goes spec and design artifact, approval,
+  plan, approval, implementation, on a `work/<topic>` branch merged into `main` with a fast-forward
+  when the owner says so; a small change gets one approval on a chat design and goes on `main`;
+  the commit is asked of the owner, as outside any plan. Each task gets two reviews: the repository's and Superpowers' own. (D-28) `[decided]`
+  Specs and plans are committed under `docs/specs/` and `docs/plans/`, and implementer subagents do
+  not commit; the session that runs the plan does. `[proposed]` The procedure is the skill
+  `planning-a-change`.
+- **Knowledge graph.** Graphify builds a graph of the code and of the structure of the Markdown
+  files with `just graph`. It is local to each clone, kept out of git in `graphify-out/`, and
+  refreshed in the background by the hooks in `.githooks/` through `scripts/graph-rebuild.sh`; the
+  model-based pass is the owner's manual step, and Graphify's own installers are never run.
+  (D-30) `[decided]` Two `PreToolUse` guards in `.claude/settings.json` add Graphify's note to
+  query the graph first, which this repository treats as advice. `[proposed]` The procedure is
+  the skill `using-the-code-graph`.
 
 ## AWS
 
@@ -291,44 +315,9 @@ dual-core CPU. It is not a priority, but the bar is set from the start.
 
 ## Decision log
 
-| ID | Decision | Status | Date |
-|---|---|---|---|
-| D-01 | Platforms: macOS and Windows 10+ desktop, Android, web. No iOS. | `[decided]` | 2026-12-19 |
-| D-02 | Monorepo on native workspaces plus `just`; no Nx, moon, Turborepo or Bazel. | `[decided]` | 2026-12-19 |
-| D-03 | Desktop on Tauri (Rust + React). | `[decided]` | 2026-12-19 |
-| D-04 | No native Windows 7 build; Windows 7 is served by the web version. Tauri and stable Rust both dropped Windows 7. | `[decided]` | 2026-12-19 |
-| D-05 | Windows desktop is 64-bit only. | `[decided]` | 2026-12-19 |
-| D-06 | Apps talk to S3 directly. Two ways to connect a storage: direct, and through an account. | `[decided]` | 2026-12-19 |
-| D-07 | Account keys last one hour and refresh automatically; sign-out removes the account's storages from the device. | `[decided]` | 2026-12-19 |
-| D-08 | One Rust core for all clients: direct on desktop, UniFFI on Android, WebAssembly on the web. | `[decided]` | 2026-12-19 |
-| D-09 | The account server is one Rust backend on AWS Lambda, not on Vercel. | `[decided]` | 2026-12-19 |
-| D-10 | The Lambda is a zip built with `cargo lambda`, not a container. | `[decided]` | 2026-12-19 |
-| D-11 | Infrastructure as code with AWS CDK in TypeScript, deployable to any account. | `[decided]` | 2026-12-19 |
-| D-12 | Deploys use a permanent admin plus a temporary deployer: permissions up, deploy, permissions down. | `[decided]` | 2026-12-19 |
-| D-13 | All scripts are sh with Linux-style commands. | `[decided]` | 2026-12-19 |
-| D-14 | One `dependencies` file lists required tools per system and kind of work. | `[decided]` | 2026-12-19 |
-| D-15 | The web version is hosted on S3. | `[decided]` | 2026-12-19 |
-| D-16 | Viewing a photo or video works on web, desktop and Android. | `[decided]` | 2026-12-19 |
-| D-17 | The client that uploads a file creates its thumbnail, on every client including the web. | `[decided]` | 2026-12-19 |
-| D-18 | Folder structure is the only metadata for now; albums, tags and search come later. | `[decided]` | 2026-12-19 |
-| D-19 | Agent files live in `.agents/`; tool-specific folders only link to it. | `[decided]` | 2026-12-19 |
-| D-20 | All documentation in the project is written in English. | `[decided]` | 2026-12-20 |
-| D-21 | A client that can read a photo format browsers cannot show (HEIC, RAW) uploads a JPEG viewing copy with it. | `[decided]` | 2026-12-20 |
-| D-22 | Albums, tags and search will be stored as files under `.neo/` in the bucket, not on the server. | `[decided]` | 2026-12-20 |
-| D-23 | The desktop app supports macOS 15 and later. | `[decided]` | 2026-12-20 |
-| D-24 | No app signing for now: only the owner installs the apps. | `[decided]` | 2026-12-20 |
-| D-25 | The deployer's permissions are exact from the first deploy, with no wildcards. | `[decided]` | 2026-12-20 |
-| D-26 | Android sync is one-way, phone to storage; deleting on the phone keeps the file in the storage. | `[decided]` | 2026-12-20 |
-| P-01 | Android app in Kotlin + Jetpack Compose. | `[proposed]` | 2026-12-19 |
-| P-02 | Web version built with Vite; CloudFront in front of the S3 hosting for HTTPS. | `[proposed]` | 2026-12-19 |
-| P-03 | Two CDK stacks: service, and storage per bucket. | `[proposed]` | 2026-12-19 |
-| P-04 | Service stack: Lambda, DynamoDB, Cognito, S3 + CloudFront. | `[proposed]` | 2026-12-19 |
-| P-05 | What the core contains, as listed under "The core". | `[proposed]` | 2026-12-19 |
-| P-06 | Thumbnail and viewing-copy details: core for photos, platform frame for videos, platform decoding for HEIC, stored under `.neo/`. | `[proposed]` | 2026-12-19 |
-| P-07 | Web works through an account only; sign-out also clears the local cache. | `[proposed]` | 2026-12-19 |
-| P-09 | Git Bash provides sh on Windows. | `[proposed]` | 2026-12-19 |
-| P-10 | Shared UI on Tailwind v3 with `eslint-plugin-compat`. | `[proposed]` | 2026-12-19 |
-| P-11 | The `dependencies` file format: group, command, macOS package, Windows package. | `[proposed]` | 2026-12-19 |
+The log of every decision, with its id, status and date, is in [docs/decisions/README.md](../docs/decisions/README.md).
+The full record of each one is in [docs/](../docs/README.md), next to the feature it belongs to. The
+`[decided]` and `[proposed]` marks in this file stay, and they are the quick way to see a status.
 
 ## Open questions
 

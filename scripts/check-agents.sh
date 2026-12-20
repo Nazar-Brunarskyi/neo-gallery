@@ -114,7 +114,7 @@ done
 
 # --- links in every Markdown file -------------------------------------------
 
-find . \( -name .git -o -name target -o -name node_modules -o -name cdk.out -o -name build \) -prune \
+find . \( -name .git -o -name target -o -name node_modules -o -name cdk.out -o -name build -o -name .superpowers -o -name graphify-out \) -prune \
     -o -type f -name '*.md' -print | while IFS= read -r file; do
     check_links "$file"
 done

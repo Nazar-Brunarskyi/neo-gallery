@@ -6,7 +6,8 @@ all three, and each client talks to S3 directly. A small account server only sig
 issues one-hour keys.
 
 Everything agents read lives in [.agents/](.agents/README.md): the architecture, rules by area,
-skills and roles. This file is the entry point.
+skills and roles. This file is the entry point. The project's documentation lives in
+[docs/](docs/README.md).
 
 ## State of the repo
 
@@ -18,10 +19,14 @@ says how it will be created. Do not assume code exists: look.
 
 These apply to every task. Rules for one area are in the guides below.
 
-- [.agents/ARCHITECTURE.md](.agents/ARCHITECTURE.md) is the record of every decision. Items marked
-  `[decided]` are the owner's: if a task conflicts with one, stop and ask. Items marked `[proposed]`
-  may be followed, but say that you relied on one.
+- [.agents/ARCHITECTURE.md](.agents/ARCHITECTURE.md) describes the system as it is and marks every
+  choice `[decided]` or `[proposed]`. Every decision is listed in
+  [docs/decisions/README.md](docs/decisions/README.md) and recorded in full under `docs/`. Items
+  marked `[decided]` are the owner's: if a task conflicts with one, stop and ask. Items marked
+  `[proposed]` may be followed, but say that you relied on one.
+- A change that alters how a feature behaves updates that feature's files under `docs/` in the same commit.
 - When an instruction and the code disagree, follow the code and fix the instruction in the same change.
+- Every commit goes through the skill `committing-changes`. Never use `--no-verify`.
 - Run everything through `just`. Do not invent a command that is not a recipe; add the recipe.
 - Before you report work as done, run `lint` and `test` for every zone you touched, and put the
   output in your report. Say plainly what you could not run and why.
@@ -35,8 +40,20 @@ These apply to every task. Rules for one area are in the guides below.
 - Anything that changes a real AWS account: `just aws deploy`, `up`, `down`, `permissions-up`,
   `permissions-down`, and any `aws` or `cdk` command that is not read-only.
 - Installing tools on the machine (`just deps-install`).
-- Committing or pushing.
+- Committing, unless an approved plan lists the commit; a listed commit's fix commits are covered.
+- Pushing, always.
+- Merging a `work/` branch into `main`.
 - Changing anything marked `[decided]`.
+
+## How work flows
+
+- Size the change in one line first; the owner can override it. The skill
+  [planning-a-change](.agents/skills/planning-a-change/SKILL.md) has the procedure.
+- A project (a new feature, command, hook, skill or script, or anything with more than one
+  reasonable shape) goes: spec and design artifact, approval, plan, approval, implementation, on a
+  `work/<topic>` branch.
+- A small change gets its design in the chat and one approval, and goes on `main`; the commit is asked of the owner.
+- Nothing but the spec (and, for a project, its plan after the first approval) is written before the approval that covers it. No stop is skipped or inferred.
 
 ## Commands
 
@@ -49,7 +66,12 @@ just lint                 # every zone that exists
 just test
 just core check-wasm      # the core must build for the browser
 just check-agents         # rules, skills, roles and links are consistent
-just deps-check <group>   # groups: base, desktop, android, infra, all
+just check-docs           # the shape of docs/: features, decisions, the status row of specs
+just test-scripts         # the tests of the sh scripts
+just pre-commit           # the checks the commit hook runs, on the staged files
+just hooks-install        # turn on the tracked git hooks in this clone
+just graph                # build or refresh the local knowledge graph (not in git)
+just deps-check <group>   # groups: base, desktop, android, infra, agents, all
 ```
 
 ## Read the guide for your area first
@@ -65,7 +87,8 @@ Reviewing a change counts: it touches the areas it changes.
 | [.agents/rules/android.md](.agents/rules/android.md) | `apps/android`: Kotlin, Compose, background sync |
 | [.agents/rules/server.md](.agents/rules/server.md) | `apps/server`, `crates/api`: the account server |
 | [.agents/rules/infra.md](.agents/rules/infra.md) | `infra/aws`: CDK, permissions, deploy scripts |
-| [.agents/rules/tooling.md](.agents/rules/tooling.md) | any `justfile`, `scripts/`, `dependencies` |
+| [.agents/rules/tooling.md](.agents/rules/tooling.md) | any `justfile`, `scripts/`, `.githooks/`, `dependencies` |
+| [.agents/rules/docs.md](.agents/rules/docs.md) | `docs/`: features, decisions, specs, plans |
 
 ## Skills
 
@@ -77,7 +100,10 @@ its trigger applies.
 | [changing-rust-core](.agents/skills/changing-rust-core/SKILL.md) | you add or change anything under `crates/` |
 | [adding-just-recipes](.agents/skills/adding-just-recipes/SKILL.md) | you add a command, a script or a required tool |
 | [deploying-aws-infra](.agents/skills/deploying-aws-infra/SKILL.md) | you deploy, destroy or change AWS infrastructure or its permissions |
+| [using-the-code-graph](.agents/skills/using-the-code-graph/SKILL.md) | a question is about where something lives or what connects to what in the code or the documentation, or the graph in `graphify-out` is missing or stale |
 | [recording-architecture-decisions](.agents/skills/recording-architecture-decisions/SKILL.md) | the owner decides something, or you propose or change a design |
+| [committing-changes](.agents/skills/committing-changes/SKILL.md) | you are about to commit, a pre-commit check fails, or a review of a change returns findings |
+| [planning-a-change](.agents/skills/planning-a-change/SKILL.md) | you start any change, before the first edit, or you write a spec, a design artifact or a plan |
 | [maintaining-agent-files](.agents/skills/maintaining-agent-files/SKILL.md) | you change a rule, skill, role or this file |
 
 ## Roles
@@ -90,5 +116,5 @@ A role is a scope of work with its own owner. Take one by reading its file.
 | [ui-engineer](.agents/agents/ui-engineer.md) | `packages/`, `apps/web`, `apps/desktop` |
 | [android-engineer](.agents/agents/android-engineer.md) | `apps/android` |
 | [backend-engineer](.agents/agents/backend-engineer.md) | `apps/server`, `crates/api` |
-| [infra-engineer](.agents/agents/infra-engineer.md) | `infra/aws`, `scripts/`, `dependencies`, every `justfile` |
+| [infra-engineer](.agents/agents/infra-engineer.md) | `infra/aws`, `scripts/`, `.githooks/`, `dependencies`, every `justfile` |
 | [architecture-reviewer](.agents/agents/architecture-reviewer.md) | read-only review against the architecture and the rules |

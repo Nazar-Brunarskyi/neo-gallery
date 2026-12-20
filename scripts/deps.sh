@@ -2,7 +2,7 @@
 # Checks or installs the tools listed in the `dependencies` file at the repo root.
 #
 # Usage: sh scripts/deps.sh <check|install> [group]
-#   group: base (default), desktop, android, infra, or all
+#   group: base (default), desktop, android, infra, agents, or all
 #
 # Works without just, because just itself is one of the listed tools.
 set -eu
@@ -38,6 +38,7 @@ install_package() {
         winget) winget install --exact --id "$package" --accept-source-agreements --accept-package-agreements ;;
         cargo) cargo install "$package" ;;
         npm) npm install --global "$package" ;;
+        uv) uv tool install "$package" ;;
         *)
             echo "deps.sh: unknown installer '$installer' in $FILE" >&2
             return 1

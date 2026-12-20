@@ -16,12 +16,12 @@ mod aws 'infra/aws'
 default:
     @{{ just_executable() }} --list --list-submodules
 
-# install the tools of a group: base, desktop, android, infra, all
+# install the tools of a group: base, desktop, android, infra, agents, all
 [group('setup')]
 deps-install group='base':
     sh scripts/deps.sh install {{ group }}
 
-# check that the tools of a group are installed
+# check that the tools of a group are installed (base, desktop, android, infra, agents, all)
 [group('setup')]
 deps-check group='base':
     sh scripts/deps.sh check {{ group }}
@@ -40,6 +40,7 @@ build-android: core::bindings android::build
 build-web: core::wasm web::build
 
 # Add desktop, web and android below once those apps are generated.
+# A zone joins the pre-commit hook (scripts/pre-commit.sh) when it joins lint and test.
 
 # lint every zone that exists
 [group('check')]
@@ -47,13 +48,38 @@ lint: core::lint server::lint
 
 # test every zone that exists
 [group('check')]
-test: core::test server::test
+test: core::test server::test test-scripts
 
 # check that the agent files (rules, skills, roles, links) are consistent
 [group('check')]
 check-agents:
     sh scripts/check-agents.sh
 
+# check the shape of docs/: catalog, decision entries, log, the status row of specs
+[group('check')]
+check-docs:
+    sh scripts/check-docs.sh
+
+# run the tests of the sh scripts under scripts/
+[group('check')]
+test-scripts:
+    sh scripts/tests/run.sh
+
+# build or refresh the local knowledge graph in graphify-out/ (not in git)
+[group('graph')]
+graph:
+    graphify update .
+
+# run the checks that apply to the staged files
+[group('check')]
+pre-commit:
+    sh scripts/pre-commit.sh
+
+# turn on the tracked git hooks in .githooks/ for this clone
+[group('setup')]
+hooks-install:
+    git config core.hooksPath .githooks
+
 # what CI runs
 [group('check')]
-ci: lint core::check-wasm test check-agents
+ci: lint core::check-wasm test check-agents check-docs

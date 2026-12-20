@@ -2,7 +2,9 @@
 
 Uploads photos and videos to S3 storage you own, and lets you browse and view them. It runs as a desktop app (macOS, Windows 10+), an Android app and a web version.
 
-Everything for coding agents (Claude, Codex, Grok and others) lives in [.agents/](.agents/README.md): the architecture and every decision in [.agents/ARCHITECTURE.md](.agents/ARCHITECTURE.md), rules by area, skills and roles. The entry point for agents is [AGENTS.md](AGENTS.md).
+Everything for coding agents (Claude, Codex, Grok and others) lives in [.agents/](.agents/README.md): the architecture in [.agents/ARCHITECTURE.md](.agents/ARCHITECTURE.md), rules by area, skills and roles. The entry point for agents is [AGENTS.md](AGENTS.md).
+
+What each feature does and the history of every decision are in [docs/](docs/README.md): a catalog of features, one folder per feature, and the decision log.
 
 ## Status
 
@@ -14,6 +16,7 @@ A skeleton: the folder structure, commands, scripts and empty Rust crates. The d
 sh scripts/deps.sh check base      # which of the required tools are already installed
 sh scripts/deps.sh install base    # install the missing ones
 just                               # list every command
+just hooks-install                 # turn on the git hooks in .githooks/ for this clone
 ```
 
 On Windows, run commands from Git Bash: every recipe and script is written in `sh`.

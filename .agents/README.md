@@ -4,13 +4,16 @@ Everything a coding agent needs to work in this repository, in one tool-neutral 
 
 ```
 .agents/
-├── ARCHITECTURE.md    what the system is, every decision, the invariants
+├── ARCHITECTURE.md    what the system is, the status of each choice, the invariants
 ├── rules/             constraints for one area each, scoped by path
 ├── skills/            procedures an agent loads when a task matches
 └── agents/            roles: a scope of work with its own owner
 ```
 
 The root [AGENTS.md](../AGENTS.md) is the entry point and routes to all of it.
+
+The project's documentation is not here: the feature catalog and the full history of every
+decision live in [docs/](../docs/README.md).
 
 ## Which tool reads what
 
@@ -54,6 +57,17 @@ plain text files. `just check-agents` reports that case.
 
 `.claude/settings.json` enables the Superpowers plugin for Claude Code in this project. Other
 tools install it their own way.
+
+Superpowers runs the flow of a project: `brainstorming`, `writing-plans` and
+`subagent-driven-development`. Where its defaults differ from this repository, the repository
+wins; the table is in [planning-a-change](skills/planning-a-change/SKILL.md). A tool without
+Superpowers follows the same steps by hand.
+
+The same file adds two `PreToolUse` guards for Graphify (`graphify hook-guard search` before Bash,
+`graphify hook-guard read` before Read and Glob). They add a note to a call, in Graphify's own
+words, which read as an order to query the local graph first; this repository treats the note as
+advice. They are silent when `graphify` or the graph is missing, and never block a call. What the
+note means here, and the procedure, are in [using-the-code-graph](skills/using-the-code-graph/SKILL.md).
 
 ## Where the conventions come from
 
