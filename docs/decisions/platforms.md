@@ -42,7 +42,7 @@ Status: decided, 2026-12-19
 
 **Decision.** There is no native build for Windows 7. Windows 7 is served by the web version. The reason recorded is that Tauri and stable Rust both dropped Windows 7. The alternatives are not recorded.
 
-**Agreed.** The web version must run on Windows 7, including a 2010-2011 machine with 2 GB of memory and a dual-core CPU. It is not a priority, but the bar is set from the start. Target browsers are Chrome 109 and Firefox ESR 115, the last ones released for Windows 7; invariant I-11 is related to this. A folder is chosen with `<input type="file" webkitdirectory>` or by drag and drop. Two or three files upload at a time, and long lists are rendered in parts. Thumbnail speed on that machine was deferred by the owner on 2026-12-19: build as if there is no problem.
+**Agreed.** The web version must run on Windows 7, including a 2010-2011 machine with 2 GB of memory and a dual-core CPU. It is not a priority, but the bar is set from the start. Target browsers are Chrome 109 and Firefox ESR 115, the last ones released for Windows 7; invariant I-11 is related to this. A folder is chosen with `<input type="file" webkitdirectory>` or by drag and drop. Two or three files upload at a time, and long lists are rendered in parts. Related, not part of what was agreed here: the owner deferred thumbnail speed on that machine on 2026-12-19, to be built as if there is no problem (see "Deferred" in the architecture file).
 
 **Done.** Commit e391999 recorded the section "The web version on Windows 7" and invariant I-11 in the architecture file. The web version is not built.
 
@@ -104,7 +104,7 @@ Status: decided, 2026-12-20
 
 **Before.** The architecture file at e391999 listed the platform as "macOS" with no minimum version. Open question 3 asked for the minimum macOS version and said it sets the version of Safari's engine that runs the desktop UI on macOS.
 
-**Decision.** The desktop app supports macOS 15 and later. The alternatives and the reason are not recorded, except that the minimum version sets the engine that runs the UI.
+**Decision.** The desktop app supports macOS 15 and later. The alternatives and the reason are not recorded. Context, not a reason: the minimum version sets the version of Safari's engine that runs the desktop UI on macOS.
 
 **Agreed.** The platform table reads "macOS 15 and later".
 
@@ -120,7 +120,7 @@ Status: decided, 2026-12-20
 
 **Before.** The architecture file at e391999 listed this as open question 4: macOS needs an Apple Developer account if other people install the app.
 
-**Decision.** The apps are not signed for now. The alternatives and the reason are not recorded, except that only the owner installs the apps.
+**Decision.** The apps are not signed for now. The alternatives and the reason are not recorded. The log row notes that only the owner installs the apps.
 
 **Agreed.** The decision is to be revisited before an app is given to anyone else.
 
