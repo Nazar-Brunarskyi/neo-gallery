@@ -27,7 +27,8 @@ When unsure, it is a project.
 ## 2. Follow the path
 
 - **Small change:** state the design in the chat, wait for one explicit approval, make the change,
-  commit it through `committing-changes`.
+  then ask before committing: the design approval does not authorise the commit
+  ([committing-changes](../committing-changes/SKILL.md)).
 - **Project:** brainstorm, write the spec and the design artifact, stop for approval, write the
   plan, stop for approval, implement task by task, then bring `docs/` up to date, as the table "Keeping it true" in
   [docs/README.md](../../../docs/README.md) says, with
