@@ -47,12 +47,22 @@ lint: core::lint server::lint
 
 # test every zone that exists
 [group('check')]
-test: core::test server::test
+test: core::test server::test test-scripts
 
 # check that the agent files (rules, skills, roles, links) are consistent
 [group('check')]
 check-agents:
     sh scripts/check-agents.sh
+
+# check the shape of docs/: catalog, decision entries, log, specs
+[group('check')]
+check-docs:
+    sh scripts/check-docs.sh
+
+# run the tests of the sh scripts under scripts/
+[group('check')]
+test-scripts:
+    sh scripts/tests/run.sh
 
 # what CI runs
 [group('check')]
