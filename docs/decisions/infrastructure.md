@@ -226,7 +226,7 @@ Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12
 
 2026-12-21: three workflows read the environment `aws`, not one: `infrastructure-up.yml`, `infrastructure-down.yml` and `deploy-server.yml` replace `deploy.yml` (D-48, P-22). Each gives the keys to the one step that runs its recipe.
 
-**Outcome.** 2026-12-21: the three AWS workflows have run from `main` in the environment `aws`. In the log of Deploy server the step that runs `just server deploy` got the keys, masked, and the region and the stage from the environment's variables; the account id in the stack's ARN is masked too, by the optional secret `AWS_ACCOUNT_ID`.
+**Outcome.** 2026-12-21: the three AWS workflows have run from `main` in the environment `aws`. In the log of Deploy server the step that runs `just server deploy` got the keys, masked, the region from a GitHub variable, and the stage `dev`, which the workflow also uses when `NEO_STAGE` is not set, so the log does not show whether that variable exists; the account id in the stack's ARN is masked too, by the optional secret `AWS_ACCOUNT_ID`.
 
 ## P-14: The first deploy is a skeleton behind a public function URL, and just aws up also runs from the owner's machine
 
@@ -339,7 +339,7 @@ Status: decided, 2026-12-21
 
 **Changed.** 2026-12-21: Infrastructure up, Infrastructure down and Validate run on the runner as well (D-57), which supersedes the part of this decision that kept Infrastructure up and down on `ubuntu-latest`.
 
-**Outcome.** 2026-12-21: the first run of Deploy server on the runner passed in 33 seconds for the whole job. `cargo` found the server already built and finished in 0.1 seconds, because Validate had built the zip in the same checkout two minutes earlier, and no tool was installed: the reason of the decision held.
+**Outcome.** 2026-12-21: the first run of Deploy server on the runner passed in 33 seconds for the whole job. `cargo` found the server already built and finished in 0.1 seconds, because Validate had built the zip in the same checkout half a minute earlier, and no tool was installed: the reason of the decision held.
 
 ## P-24: Deploy server reaches the runner by the label neo-deploy, keeps its checkout, and the runner starts without the admin's profile
 
@@ -357,7 +357,7 @@ Status: proposed, 2026-12-21
 
 **Changed.** 2026-12-21: Infrastructure up and down ask for `neo-deploy` too, and Validate for a third label, `neo-validate` (P-25).
 
-**Outcome.** 2026-12-21: Deploy server reached `neo-mac` by the label `neo-deploy`, the kept checkout gave it the finished build, and its deploy step got the region and the stage from the GitHub environment.
+**Outcome.** 2026-12-21: Deploy server reached `neo-mac` by the label `neo-deploy`, the kept checkout gave it the finished build, and the check of `just server deploy` that refuses a profile passed, so the admin's profile did not reach the job.
 
 ## D-57: Every workflow runs on the self-hosted runner on the owner's Mac
 
