@@ -142,7 +142,7 @@ Spec: "React code style: components, hooks and where files live: design", file `
 
 **Agreed.** A screen replaces the source's page and lives in `packages/ui/src/screens/`; the source's `_components/` level is dropped. A view imports only types from `packages/platform`; a holder, a hook and an app's entry file may import anything from it. In `packages/platform` one file may implement several platform calls. The split into view and holder holds from the first component. Tests sit beside what they test; the test runner is not chosen here. Dropped, because the repository has no such thing: Next's file names and server actions, `queries/`, the shadcn exemptions, translations beside the component, import aliases. The source's rules on translations, theme, permissions, git and documentation are not taken.
 
-**Done.** The two rule files. Task 1 of the plan `2026-12-21-react-code-style.md` writes them. 2026-12-21: carried out in commit 7759df5. 2026-12-21: the README of apps/web and of apps/desktop also say that generating the project adds to the code style guide the rule on how a shared component is imported, which this decision left out with the import aliases.
+**Done.** The two rule files. Task 1 of the plan `2026-12-21-react-code-style.md` writes them. 2026-12-21: carried out in commit 7759df5. 2026-12-21: the README of apps/web and of apps/desktop also say that generating the project adds to the code style guide the rule on how a shared component is imported, which this decision left out with the import aliases. 2026-12-21: the final review of the branch found the placement table and the fourth question of `components.md` at odds about a component that several components of one screen use; with the owner's approval, the table, that question, the rule on where a hook lives and the rows `components/` and `hooks/` of the package layout in `code-style.md` now say what the dropped `_components/` level meant: it lives in the nearest component or screen that holds all its users, and only what several screens use goes to `packages/ui/src/`.
 
 **Changed.** Nothing yet.
 
@@ -179,5 +179,21 @@ Spec: "React code style: components, hooks and where files live: design", file `
 **Done.** The section on `packages/shared` in `.agents/rules/code-style.md`. Task 1 of the plan `2026-12-21-react-code-style.md` writes it. The package itself is not created. 2026-12-21: carried out in commit 7759df5.
 
 **Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.
+
+## D-46: Every function is an arrow function, components included
+
+Status: decided, 2026-12-21
+
+**Before.** D-45 took the rules from the owner's other project, where components, hooks and helpers are function declarations, and the two guides and their examples were written so. No rule chose between a declaration and an arrow function.
+
+**Decision.** Every function in the code the two guides cover is an arrow function assigned to a `const`: components, hooks, helpers and the small functions of a component file. Not chosen: declarations, as in the source; arrows for components only, which would leave two forms side by side in one file. The owner asked for arrow components and, on the author's advice, extended it to every function. Why arrows rather than declarations is not recorded.
+
+**Agreed.** A component types its parameter, `props: IProps`, and writes out its return type; it is never typed with `React.FC`. A class keeps its methods and its constructor. In a file of several functions the small ones come above the one that uses them, since an arrow is not hoisted. An exemption from the one-argument rule keeps its comment above the `const`. Lint takes the rule over when the first React project is generated (P-19): `func-style` set to `expression`, `no-restricted-syntax` on a function expression outside a class, and `@typescript-eslint/no-restricted-types` on `React.FC`.
+
+**Done.** The section "Arrow functions" in `.agents/rules/code-style.md`, the section "How a component is written" in `.agents/rules/components.md`, the examples of both guides, two rows of "Checks", and the "Code style" item in `.agents/ARCHITECTURE.md`. 2026-12-21: carried out on the branch `worktree-work+react-code-style`, in the commit that records this decision.
+
+**Changed.** 2026-12-21: an agent writes every new function as an arrow function. No code changed: there is none yet.
 
 **Outcome.** Nothing yet.

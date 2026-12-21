@@ -228,12 +228,13 @@ The rules that keep the design intact. Each names what catches a violation: a co
 - **Code style.** The rules for React and for the organisation of files are taken from another
   project of the owner: a component is a view, its logic a holder and hooks; props are typed by
   `IProps`; a component, a hook and a helper each have a folder of their own; a file sits next to
-  its only user. (D-45) `[decided]` The rules are two guides, [components.md](rules/components.md)
-  and [code-style.md](rules/code-style.md), changed only where the projects differ, and they cover
-  the React code and the TypeScript beside it in `packages/`, `apps/web` and `apps/desktop/src`
-  (P-18). Review catches a violation until the first React project is generated, which wires the
-  lint rules (P-19). `packages/shared` is created when the first thing two projects use and none
-  owns appears (P-20). `[proposed]`
+  its only user. (D-45) `[decided]` Every function, a component included, is an arrow function
+  assigned to a `const`, and no component is typed with `React.FC`. (D-46) `[decided]` The rules
+  are two guides, [components.md](rules/components.md) and [code-style.md](rules/code-style.md),
+  changed only where the projects differ, and they cover the React code and the TypeScript beside
+  it in `packages/`, `apps/web` and `apps/desktop/src` (P-18). Review catches a violation until
+  the first React project is generated, which wires the lint rules (P-19). `packages/shared` is
+  created when the first thing two projects use and none owns appears (P-20). `[proposed]`
 - **Signing.** None for now: only the owner installs the apps. Revisit before giving an app to anyone else. `[decided]`
 - **Tools.** The `dependencies` file is a table: group, command, package on macOS, package on
   Windows. `scripts/deps.sh` checks or installs a group. `[decided]` for one file, `[proposed]` for its format.

@@ -51,3 +51,4 @@ An entry has six parts (before, decision, agreed, done, changed, outcome); how t
 | [P-18](repository.md) | The React code style is two rule files, changed only where the projects differ, for `packages/`, `apps/web` and `apps/desktop/src`. | proposed | 2026-12-21 | decisions/repository |
 | [P-19](repository.md) | The code style is enforced by review until the first React project is generated; generating it wires the lint rules. | proposed | 2026-12-21 | decisions/repository |
 | [P-20](repository.md) | `packages/shared` is created when the first thing two projects use and none owns appears. | proposed | 2026-12-21 | decisions/repository |
+| [D-46](repository.md) | Every function is an arrow function assigned to a `const`, components, hooks and helpers included; a component is never typed with `React.FC`. | decided | 2026-12-21 | decisions/repository |

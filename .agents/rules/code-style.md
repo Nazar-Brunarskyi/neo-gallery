@@ -57,11 +57,20 @@ export type ConnectState =
 
 ## Functions
 
+### Arrow functions
+
+- **Every function is an arrow function assigned to a `const`.** `[review]` A component, a hook,
+  a helper and a small function inside a file alike:
+  `export const formatBytes = (size: number): string => { … };`. The `function` keyword is used
+  neither for a declaration nor for an expression. A class keeps its methods and its constructor.
+- **A small function sits above the function that uses it.** `[review]` An arrow is not hoisted,
+  so in a file of several functions the main one comes last.
+
 ### One argument
 
 - **A function takes at most one argument.** `[review]` Two or more become one object, typed by
-  an interface named `IProps` above the function. This holds for a declared function, an arrow or
-  function expression assigned to a name, and a class method, in tests too.
+  an interface named `IProps` above the function. This holds for every function assigned to a name
+  and for a class method, in tests too.
 - **An object argument is always typed by a named interface**, never by an inline object type.
   `[review]` A single value needs no interface: `formatBytes(size: number)`.
 - **When that interface is exported, it is named after the function**: `I<FunctionName>Props`,
@@ -74,7 +83,7 @@ export type ConnectState =
 
 ```ts
 // before
-export function joinPath(folder: string, name: string): string { … }
+export const joinPath = (folder: string, name: string): string => { … };
 
 joinPath(folder, name);
 
@@ -84,10 +93,10 @@ interface IProps {
   name: string;
 }
 
-export function joinPath(props: IProps): string {
+export const joinPath = (props: IProps): string => {
   const { folder, name } = props;
   …
-}
+};
 
 joinPath({ folder, name });
 ```
@@ -99,7 +108,7 @@ at all. A declared one keeps its parameters under a comment that names who sets 
 
 ```ts
 // eslint-disable-next-line no-restricted-syntax -- Array.prototype.sort calls a comparator with (a, b)
-export function byName(a: IFileEntry, b: IFileEntry): number { … }
+export const byName = (a: IFileEntry, b: IFileEntry): number => { … };
 ```
 
 Nothing else is exempt.
@@ -144,8 +153,8 @@ A package is not a flat folder of files: `packages/<name>/src` is sorted into fo
 | Folder | Holds |
 |---|---|
 | `screens/` | `packages/ui` only: the screens, one folder each |
-| `components/` | Components with several users, one folder each |
-| `hooks/` | Hooks with several users, one folder each |
+| `components/` | Components used in several screens, one folder each |
+| `hooks/` | Hooks used in several screens, one folder each |
 | `utils/` | Helpers, one function per folder |
 | `interfaces/` | The `I<Name>` interfaces the package exports |
 | `types/` | Unions and derived types |
@@ -215,6 +224,8 @@ ESLint plugin, added then.
 | Rule | Lint rule that takes it over |
 |---|---|
 | `interface` over `type` | `@typescript-eslint/consistent-type-definitions` |
+| Arrow functions | `func-style` set to `expression`, and `no-restricted-syntax` on a function expression outside a class |
+| No `React.FC` | `@typescript-eslint/no-restricted-types` on `React.FC` and `FC` |
 | `I` prefix | `@typescript-eslint/naming-convention`, `.d.ts` files excluded |
 | 1000 lines | `max-lines` |
 | One argument | `no-restricted-syntax` on declared functions; inline callbacks are not matched |
