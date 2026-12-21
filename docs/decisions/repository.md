@@ -125,7 +125,7 @@ Spec: "React code style: components, hooks and where files live: design", file `
 
 **Agreed.** A component is a view, its logic a holder and hooks; props are typed by `IProps`; every interface is named `I<Name>`; a function takes one argument; a component, a hook and a helper each have a folder of their own; a file sits next to its only user; a file has at most 1000 lines. Which code the rules cover is P-18, so this decision binds no other zone. The owner approved the spec on 2026-12-21 together with the author's calls, which are P-18, P-19 and P-20.
 
-**Done.** `.agents/rules/components.md` and `.agents/rules/code-style.md`, the two rows in `AGENTS.md`, the links in the nested `AGENTS.md` files of `packages/`, `apps/web` and `apps/desktop`, the `ui-engineer` role, and the "Code style" item under "Tooling" in `.agents/ARCHITECTURE.md`. Task 1 of the plan `2026-12-21-react-code-style.md` writes them.
+**Done.** `.agents/rules/components.md` and `.agents/rules/code-style.md`, the two rows in `AGENTS.md`, the links in the nested `AGENTS.md` files of `packages/`, `apps/web` and `apps/desktop`, the `ui-engineer` role, and the "Code style" item under "Tooling" in `.agents/ARCHITECTURE.md`. Task 1 of the plan `2026-12-21-react-code-style.md` writes them. 2026-12-21: carried out in commit 7759df5.
 
 **Changed.** 2026-12-21: an agent that writes or reviews React code reads two more guides. No code changed: there is none yet.
 
@@ -142,7 +142,7 @@ Spec: "React code style: components, hooks and where files live: design", file `
 
 **Agreed.** A screen replaces the source's page and lives in `packages/ui/src/screens/`; the source's `_components/` level is dropped. A view imports only types from `packages/platform`; a holder, a hook and an app's entry file may import anything from it. In `packages/platform` one file may implement several platform calls. The split into view and holder holds from the first component. Tests sit beside what they test; the test runner is not chosen here. Dropped, because the repository has no such thing: Next's file names and server actions, `queries/`, the shadcn exemptions, translations beside the component, import aliases. The source's rules on translations, theme, permissions, git and documentation are not taken.
 
-**Done.** The two rule files. Task 1 of the plan `2026-12-21-react-code-style.md` writes them.
+**Done.** The two rule files. Task 1 of the plan `2026-12-21-react-code-style.md` writes them. 2026-12-21: carried out in commit 7759df5.
 
 **Changed.** Nothing yet.
 
@@ -159,7 +159,7 @@ Spec: "React code style: components, hooks and where files live: design", file `
 
 **Agreed.** The `README.md` of `apps/web` and of `apps/desktop` say that generating the project includes wiring the checks. Two checks are new compared with the source: a view calls no stateful hook, and a view imports no value from `packages/platform`.
 
-**Done.** The table "Checks" in `.agents/rules/code-style.md` and the sentence in the `README.md` of `apps/web` and of `apps/desktop`. Task 1 of the plan `2026-12-21-react-code-style.md` writes them.
+**Done.** The table "Checks" in `.agents/rules/code-style.md` and the sentence in the `README.md` of `apps/web` and of `apps/desktop`. Task 1 of the plan `2026-12-21-react-code-style.md` writes them. 2026-12-21: carried out in commit 7759df5.
 
 **Changed.** Nothing yet.
 
@@ -176,7 +176,7 @@ Spec: "React code style: components, hooks and where files live: design", file `
 
 **Agreed.** It imports nothing from React, from Node, from Tauri or from another workspace package.
 
-**Done.** The section on `packages/shared` in `.agents/rules/code-style.md`. Task 1 of the plan `2026-12-21-react-code-style.md` writes it. The package itself is not created.
+**Done.** The section on `packages/shared` in `.agents/rules/code-style.md`. Task 1 of the plan `2026-12-21-react-code-style.md` writes it. The package itself is not created. 2026-12-21: carried out in commit 7759df5.
 
 **Changed.** Nothing yet.
 
