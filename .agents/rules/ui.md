@@ -11,6 +11,10 @@ The same screens run inside the Tauri desktop app and as the web version.
 
 - **Screens do not know where they run.** `[review]` No Tauri API and no browser-only API in
   `packages/ui`. Call `packages/platform`. (I-9)
+- **Only an app's entry file picks the implementation.** `[review]` `src/main.tsx` of `apps/web`
+  and `apps/desktop` imports the web or the Tauri implementation of `packages/platform`; nothing
+  else does, and no code checks at run time where it runs (`isTauri`, `window.__TAURI__`, the user
+  agent). What a platform cannot do comes from the interface's capabilities. (D-51)
 - **No business logic in components.** `[review]` Upload order, bucket paths, key refresh and sync
   rules live in the Rust core. (I-8)
 - **Chrome 109 and Firefox ESR 115 are the floor.** `[review]` The web version targets Windows 7.

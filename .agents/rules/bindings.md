@@ -18,6 +18,13 @@ are three entrances to the same core.
   files and the WebAssembly package are rebuilt by `just core bindings` and `just core wasm`; they are in `.gitignore`.
 - **The platform implements the core's traits here.** `[review]` Key storage, files and network
   for one client are wired in its wrapper or its app, never in the core.
+- **File bytes never cross the Tauri IPC.** `[review]` A command takes a file's path, and
+  `src-tauri` reads the file for the core through its file trait. No command takes or returns the
+  contents of a user's file. (D-52)
+- **`neo-wasm` hands data to JavaScript with `Serializer::json_compatible()`.** `[review]` The
+  serializer's default gives `undefined` and `Map`, which the generated types do not describe. A
+  64-bit integer must stay within ±(2^53 − 1), a map key must be a string, and binary data does not
+  go through this path. (D-56)
 
 ## Done means
 
