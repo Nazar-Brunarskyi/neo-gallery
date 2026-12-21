@@ -130,6 +130,8 @@ Status: proposed, 2026-12-19
 
 **Changed.** 2026-12-21: DynamoDB is replaced by D-35. The database is PostgreSQL on Aurora Serverless v2, which pauses when idle (P-15); the service then costs about $0 a month until the database exists, and a few dollars a month after. The rest of the stack stays proposed.
 
+2026-12-21: the hosting of the web version no longer sits in a single service stack: the bucket and CloudFront go into the infrastructure stack, and the site's files are put there by a stack of their own, `neo-<stage>-web` (D-62); the hosting itself is decided as D-63.
+
 **Outcome.** Nothing yet.
 
 ## D-25: The deployer's permissions are exact from the first deploy, with no wildcards

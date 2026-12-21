@@ -256,7 +256,7 @@ The rules that keep the design intact. Each names what catches a violation: a co
 | I-10 | Apps do not depend on each other. Shared code lives in `crates/` and `packages/`. | `[review]` |
 | I-11 | Shared UI runs in Chrome 109 and Firefox ESR 115. | `[review]`, later a lint |
 | I-12 | Long-lived keys never reach a browser. Keys that come from an account are temporary and leave the device on sign-out. | `[review]` |
-| I-13 | Every deploy goes through this stage's CDK roles. The deployer user can do nothing but hand work to them, their rights are exact lists with no wildcard, and every role a stack creates carries the permissions boundary. | `just test-scripts` (`scripts/tests/aws-scripts.test.sh`, `aws-permissions.test.sh`), the CDK app's test of the synthesized template (`just aws test`), `[review]` |
+| I-13 | Every deploy goes through this stage's CDK roles. The deployer user can do nothing but hand work to them, their rights are exact lists with no wildcard, except CloudFront's (D-66), and every role a stack creates carries the permissions boundary. | `just test-scripts` (`scripts/tests/aws-scripts.test.sh`, `aws-permissions.test.sh`), the CDK app's test of the synthesized template (`just aws test`), `[review]` |
 | I-14 | No AWS account id, region or absolute path in code. | `[review]` |
 | I-15 | Every script is POSIX sh and quotes its paths. | `sh -n`, `[review]` |
 | I-16 | Every GitHub Actions workflow is started by hand. | `just check-workflows` |
@@ -340,7 +340,7 @@ deploy. (P-22) `[proposed]` The pieces of the service and when each arrives (P-0
 | Lambda `neo-<stage>-server`, a zip, with a public function URL and its role and log group | the account server | stage 1: a skeleton that answers `GET /health` with its version (P-14) `[proposed]` |
 | Aurora Serverless v2, PostgreSQL, private in a VPC | accounts and the storages attached to them | with the account feature (D-35) `[decided]`, (P-15) `[proposed]` |
 | Cognito | sign-in; one user for now, registration closed | with the account feature (P-04) `[proposed]` |
-| S3 + CloudFront | hosting of the web version: a private bucket behind CloudFront, at CloudFront's own address | with the web version (D-63) `[decided]`, (P-04) `[proposed]` |
+| S3 + CloudFront | hosting of the web version: a private bucket behind CloudFront, at CloudFront's own address | with the web version (D-62, D-63) `[decided]` |
 
 **Storages.** A storage bucket is created by hand, in any AWS account. The repository will hold
 the permission files to copy and a setup guide, written with the owner from the owner's
@@ -381,6 +381,9 @@ The first deploys will fail until the list is complete, and each failure adds on
 `[decided]` The action goes into the template, then `deployer-create` runs on the admin's machine and the
 workflow runs again; the agent starts and reads the workflow with `gh`, each run with the owner's
 say-so. (P-22) `[proposed]`
+One exception is recorded: a CloudFront distribution and an origin access control have no name in
+their ARN, so the execution policy's CloudFront statement covers every distribution of the
+account, under a comment of its own, narrowed by a stage tag where AWS allows it. (D-66) `[decided]`
 
 The deployer's keys are secrets of the GitHub environment `aws`, which only the branch `main` may
 use; the environment also holds the variables `AWS_REGION` and `NEO_STAGE`. (P-13) `[proposed]` A
@@ -499,7 +502,9 @@ The web version has no release: it changes when it is deployed. (P-16) `[propose
   NeO app: the app checks the feed when it is opened and every six hours in the background, checks
   the downloaded APK's SHA-256 against the feed, and hands it to the system installer, which keeps
   the app's data; the first install is by hand, from the release page. (P-16) `[proposed]`
-- **Keys.** The desktop app stays unsigned for the operating system. (D-24) `[decided]` The Tauri
+- **Keys.** The desktop app stays unsigned for the operating system. (D-24) `[decided]` The macOS
+  bundle carries an ad-hoc signature, the identity `-`: no certificate, no Apple account and no
+  notarisation, which is within D-24. (D-67) `[decided]` The Tauri
   updater has a key of its own, and the APK is signed with one permanent key of NeO Gallery's own,
   because a phone refuses an update signed with another key; the workflow refuses an APK signed
   with any other. (P-16) `[proposed]`

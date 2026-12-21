@@ -24,7 +24,7 @@ The CDK app, the deployer's permission set and the scripts behind `just aws ...`
   output, a log or git. The template never creates a key; `deployer-create` and `deployer-rotate` do.
 - **A missing right is added to the template, then `deployer-create`.** (D-25) `[review]` Add that
   action on that resource in `infrastructure/aws/permissions/deployer.yaml`, run `deployer-create`
-  on the admin's machine, then run the workflow again. No wildcard, ever, including for the first deploy; names are exact, and a star
+  on the admin's machine, then run the workflow again. No wildcard, ever, including for the first deploy, except CloudFront's recorded one (D-66); names are exact, and a star
   stands only for a suffix that cannot be named in advance (a stack id, a change-set id, the objects
   in the bucket, the log streams). An action AWS cannot scope sits alone in its statement under a
   comment `# no resource scope:`. `[check: just test-scripts]`

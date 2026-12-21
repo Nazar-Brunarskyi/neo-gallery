@@ -87,14 +87,14 @@ An entry has six parts (before, decision, agreed, done, changed, outcome); how t
 | [P-19](repository.md) | The code style is enforced by review until the first React project is generated; generating it wires the lint rules. | proposed | 2026-12-21 | decisions/repository |
 | [P-20](repository.md) | `packages/shared` is created when the first thing two projects use and none owns appears. | proposed | 2026-12-21 | decisions/repository |
 | [D-58](repository.md) | Every function is an arrow function assigned to a `const`, components, hooks and helpers included; a component is never typed with `React.FC`. | decided | 2026-12-21 | decisions/repository |
-| [D-59](platforms.md) | The first apps are skeletons, web, macOS desktop and Android, with one button that asks the server for a random number from 1 to 100; `GET /random` is scaffolding until the first feature replaces it. | decided | 2026-12-21 | decisions/platforms |
+| [D-59](platforms.md) | The first apps are skeletons, web, macOS desktop and Android, with one button that asks the server for a random number from 1 to 100. | decided | 2026-12-21 | decisions/platforms |
 | [D-60](platforms.md) | The React UI uses shadcn. | decided | 2026-12-21 | decisions/platforms |
-| [D-61](releases.md) | Every deploy and release workflow runs on the self-hosted runner, the Android release included; this reverses the GitHub runner P-16 gave the Android release. | decided | 2026-12-21 | decisions/releases |
+| [D-61](releases.md) | The web deploy and the macOS and Android releases run on the self-hosted runner, like every other workflow; this reverses the GitHub runner P-16 gave the Android release. | decided | 2026-12-21 | decisions/releases |
 | [D-62](infrastructure.md) | The web version is a third CDK stack, `neo-<stage>-web`, deployed by `just web deploy` through the stage's CDK roles; the deployer gets no new role. | decided | 2026-12-21 | decisions/infrastructure |
 | [D-63](infrastructure.md) | Web version built with Vite; CloudFront in front of the S3 hosting for HTTPS, at CloudFront's own address. (Was P-02.) | decided | 2026-12-21 | decisions/infrastructure |
 | [D-64](platforms.md) | The apps are identified as `com.neogallery.app` on Android and `com.neogallery.desktop` on macOS. | decided | 2026-12-21 | decisions/platforms |
 | [D-65](releases.md) | The skeletons' releases only publish; self-update is the next project, the feature `updates`. | decided | 2026-12-21 | decisions/releases |
-| [D-66](infrastructure.md) | CloudFront's rights cover every distribution of the account, a recorded exception to D-25. | decided | 2026-12-21 | decisions/infrastructure |
+| [D-66](infrastructure.md) | CloudFront's rights cover every distribution of the account, a recorded exception to D-25, narrowed by a stage tag where AWS allows it. | decided | 2026-12-21 | decisions/infrastructure |
 | [D-67](platforms.md) | The macOS bundle carries an ad-hoc signature, with no certificate and no notarisation, within D-24. | decided | 2026-12-21 | decisions/platforms |
 | [P-26](core.md) | The server is reached through the core, by a network trait each wrapper implements with an HTTP client; the core's error has three kinds; the TypeScript types are generated with `ts-rs`. | proposed | 2026-12-21 | decisions/core |
 | [P-27](platforms.md) | A client learns the server's address and its build moment at build time, from `NEO_SERVER_URL`; the server sets the cross-origin header itself. | proposed | 2026-12-21 | decisions/platforms |

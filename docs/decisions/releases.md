@@ -158,7 +158,7 @@ Status: proposed, 2026-12-21
 
 **Outcome.** Nothing yet.
 
-## D-61: Every deploy and release workflow runs on the self-hosted runner, the Android release included
+## D-61: The web deploy and the macOS and Android releases run on the self-hosted runner, like every other workflow
 
 Status: decided, 2026-12-21
 Spec: "App skeletons: one button through the core on web, desktop and Android, and a deploy for each: design", `2026-12-21-app-skeletons-and-deploys.md`, kept out of git by D-31
@@ -184,7 +184,7 @@ Spec: "App skeletons: one button through the core on web, desktop and Android, a
 
 **Decision.** The owner decided on 2026-12-21, answering yes to question 3 of the spec, that the release workflows built now only publish, and that self-update is the next project, not this one. Two approaches were weighed. A, publish only: build, sign where needed, and publish a dated GitHub Release with the file. B, publish and update: the same, plus the Tauri updater, the Android in-app update and the feed. A was chosen, with the parts of B that cannot be added later without a reinstall. The reason, the author's call d: the owner asked for apps that can be deployed, with no functionality, and updates are a feature with a design of their own: the NeO app's way, the feed, a second key.
 
-**Agreed.** Three calls of the author, approved with the spec, which the owner may overturn. (d) No Tauri updater, no in-app Android update and no `update-feed` release are built here; D-37 and D-38 stand and become the next project, the feature `updates`. (e) The release workflows already follow D-43 and P-16 in what they publish: a dated tag, a dated release, and a version number inside the app made from the same moment, because the first installed build must already carry a number that a later one beats, or the first self-update cannot install over it. (f) The Android APK is signed with NeO Gallery's own permanent key from the first release, and the workflow refuses an APK signed with another (P-16), because a phone refuses an update signed with a different key, so a first release under a throwaway key would force an uninstall later. How the tag and the numbers are made is P-30.
+**Agreed.** The owner's yes covers (d): no Tauri updater, no in-app Android update and no `update-feed` release are built here; D-37 and D-38 stand and become the next project, the feature `updates`. Two calls of the author, approved with the spec, which the owner may overturn. (e) The release workflows already follow D-43 and P-16 in what they publish: a dated tag, a dated release, and a version number inside the app made from the same moment, because the first installed build must already carry a number that a later one beats, or the first self-update cannot install over it. (f) The Android APK is signed with NeO Gallery's own permanent key from the first release, and the workflow refuses an APK signed with another (P-16), because a phone refuses an update signed with a different key, so a first release under a throwaway key would force an uninstall later. How the tag and the numbers are made is P-30.
 
 **Done.** Nothing yet.
 
