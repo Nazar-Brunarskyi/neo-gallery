@@ -11,7 +11,8 @@ skills and roles. This file is the entry point. The project's documentation live
 
 ## State of the repo
 
-A skeleton. The Rust crates are empty stubs with no external dependencies. The desktop, web and
+A skeleton. The Rust crates under `crates/` are empty stubs with no external dependencies. The account
+server in `apps/server` is a walking skeleton that answers `GET /health`. The desktop, web and
 Android apps and the CDK app are not generated yet; each of those folders has a `README.md` that
 says how it will be created. Do not assume code exists: look.
 

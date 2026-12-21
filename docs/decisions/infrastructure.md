@@ -30,7 +30,7 @@ Status: decided, 2026-12-19
 
 **Done.** Commit e391999 added `cargo-lambda` to the `dependencies` file.
 
-**Changed.** Nothing yet.
+**Changed.** 2026-12-21: `cargo-lambda` is installed through uv as one ready binary pinned to 1.9.2, on every system and the same way the workflows will install it, because the brew formula builds from source and did not build on the owner's machine. The build needs `zig`, which is now a tool of the group `infra` too, as is `uv`. The winget ids of `zig` and `uv` are not checked on Windows yet.
 
 **Outcome.** Nothing yet.
 
@@ -225,7 +225,7 @@ Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12
 
 **Agreed.** The CDK app in `infrastructure/aws/app/` is a TypeScript CDK app in the pnpm workspace with one stack, `neo-<stage>-service`. It holds the Lambda `neo-<stage>-server`, built for arm64 from the zip that `just server build` makes; a function URL for it; and its log group, declared as a resource of its own with a retention period, so that CDK adds no helper function for it. The account and the region come from the environment, never from code (I-14). `apps/server` answers `GET /health` with `200` and the version; it runs as a Lambda and, from the same code, as a plain local program (`just server dev`). The zone `aws` gains `lint`, `test` and `build` (`cdk synth`) and joins the root `lint` and `test`; the tests synthesize with a placeholder in place of the Lambda zip, so `lint`, `test` and the pre-commit hook need neither `cargo lambda` nor a built server. `up` needs no profile when `AWS_ACCESS_KEY_ID` is set, so the same script runs in Actions and locally. Stage 1 has no database, no sign-in, no web hosting and no second stage such as `prod`. It is done when the Deploy workflow, started by hand, deploys the skeleton, the function URL answers `GET /health`, and `deployer-down` after `down` leaves nothing of the project in the account. The workflow `validate` of D-41 runs `just ci`, builds the Lambda zip and runs `cdk synth`; it uses no secret and changes nothing anywhere, and the workflow `deploy` does not run it first. The log retention period and the HTTP crate of the server are left to the builder.
 
-**Done.** Nothing yet.
+**Done.** 2026-12-21: commit 0663877 made the server answer `GET /health` with axum 0.8 (features `http1` and `tokio` only), served through `lambda_http` on Lambda and on `127.0.0.1:8787` or `NEO_SERVER_ADDR` otherwise; the HTTP crate is the builder's choice.
 
 **Changed.** Nothing yet.
 
