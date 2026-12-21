@@ -146,15 +146,15 @@ Status: decided, 2026-12-21
 
 **Outcome.** Nothing yet.
 
-## D-52: On desktop the core reads a local file by its path
+## D-52: On desktop a local file reaches the core by its path
 
 Status: decided, 2026-12-21
 
-**Before.** The architecture file at 1bc753f did not say how a local file reaches the core on desktop.
+**Before.** The architecture file at 1bc753f said, in I-3, that files reach the core through traits the platform implements. It did not say what the desktop app hands over for a local file.
 
-**Decision.** The desktop implementation of the platform interface hands the core a file's path, and Rust reads the file from disk. File bytes never cross the Tauri IPC. Not chosen: sending the bytes through `invoke`, which is slow for large videos. On the web the core reads a browser `File` in parts. The interface passes a local file as one opaque type that each implementation defines.
+**Decision.** The desktop implementation of the platform interface hands over a file's path. `src-tauri`, which implements the core's file trait (I-3), opens the path and reads the file from disk for the core. File bytes never cross the Tauri IPC. Not chosen: sending the bytes through `invoke`, which is slow for large videos. On the web, `neo-wasm` implements the same trait over a browser `File` and reads it in parts. The interface passes a local file as one opaque type that each implementation defines.
 
-**Agreed.** The screens pass a local file on without looking inside it.
+**Agreed.** The screens pass a local file on without looking inside it. The core itself opens no path and touches no browser object: it reads only through the trait (I-3).
 
 **Done.** Nothing yet.
 
@@ -168,9 +168,9 @@ Status: decided, 2026-12-21
 
 **Before.** The architecture file at 1bc753f did not say where the TypeScript types of the data the core returns come from.
 
-**Decision.** They are generated from the Rust types: `wasm-bindgen` generates them for the web implementation, and a Rust-to-TypeScript generator for the Tauri commands generates them for desktop. Not chosen: writing them by hand in `packages/platform`, because they could drift from Rust. The reason: both implementations then match the core.
+**Decision.** They are generated from the Rust types by one Rust-to-TypeScript generator, which serves both implementations; `wasm-bindgen` makes only the glue for the web's function calls, because it gives no TypeScript type for plain data. Not chosen: writing them by hand in `packages/platform`, because they could drift from Rust; and a generator per implementation, because the same Rust type would then get two TypeScript shapes, for example `null` against `undefined` for a missing value. The reason: both implementations then match the core and each other.
 
-**Agreed.** The interface itself, the signatures of the platform calls, is written in `packages/platform`, which owns it; only the data types are generated. Which generator serves desktop, `tauri-specta` or `ts-rs`, is chosen when the first call is built.
+**Agreed.** The interface itself, the signatures of the platform calls, is written in `packages/platform`, which owns it; only the data types are generated. Which generator, for example `ts-rs` or `specta`, is chosen when the first call is built.
 
 **Done.** Nothing yet.
 
@@ -186,7 +186,7 @@ Status: decided, 2026-12-21
 
 **Decision.** The WebAssembly core runs in the page's main thread, and making thumbnails, the heavy work, runs in a Web Worker so the screen does not stall. Not chosen: the whole core in a Worker from the start, which needs messaging for every call; and everything in the main thread, which stalls the screen while a thumbnail is made. The reason: the simplest arrangement that keeps the screen responsive.
 
-**Agreed.** Network calls stay in the main thread, because they wait without using the processor. More work moves into a Worker only when it is shown to stall the screen.
+**Agreed.** Network calls stay in the main thread, because they wait without using the processor. More work moves into a Worker only when it is shown to stall the screen. A Worker has no video element, so the frame of a video is taken in the main thread and handed to the Worker. The Worker loads its own copy of the WebAssembly core, which counts against the 2 GB the web version must fit in. The core still decides which thumbnail is made and when (I-8); the Worker is only where its thumbnail code runs.
 
 **Done.** Nothing yet.
 

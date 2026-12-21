@@ -12,7 +12,7 @@ The creator of the thumbnail is decided (D-17). The steps below follow P-06, whi
 1. The client that uploads a file creates its thumbnail and uploads it next to the file under `.neo/` in the same bucket.
 2. Photos: the core scales the photo down to a small JPEG with the same code on every client.
 3. Videos: the platform supplies one frame and the core turns it into a thumbnail.
-4. On the web, thumbnails are made one at a time, in the background, after the file itself has uploaded.
+4. On the web, thumbnails are made one at a time, in the background, after the file itself has uploaded. The work runs in a Web Worker; the video frame is taken in the page and handed to it ([D-54](../../decisions/platforms.md)).
 
 ## Rules and edge cases
 

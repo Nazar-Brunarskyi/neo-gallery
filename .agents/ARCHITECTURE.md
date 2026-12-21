@@ -173,22 +173,25 @@ folder is `infrastructure/`, not `infra/`. (D-39) `[decided]`
   (`invoke` → `src-tauri` → `neo-core`) and web (`neo-wasm` → `neo-core`). Each app picks its
   implementation once, in its entry file. A screen never asks where it runs: what a platform cannot
   do, the interface reports as a capability. The web build carries no Tauri code, and the desktop
-  build no WebAssembly. The interface's methods come with the first feature that needs them. (D-51) `[decided]`
-- **Local files.** On desktop the core gets a file's path and Rust reads the disk; file bytes never
-  cross the Tauri IPC. On the web the core reads a browser `File` in parts. Screens pass a local
+  build no WebAssembly. The interface's methods come with the first feature that needs them.
+  (D-51) `[decided]`
+- **Local files.** On desktop the app hands over a file's path, and `src-tauri`, which implements
+  the core's file trait (I-3), reads the disk; file bytes never cross the Tauri IPC. On the web
+  `neo-wasm` implements that trait over a browser `File` and reads it in parts. Screens pass a local
   file on as one opaque type. (D-52) `[decided]`
-- **Types.** The TypeScript types of the core's data are generated from Rust: by `wasm-bindgen` for
-  the web, by a Rust-to-TypeScript generator for the Tauri commands. The interface itself is written
-  in `packages/platform`. (D-53) `[decided]`
+- **Types.** The TypeScript types of the core's data are generated from Rust by one generator for
+  both implementations; `wasm-bindgen` makes only the web's function glue. The interface itself is
+  written in `packages/platform`. (D-53) `[decided]`
 - **WebAssembly on the web.** The core runs in the main thread; making thumbnails runs in a Web
-  Worker so the screen does not stall. (D-54) `[decided]`
+  Worker so the screen does not stall. The video frame is taken in the main thread and handed over,
+  and the core still decides what is made when. (D-54) `[decided]`
 
 ### Thumbnails in detail `[proposed]`
 
 - **Photos.** The core makes the thumbnail with the same code on every client. This covers the formats the core reads by itself: JPEG, PNG, WebP and similar.
 - **Videos.** The platform supplies one frame and the core turns it into a thumbnail. If the platform cannot decode the video, there is no thumbnail.
 - **Storage.** Thumbnails live under `.neo/` in the same bucket. A file with no thumbnail is shown by name.
-- **Web.** Thumbnails are made one at a time, in the background, after the file itself has uploaded.
+- **Web.** Thumbnails are made one at a time, in the background, after the file itself has uploaded, in a Web Worker (D-54).
 - **Viewing copies.** For a photo in a format browsers cannot show, the platform decodes it and the
   core encodes a JPEG copy stored under `.neo/`. Android and macOS can do this for HEIC; the web
   version cannot, so such a photo uploaded from the web is shown by name with an offer to download.
