@@ -138,6 +138,8 @@ All `[decided]` unless marked.
 ├── packages/
 │   ├── ui/               React screens shared by desktop and web
 │   └── platform/         "what the platform can do" interface, with Tauri and web implementations
+├── tools/
+│   └── eslint/           the project's own ESLint plugin, with its tests: `just test-lint-rules`
 ├── infrastructure/aws/
 │   ├── permissions/      deployer.yaml: the deployer user, the cut-down CDK bootstrap and the policies (CloudFormation)
 │   ├── app/              CDK app: the infrastructure stack and the server stack
@@ -289,8 +291,8 @@ The rules that keep the design intact. Each names what catches a violation: a co
   assigned to a `const`, and no component is typed with `React.FC`. (D-58) `[decided]` The rules
   are two guides, [components.md](rules/components.md) and [code-style.md](rules/code-style.md),
   changed only where the projects differ, and they cover the React code and the TypeScript beside
-  it in `packages/`, `apps/web` and `apps/desktop/src` (P-18). Review catches a violation until
-  the first React project is generated, which wires the lint rules (P-19). `packages/shared` is
+  it in `packages/`, `apps/web` and `apps/desktop/src` (P-18). The lint rules are wired
+  (P-19): a root ESLint config and the plugin in `tools/eslint/`; review covers what lint cannot see. `packages/shared` is
   created when the first thing two projects use and none owns appears (P-20). `[proposed]`
 - **Signing.** No operating-system signing of the desktop app for now: only the owner installs the
   apps. Revisit before giving an app to anyone else. (D-24) `[decided]` The macOS bundle carries an

@@ -88,7 +88,7 @@ test-scripts:
 # run the tests of the project's own ESLint rules under tools/eslint/
 [group('check')]
 test-lint-rules:
-    node --test "tools/**/*.test.mjs"
+    node --test --test-reporter=dot "tools/**/*.test.mjs"
 
 # build or refresh the local knowledge graph in graphify-out/ (not in git)
 [group('graph')]

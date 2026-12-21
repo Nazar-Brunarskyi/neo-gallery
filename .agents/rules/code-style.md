@@ -221,13 +221,14 @@ packages/shared/src/
 ## Checks
 
 Every row below that names a lint rule is wired in the root `eslint.config.mjs`, which
-`pnpm exec eslint` runs over `packages/*/src`, `apps/web/src` and `apps/desktop/src`; the rules
+`pnpm exec eslint <paths>` runs over `packages/*/src`, `apps/web/src` and `apps/desktop/src`; the rules
 named `local/` are the project's own ESLint plugin, `tools/eslint/`, and `just test-lint-rules`
 runs their tests. Ignored: `*.d.ts`, `dist/`, `packages/platform/wasm/`,
 `packages/platform/src/core-types/`, `packages/ui/src/shadcn/`, `github-runner/`, `graphify-out/`
 and `target/`. Where a rule says `[review]` it stays so, as a backstop for what lint cannot see.
 `eslint-plugin-compat` reads the floor from `browserslist` in the root `package.json`, Chrome 109 and
-Firefox ESR 115, and `eslint-plugin-react-hooks` checks the rules of hooks. Prettier formats and
+Firefox ESR 115, and `eslint-plugin-react-hooks` checks the rules of hooks. `just web lint` and `just desktop lint` will run ESLint when those zones exist; today the command is
+`pnpm exec eslint <paths>`. Prettier formats and
 `eslint-config-prettier` keeps ESLint out of its way.
 
 | Rule | Lint rule that takes it over (wired) |
