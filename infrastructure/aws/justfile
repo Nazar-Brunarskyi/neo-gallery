@@ -1,6 +1,6 @@
 # Module `aws`: infrastructure. Every recipe is a thin wrapper over a script in scripts/.
 # Once per account and stage the admin runs login, then deployer-create. After that every
-# deploy runs in GitHub Actions only: `up` and `down` here, the server through `just server deploy`.
+# deploy runs in GitHub Actions only: `up` and `down` here, the server through `just server deploy` and the web version through `just web deploy`.
 
 # sign in through the AWS CLI
 login:

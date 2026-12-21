@@ -2,8 +2,9 @@
 # Deploys the web stack through the stage's CDK roles: the built site, copied into the hosting
 # bucket. Runs only with the deployer's keys, in GitHub Actions, after the site is built. It takes
 # no argument but --check, so it cannot deploy another stack.
-# With --check as the only argument it only checks the keys and NEO_SERVER_URL and exits, so that
-# `just web deploy` refuses before it builds.
+# With --check as the only argument it only checks the keys and NEO_SERVER_URL and exits. The
+# workflow "Deploy web" checks NEO_SERVER_URL in a step before the build; this script checks it
+# again before it deploys, because `just web deploy` can also be run by hand and never builds.
 . "$(dirname -- "$0")/common.sh"
 
 require_deployer_keys

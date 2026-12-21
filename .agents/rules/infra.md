@@ -9,11 +9,11 @@ The CDK app, the deployer's permission set and the scripts behind `just aws ...`
 
 - **Touch a real AWS account only when the owner asked in this conversation.** `[review]` That
   covers `deployer-create`, `deployer-rotate`, `deployer-delete`, `up`, `down`,
-  `just server deploy`, starting a workflow that runs one of them, and any `aws` or `cdk` command
+  `just server deploy`, `just web deploy`, starting a workflow that runs one of them, and any `aws` or `cdk` command
   that changes something. Writing and checking code is always fine.
 - **Three levels, three places.** (D-48) `[review]` The deployer's commands (`deployer-create`,
   `deployer-rotate`, `deployer-delete`) run on the admin's machine and nothing else does. `up`,
-  `down` and `server deploy` run as the deployer, in GitHub Actions only, and refuse to run without
+  `down`, `server deploy` and `web deploy` run as the deployer, in GitHub Actions only, and refuse to run without
   the deployer's keys or with a profile. The three stacks are deployed one at a time: every `cdk
   deploy` carries `--exclusively` and the stack's name, and the server stack and the web stack
   hold no role and no log group: they find the infrastructure stack's by name. (D-49, D-62)

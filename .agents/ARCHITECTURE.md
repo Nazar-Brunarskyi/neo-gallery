@@ -4,8 +4,9 @@ How NeO Gallery is built, as it stands now. The history of why, decision by deci
 [docs/](../docs/README.md). Rules in [rules/](rules/) and skills in [skills/](skills/) refer to this
 file; when they disagree with it, this file wins.
 
-**State (2026-12-21):** the repository is a skeleton. Folders, commands, scripts and empty Rust
-crates exist. The account server answers `GET /health` and `GET /random` (the skeletons' scaffolding endpoint), and nothing else, and the CDK app has
+**State (2026-12-21):** the repository is a skeleton. Folders, commands and scripts exist. The Rust crates are stubs, except
+`neo-api`, `neo-core`, `neo-wasm` and `neo-ffi`, which hold the `GET /random` types, the call and its
+WebAssembly and UniFFI wrappers. The account server answers `GET /health` and `GET /random` (the skeletons' scaffolding endpoint), and nothing else, and the CDK app has
 three stacks, the infrastructure, the server and the web version; the web stack and the web
 hosting have not been deployed yet. Five GitHub workflows, Validate, Infrastructure up,
 Infrastructure down, Deploy server and Deploy web, exist. The first four have run; Deploy web has not. Infrastructure up, Validate and
@@ -440,9 +441,10 @@ just aws deployer-delete    # the admin's machine, asks first: refuses while any
 just aws up                 # the deployer, in Actions: deploys the infrastructure stack only
 just aws down               # the deployer, in Actions: deletes the web stack, then the server stack, then the infrastructure stack
 just server deploy          # the deployer, in Actions: builds the zip, deploys the server stack only
+just web deploy             # the deployer, in Actions: deploys the web stack only, with the site built before it
 ```
 
-`up`, `down` and `server deploy` stop before any AWS call when `AWS_ACCESS_KEY_ID` is not set or
+`up`, `down`, `server deploy` and `web deploy` stop before any AWS call when `AWS_ACCESS_KEY_ID` is not set or
 `AWS_PROFILE` is set, and say that they run in GitHub Actions. `down` destroys the web stack,
 then the server stack, then the infrastructure stack, and stops at the first failure; a stack that is not
 deployed counts as destroyed, as the first run of "Infrastructure down" showed. When `server deploy` fails, it adds a line to run
@@ -451,10 +453,10 @@ again: a second run updates the policies and prints no key. The names of the com
 each does are the author's calls (P-22) `[proposed]`; the three levels, and that the commands of
 the second and third run only in Actions, are the owner's (D-48) `[decided]`.
 
-Each thing that ships will have its own deploy command: `just web deploy` (stage 4), `just desktop
-deploy macos`, `just desktop deploy windows` and `just android deploy` (stage 3, the release
-workflows of D-42). They are recorded and not built, because those apps do not exist yet. (D-48,
-P-22) `[decided]`/`[proposed]` The web's script exists: `deploy-web.sh` refuses, before any AWS
+Each thing that ships will have its own deploy command. `just web deploy` is built, with the
+workflow "Deploy web"; `just desktop deploy macos`, `just desktop deploy windows` and `just android
+deploy` (stage 3, the release workflows of D-42) are recorded and not built, because those apps do
+not exist yet. (D-48, P-22) `[decided]`/`[proposed]` The web's script: `deploy-web.sh` refuses, before any AWS
 call, without the deployer's keys or with a profile, and deploys the web stack alone with `cdk
 deploy --exclusively`. (D-62) `[decided]` It also refuses when `NEO_SERVER_URL` does not start with
 `https://` or `apps/web/dist/index.html` is missing, and with `--check` it checks the keys and

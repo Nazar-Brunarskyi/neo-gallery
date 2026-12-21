@@ -26,7 +26,7 @@ Read `AGENTS.md`, then `.agents/rules/infra.md` and `.agents/rules/tooling.md`, 
 ## You do not touch a real AWS account unless the owner asked for it in this conversation
 
 That covers `deployer-create`, `deployer-rotate`, `deployer-delete`, `up`, `down`,
-`just server deploy` and every `aws` or `cdk` command that changes something.
+`just server deploy`, `just web deploy` and every `aws` or `cdk` command that changes something.
 
 ## Done means
 

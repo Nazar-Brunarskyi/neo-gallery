@@ -25,9 +25,11 @@ Settings, Environments, `aws`, once per repository:
 | `AWS_REGION` | variable | the region, the same as in `.env` |
 | `NEO_STAGE` | variable, optional | the stage `deployer-create` was run with; `dev` when left out |
 
+`NEO_SERVER_URL` is a repository variable, set at Settings, Secrets and variables, Actions, Variables, not in the environment `aws`. Set it after Deploy server has run: its value is the output `ServerUrl` of that run, an address starting with `https://`. Deploy web refuses to build without it.
+
 Set the branch rule before pasting the keys: until it is set, a run started from any branch can read them.
 
-`Validate` uses none of these. All four workflows are started by hand in Actions.
+`Validate` uses none of these. All five workflows are started by hand in Actions.
 
 The logs of a run in a public repository are public, and GitHub hides only the values of secrets in
 them. A deploy prints the account id in stack ARNs and in every "not authorized" error, so set
@@ -52,6 +54,9 @@ just aws login              # the browser opens, the admin signs in
 just aws deployer-create    # the user, the CDK bootstrap and the policies; prints one access key once
 ```
 
+The order of the first deploy is: `deployer-create`, then Infrastructure up, then Deploy server, then
+set `NEO_SERVER_URL`, then Deploy web.
+
 The owner pastes the key's id and secret into GitHub: Settings, Environments, `aws`. They are shown
 once and stored nowhere. If the first `deployer-create` fails, run `just aws deployer-delete`, then
 `just aws deployer-create` again. Every workflow runs on the self-hosted runner on the owner's Mac
@@ -62,12 +67,13 @@ by hand on `main`:
 |---|---|---|
 | Infrastructure up | `just aws up` | deploys `neo-<stage>-infra`: the server's role and log group, and the web version's hosting (bucket, CloudFront, the helper's role and log group) |
 | Deploy server | `just server deploy` | builds the Lambda zip and deploys `neo-<stage>-server`: the Lambda and its address; run again after every change to the server |
+| Deploy web | `just web deploy` | checks `NEO_SERVER_URL`, builds the site without the keys (`just build-web`), then deploys `neo-<stage>-web` with the built site; needs Infrastructure up and `NEO_SERVER_URL`; run again after every change to the web version |
 | Infrastructure down | `just aws down` | asks for the stage name and stops unless it matches; deletes the web stack, then the server stack, then the infrastructure stack |
 
-The three share one concurrency group, `aws`, so two runs against AWS never overlap. The same group
+The four share one concurrency group, `aws`, so two runs against AWS never overlap. The same group
 is why a second queued run is lost: GitHub keeps one pending run per group and replaces it with a
 newer one, so start the next workflow only when the last has finished.
-`up`, `down` and `just server deploy` stop at once when the deployer's keys are not set or a profile
+`up`, `down`, `just server deploy` and `just web deploy` stop at once when the deployer's keys are not set or a profile
 is, so they do not run on the admin's machine.
 
 When a deploy fails for a missing right, add that action on that resource to
@@ -85,8 +91,8 @@ The web version is the third stack, `neo-<stage>-web` (D-62). Its hosting is in 
 infrastructure stack, which `Infrastructure up` deploys: a private bucket behind CloudFront, whose
 address is the stack's output `WebUrl`. Its script, `scripts/deploy-web.sh`, deploys the built site
 from `apps/web/dist` and refuses without the deployer's keys, with a profile, or when
-`NEO_SERVER_URL` does not start with `https://`; the recipe `just web deploy` and the workflow
-"Deploy web" that will call it are not built yet.
+`NEO_SERVER_URL` does not start with `https://`. The recipe `just web deploy` and the workflow
+"Deploy web" call it; they are built and have not run.
 
 Recorded for later, not built: `just desktop deploy macos`, `just desktop deploy windows` and
 `just android deploy` (stage 3).
@@ -105,4 +111,4 @@ Recorded for later, not built: `just desktop deploy macos`, `just desktop deploy
 - `Deploy server` has run once and created the server stack; a run that updates it is untried.
 - No run of `just aws deployer-delete` against the account is recorded.
 - The deployer of stage `dev` exists, and the infrastructure and server stacks were created with the rights in the template as they were then. The execution policy is still a first list, which the untried steps above may complete.
-- The web hosting and the web stack have never been deployed. Their rights in `permissions/deployer.yaml` are a first list, read from the synthesized templates and not yet tried; the deployer of stage `dev` does not have them until `just aws deployer-create` runs again.
+- The web hosting and the web stack have never been deployed, and "Deploy web" has never run. Their rights in `permissions/deployer.yaml` are a first list, read from the synthesized templates and not yet tried; the deployer of stage `dev` does not have them until `just aws deployer-create` runs again.

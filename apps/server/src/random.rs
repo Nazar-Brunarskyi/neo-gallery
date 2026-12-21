@@ -5,8 +5,6 @@ use std::sync::Arc;
 use axum::Json;
 use axum::Router;
 use axum::extract::State;
-use axum::http::HeaderName;
-use axum::http::header::ACCESS_CONTROL_ALLOW_ORIGIN;
 use axum::routing::get;
 use neo_api::{RANDOM_MAX, RANDOM_MIN, RANDOM_PATH, RandomNumber};
 
@@ -28,13 +26,8 @@ fn os_number() -> u8 {
     rand::random_range(RANDOM_MIN..=RANDOM_MAX)
 }
 
-async fn random(
-    State(source): State<Source>,
-) -> ([(HeaderName, &'static str); 1], Json<RandomNumber>) {
-    (
-        [(ACCESS_CONTROL_ALLOW_ORIGIN, "*")],
-        Json(RandomNumber { value: source() }),
-    )
+async fn random(State(source): State<Source>) -> Json<RandomNumber> {
+    Json(RandomNumber { value: source() })
 }
 
 #[cfg(test)]

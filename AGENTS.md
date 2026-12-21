@@ -44,7 +44,7 @@ These apply to every task. Rules for one area are in the guides below.
 ## Ask the owner first
 
 - Anything that changes a real AWS account: `just aws deployer-create`, `deployer-rotate`,
-  `deployer-delete`, `up`, `down`, `just server deploy`, and any `aws` or `cdk` command that is not read-only.
+  `deployer-delete`, `up`, `down`, `just server deploy`, `just web deploy`, and any `aws` or `cdk` command that is not read-only.
 - Installing tools on the machine (`just deps-install`).
 - Registering, starting or removing the self-hosted GitHub runner (`just runner-setup`,
   `just runner-start`, `just runner-remove`): while it runs, its jobs run as the owner's macOS user.

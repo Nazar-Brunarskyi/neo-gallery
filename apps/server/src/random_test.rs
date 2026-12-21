@@ -19,12 +19,6 @@ async fn random_answers_200_json() {
 }
 
 #[tokio::test]
-async fn random_allows_any_origin() {
-    let (_, headers, _) = call(router(), Method::GET, "/random").await;
-    assert_eq!(headers["access-control-allow-origin"], "*");
-}
-
-#[tokio::test]
 async fn random_gives_the_lowest_number() {
     let (_, _, body) = call(router_with(Arc::new(|| 1)), Method::GET, "/random").await;
     assert_eq!(body, r#"{"value":1}"#);

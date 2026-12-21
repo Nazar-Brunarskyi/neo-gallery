@@ -30,6 +30,13 @@ replaces it. (D-59)
   declared in `mod.rs` as `#[cfg(test)] #[path = "router_test.rs"] mod tests;`. `app.rs` only joins
   the features' routers. (D-50, P-23)
 
+- **`Access-Control-Allow-Origin: *` is set on every response of the router.** `[check: just server test]`
+  A layer in `app.rs` does it, so a 404 or 405 that axum answers itself carries it too; without it a
+  browser hides the status and reads any error as "could not be reached". The server holds no
+  cookies and takes no credentials, which is why `*` is safe; it is the recorded exception of D-59 and
+  P-27. An error that AWS Lambda answers itself, such as a 502, never reaches the router, so it has no
+  header and still reads as a network error in a browser.
+
 ## Done means
 
 `just server lint` and `just server test` pass, and `just server build` still produces the package.
