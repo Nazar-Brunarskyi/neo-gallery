@@ -14,8 +14,9 @@ path = "src/bin/uniffi-bindgen.rs"
 
 [dependencies]
 neo-core.workspace = true
-uniffi = { version = "0.33", features = ["tokio", "cli"] }
-# rustls with the root certificates bundled in the app (webpki-root-certs): no native TLS and no
-# call into the Android system for certificates.
-reqwest = { workspace = true, features = ["rustls"] }
-webpki-root-certs = "1"
+uniffi = { workspace = true, features = ["tokio", "cli"] }
+# TLS is rustls with the ring provider and the root certificates bundled in the app: no native TLS
+# and no call into the Android system for certificates.
+reqwest = { workspace = true, features = ["rustls-no-provider"] }
+rustls.workspace = true
+webpki-roots.workspace = true

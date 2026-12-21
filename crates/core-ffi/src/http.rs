@@ -12,21 +12,35 @@ pub(crate) fn to_http_response(status: u16, body: Vec<u8>) -> HttpResponse {
     HttpResponse { status, body }
 }
 
+/// The TLS setup: rustls with the ring provider, trusting only the bundled root certificates.
+pub(crate) fn tls_config() -> rustls::ClientConfig {
+    // rustls deprecated this function only because the ring provider has no post-quantum key
+    // exchange; the ring provider has no other constructor, and the aws-lc one needs a C build.
+    #[allow(deprecated)]
+    let provider = std::sync::Arc::new(rustls::crypto::ring::default_provider());
+    rustls::ClientConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()
+        .expect("the ring provider supports the default protocol versions")
+        .with_root_certificates(root_store())
+        .with_no_client_auth()
+}
+
+/// The bundled root certificates.
+pub(crate) fn root_store() -> rustls::RootCertStore {
+    rustls::RootCertStore::from_iter(webpki_roots::TLS_SERVER_ROOTS.iter().cloned())
+}
+
 /// The core's network trait over `reqwest`.
 pub(crate) struct ReqwestClient {
     client: reqwest::Client,
 }
 
 impl ReqwestClient {
-    /// Trusts only the bundled root certificates, so no system store is read.
     pub(crate) fn new() -> Self {
-        let roots = webpki_root_certs::TLS_SERVER_ROOT_CERTS
-            .iter()
-            .filter_map(|der| reqwest::Certificate::from_der(der.as_ref()).ok());
         let client = reqwest::Client::builder()
-            .tls_certs_only(roots)
+            .tls_backend_preconfigured(tls_config())
             .build()
-            .unwrap_or_default();
+            .expect("the TLS setup is fixed and valid, so the client always builds");
         ReqwestClient { client }
     }
 }
@@ -66,7 +80,12 @@ mod tests {
     }
 
     #[test]
+    fn the_root_store_holds_roots() {
+        assert!(!root_store().is_empty());
+    }
+
+    #[test]
     fn the_client_builds_with_the_bundled_roots() {
-        let _ = ReqwestClient::new();
+        let _client = ReqwestClient::new();
     }
 }

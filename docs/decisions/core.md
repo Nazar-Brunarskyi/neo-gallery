@@ -49,6 +49,8 @@ Spec: "App skeletons: one button through the core on web, desktop and Android, a
 
 2026-12-21: `neo-ffi` has the UniFFI object `NeoCore` with a `suspend` `randomNumber`, the records and the error `CoreException` (cases `Network`, `Server`, `BadAnswer`) in the Kotlin package `com.neogallery.core`, over `reqwest` with rustls and bundled root certificates. The generator binary `uniffi-bindgen` is in the crate. `just core bindings` was not run: `cargo-ndk` and the Android NDK are not installed. `src-tauri` is not built yet.
 
+2026-12-21: the TLS of `neo-ffi` is rustls with the ring provider and bundled root certificates (`webpki-roots`), set on the client without a process-wide provider. The Android cross-build (`just core bindings`) is not verified yet, because `cargo-ndk` and the NDK are missing.
+
 **Changed.** Nothing yet.
 
 **Outcome.** Nothing yet.
