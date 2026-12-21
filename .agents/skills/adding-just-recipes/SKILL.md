@@ -39,7 +39,7 @@ infra      aws            brew:awscli        winget:Amazon.AWSCLI
 ```
 
 The second column is the command that must be on PATH. A package is `installer:name`, with
-installers `brew`, `winget`, `cargo`, `npm`, `uv`. Groups: `base`, `desktop`, `android`, `infra`, `agents`, `runner`.
+installers `brew`, `winget`, `cargo`, `npm`, `uv`. Groups: `base`, `web`, `android`, `infra`, `agents`, `runner`.
 
 ## Check
 

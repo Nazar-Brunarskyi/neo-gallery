@@ -16,12 +16,12 @@ mod aws 'infrastructure/aws'
 default:
     @{{ just_executable() }} --list --list-submodules
 
-# install the tools of a group: base, desktop, android, infra, agents, runner, all
+# install the tools of a group: base, web, android, infra, agents, runner, all
 [group('setup')]
 deps-install group='base':
     sh scripts/deps.sh install {{ group }}
 
-# check that the tools of a group are installed (base, desktop, android, infra, agents, runner, all)
+# check that the tools of a group are installed (base, web, android, infra, agents, runner, all)
 [group('setup')]
 deps-check group='base':
     sh scripts/deps.sh check {{ group }}

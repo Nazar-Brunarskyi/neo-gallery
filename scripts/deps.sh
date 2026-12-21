@@ -2,7 +2,7 @@
 # Checks or installs the tools listed in the `dependencies` file at the repo root.
 #
 # Usage: sh scripts/deps.sh <check|install> [group]
-#   group: base (default), desktop, android, infra, agents, runner, or all
+#   group: base (default), web, android, infra, agents, runner, or all
 #
 # Works without just, because just itself is one of the listed tools.
 set -eu

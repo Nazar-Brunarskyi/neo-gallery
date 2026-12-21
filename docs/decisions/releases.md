@@ -203,7 +203,7 @@ Spec: "App skeletons: one button through the core on web, desktop and Android, a
 
 **Agreed.** No version is typed or stored in the repository (D-43). The deploy recipes of the two apps refuse to run unless `GITHUB_ACTIONS` is `true` and the workflow has handed them its token: a guard against a slip, in the spirit of D-48, not a wall, since a release has no key like the deployer's and `gh` on the Mac is signed in as the owner. A recipe makes the Android keystore once, outside the repository, and prints what goes into GitHub; the environment `release` holds the keystore, its passwords and its alias as secrets, and the certificate's SHA-256 as a variable. The key and its passwords are never in the repository or in a log. `scripts/runner.sh` registers the fourth label. The file names of the release assets are left to the builder.
 
-**Done.** Nothing yet.
+**Done.** 2026-12-21: `scripts/build-moment.sh` reads the clock once (or `NEO_NOW`) and prints the four values in the form `$GITHUB_ENV` takes, with tests in `scripts/tests/build-moment.test.sh`. In `NEO_VERSION` the month-and-day part and the hour-and-minute part carry no leading zeros: `2026.1025.30` for 00:30 UTC on 25 October, never `2026.1025.0030`. The tool `wasm-pack` moved to a new group `web` of `dependencies`, and the group `desktop` is gone, since the Tauri CLI is a pnpm dependency.
 
 **Changed.** Nothing yet.
 

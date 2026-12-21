@@ -11,7 +11,7 @@ base       rustup         brew:rustup                                  winget:Ru
 base       node           brew:node@22                                 winget:OpenJS.NodeJS.LTS
 base       pnpm           npm:pnpm                                     npm:pnpm
 
-desktop    wasm-pack      brew:wasm-pack                               cargo:wasm-pack
+web        wasm-pack      brew:wasm-pack                               cargo:wasm-pack
 
 android    java           brew:temurin@21                              winget:EclipseAdoptium.Temurin.21.JDK
 android    cargo-ndk      cargo:cargo-ndk                              cargo:cargo-ndk

@@ -81,7 +81,7 @@ just test-scripts         # the tests of the sh scripts
 just pre-commit           # the checks the commit hook runs, on the staged files
 just hooks-install        # turn on the tracked git hooks in this clone
 just graph                # build or refresh the local knowledge graph (not in git)
-just deps-check <group>   # groups: base, desktop, android, infra, agents, runner, all
+just deps-check <group>   # groups: base, web, android, infra, agents, runner, all
 just runner-setup         # register this Mac as the self-hosted GitHub runner (once)
 just runner-start         # run that runner until Ctrl+C; it never runs in the background
 just runner-remove        # unregister it and delete github-runner/
