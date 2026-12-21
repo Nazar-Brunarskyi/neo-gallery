@@ -51,6 +51,8 @@ Spec: "Documentation, work flow and commit harness: design", `2026-12-20-docs-fl
 
 **Changed.** 2026-12-20: in a clone where `just hooks-install` has turned the hooks on, every commit runs `scripts/pre-commit.sh`, which maps the staged paths to `sh -n`, `just check-agents`, `just check-docs` and the lint of the touched zones, and a failed check stops the commit. Every commit follows the skill `committing-changes`: a review of the staged change, its findings fixed in a separate commit, and an approved plan authorising the commits it lists.
 
+2026-12-21: the hook also runs `just check-workflows` when a file under `.github/` is staged (P-17).
+
 **Outcome.** Nothing yet.
 
 ## D-30: A Graphify knowledge graph is kept per clone, outside git, and refreshed by git hooks

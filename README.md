@@ -15,6 +15,7 @@ A skeleton: the folder structure, commands, scripts and empty Rust crates, an ac
 ```sh
 sh scripts/deps.sh check base      # which of the required tools are already installed
 sh scripts/deps.sh install base    # install the missing ones
+just install                       # install the JavaScript dependencies, which lint and test need
 just                               # list every command
 just hooks-install                 # turn on the git hooks in .githooks/ for this clone
 ```

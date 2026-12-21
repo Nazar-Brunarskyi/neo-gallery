@@ -7,7 +7,9 @@ file; when they disagree with it, this file wins.
 **State (2026-12-21):** the repository is a skeleton. Folders, commands, scripts and empty Rust
 crates exist. The account server answers `GET /health` and nothing else, and the CDK app has
 two stacks, the infrastructure and the server. Four GitHub workflows, Validate, Infrastructure up,
-Infrastructure down and Deploy server, exist and have not run yet.
+Infrastructure down and Deploy server, exist. Infrastructure up and down have run once against
+stage `dev`, on GitHub's machines; the first run on the owner's Mac failed (see D-57). Validate
+and Deploy server have not run yet.
 The desktop, web and Android apps are not generated yet.
 
 Every statement that is a choice carries a status:
@@ -139,7 +141,7 @@ All `[decided]` unless marked.
 │   ├── app/              CDK app: the infrastructure stack and the server stack
 │   └── scripts/          sh scripts behind `just aws ...`
 ├── .github/workflows/    validate.yml, infrastructure-up.yml, infrastructure-down.yml and deploy-server.yml, all started by hand only
-├── scripts/              repo-wide scripts: deps.sh, check-agents.sh, check-docs.sh, pre-commit.sh, graph-rebuild.sh, runner.sh, tests/
+├── scripts/              repo-wide scripts: deps.sh, check-agents.sh, check-docs.sh, check-workflows.sh, pre-commit.sh, graph-rebuild.sh, runner.sh, tests/
 ├── github-runner/        the self-hosted GitHub runner on the owner's Mac, out of git (D-47)
 ├── dependencies          the tools the project needs, by group and system
 ├── docs/                 feature catalog, decision history; specs and plans, out of git
@@ -282,7 +284,7 @@ The rules that keep the design intact. Each names what catches a violation: a co
   lists; pushing always asks. `--no-verify` is never used. (D-29) `[decided]` The mechanics are plain
   tracked hooks in `.githooks/`, turned on by `just hooks-install` (not lefthook); the `pre-commit`
   hook runs `scripts/pre-commit.sh`, which maps the staged paths to `sh -n`, `check-agents`,
-  `check-docs` and lint, and tests stay out of the hook. `[proposed]`
+  `check-docs`, `check-workflows` and lint, and tests stay out of the hook. `[proposed]`
 - **Work flow.** Every request is sized first. A project goes spec and design artifact, approval,
   plan, approval, implementation, on a `work/<topic>` branch merged into `main` with a fast-forward
   when the owner says so; a small change gets one approval on a chat design and goes on `main`;
@@ -384,8 +386,8 @@ just server deploy          # the deployer, in Actions: builds the zip, deploys 
 
 `up`, `down` and `server deploy` stop before any AWS call when `AWS_ACCESS_KEY_ID` is not set or
 `AWS_PROFILE` is set, and say that they run in GitHub Actions. `down` destroys the server
-stack, then the infrastructure stack, and stops at the first failure; whether CDK treats an
-already-gone stack as success is to be confirmed against the account. When `server deploy` fails, it adds a line to run
+stack, then the infrastructure stack, and stops at the first failure; a stack that is not
+deployed counts as destroyed, as the first run of "Infrastructure down" showed. When `server deploy` fails, it adds a line to run
 "Infrastructure up" if `neo-<stage>-infra` does not exist yet. `deployer-create` is safe to run
 again: a second run updates the policies and prints no key. The names of the commands and what
 each does are the author's calls (P-22) `[proposed]`; the three levels, and that the commands of

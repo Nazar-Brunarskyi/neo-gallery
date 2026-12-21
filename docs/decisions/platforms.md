@@ -140,7 +140,7 @@ Status: decided, 2026-12-21
 
 **Agreed.** A screen never asks which platform it runs on; what a platform cannot do, such as a native folder picker, long-lived keys or HEIC decoding on the web, the interface reports as a capability. The web build carries no Tauri code and the desktop build carries no WebAssembly. The interface's methods are written together with the first feature that needs them, not ahead of it.
 
-**Done.** Nothing yet.
+**Done.** 2026-12-21: recorded in the architecture file, section "The platform interface", in commit e10459d, with the review fixes in 063f84e. The rule that only an app's entry file picks the implementation is in `.agents/rules/ui.md`, in commit a8b9318 with the fix 02e6672. `packages/platform` is not created yet.
 
 **Changed.** Nothing yet.
 
@@ -156,7 +156,9 @@ Status: decided, 2026-12-21
 
 **Agreed.** The screens pass a local file on without looking inside it. The core itself opens no path and touches no browser object: it reads only through the trait (I-3).
 
-**Done.** Nothing yet.
+**Done.** 2026-12-21: recorded in the architecture file in commits e10459d and 063f84e. The rule for `src-tauri` is in `.agents/rules/bindings.md`, in commit a8b9318 with the fix 02e6672.
+
+2026-12-21: the web half, `neo-wasm` reading a browser `File` in parts, is added to `bindings.md`, and the opaque file type to `.agents/rules/ui.md` and the upload feature, in the documentation sync of 20 and 21 December.
 
 **Changed.** Nothing yet.
 
@@ -172,7 +174,7 @@ Status: decided, 2026-12-21
 
 **Agreed.** The interface itself, the signatures of the platform calls, is written in `packages/platform`, which owns it; only the data types are generated. Which generator, for example `ts-rs` or `specta`, is chosen when the first call is built.
 
-**Done.** Nothing yet.
+**Done.** 2026-12-21: recorded in the architecture file in commits e10459d and 063f84e. The rule is added to `.agents/rules/ui.md`, `.agents/rules/core.md` cites it, and the skill `changing-rust-core` names it, in the documentation sync of 20 and 21 December. No generator is chosen yet.
 
 **Changed.** Nothing yet.
 
@@ -188,7 +190,7 @@ Status: decided, 2026-12-21
 
 **Agreed.** Network calls stay in the main thread, because they wait without using the processor. More work moves into a Worker only when it is shown to stall the screen. A Worker has no video element, so the frame of a video is taken in the main thread and handed to the Worker. The Worker loads its own copy of the WebAssembly core, which counts against the 2 GB the web version must fit in. The core still decides which thumbnail is made and when (I-8); the Worker is only where its thumbnail code runs.
 
-**Done.** Nothing yet.
+**Done.** 2026-12-21: recorded in the architecture file in commit e10459d; the review fixes in 063f84e also put the web thumbnails of P-06 and of the thumbnails feature in a Web Worker. The rule is added to `.agents/rules/ui.md` in the documentation sync of 20 and 21 December.
 
 **Changed.** Nothing yet.
 
@@ -204,7 +206,7 @@ Status: decided, 2026-12-21
 
 **Agreed.** A 64-bit integer, such as a file size or a time, crosses as a JavaScript `number`, and the generator is set to emit `number` for it; a value outside JavaScript's safe integer range, ±(2^53 − 1), is an error on the web, so the core does not pass one out. A map the core passes out has string keys, because the web refuses any other key where JSON would turn it into a string. Binary data does not go through this path: in this form bytes become an array of numbers, and file bytes already stay off it (D-52).
 
-**Done.** Nothing yet.
+**Done.** 2026-12-21: recorded in the architecture file in commit ad359ad, with the review fix in 5f908b1. The rule for `neo-wasm` is in `.agents/rules/bindings.md` and the rule for the data the core passes out in `.agents/rules/core.md`, in commit a8b9318 with the fix 02e6672. The skill `changing-rust-core` names it since the documentation sync of 20 and 21 December.
 
 **Changed.** Nothing yet.
 

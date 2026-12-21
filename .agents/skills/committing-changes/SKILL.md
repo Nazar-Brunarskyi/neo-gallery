@@ -12,7 +12,8 @@ The commit rules are the core rule and "Ask the owner first" in [AGENTS.md](../.
 
 1. Stage this change's files by name. Never `git add -A` or `git add .`.
 2. Run `just pre-commit`, then `just <zone> test` for every touched zone that the root `test`
-   recipe lists, `just test-scripts` when `scripts/` or `.githooks/` is touched, and
+   recipe lists, `just test-scripts` when `scripts/`, `.githooks/`, `infrastructure/aws/scripts/` or
+   `infrastructure/aws/permissions/` is touched, and
    `just core check-wasm` when `crates/` is touched. Fix every failure before going on. The
    hook's checks read the working tree, not the staged content, so a partly staged file or an
    untracked scratch `.md` can fail or pass a commit it is not part of.

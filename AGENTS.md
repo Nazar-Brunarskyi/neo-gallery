@@ -16,7 +16,8 @@ server in `apps/server` is a walking skeleton that answers `GET /health` and not
 app in `infrastructure/aws/app` exists and describes two stacks, the infrastructure and the server. The
 desktop, web and Android apps are not generated yet; each of those folders has a `README.md` that
 says how it will be created. Four GitHub workflows, Validate, Infrastructure up, Infrastructure
-down and Deploy server, exist and have not run yet. Do not assume code exists: look.
+down and Deploy server, exist. Infrastructure up and down have run against stage `dev`; Validate
+and Deploy server have not run yet. Do not assume code exists: look.
 
 ## Core rules
 
@@ -43,6 +44,7 @@ These apply to every task. Rules for one area are in the guides below.
 - Anything that changes a real AWS account: `just aws deployer-create`, `deployer-rotate`,
   `deployer-delete`, `up`, `down`, `just server deploy`, and any `aws` or `cdk` command that is not read-only.
 - Installing tools on the machine (`just deps-install`).
+- Registering or removing the self-hosted GitHub runner (`just runner-setup`, `just runner-remove`).
 - Committing, unless an approved plan lists the commit; a listed commit's fix commits are covered.
 - Pushing, always.
 - Merging a `work/` branch into `main`.
@@ -65,8 +67,10 @@ These apply to every task. Rules for one area are in the guides below.
 ```
 just <zone> <verb>        # zones: core, desktop, web, android, server, aws
                           # verbs: dev or run, build, test, lint, fmt
+just install              # install the JavaScript dependencies (pnpm)
 just lint                 # every zone that exists
 just test
+just ci                   # lint, check-wasm, test and every check below, as Validate runs it
 just core check-wasm      # the core must build for the browser
 just check-agents         # rules, skills, roles and links are consistent
 just check-docs           # the shape of docs/: features, decisions, the status row of specs

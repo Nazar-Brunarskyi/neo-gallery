@@ -46,6 +46,8 @@ Status: decided, 2026-12-19
 
 **Done.** Commit e391999 created `infra/aws` with a README, a `justfile` and a README for the CDK app folder. The CDK app is not generated yet.
 
+2026-12-21: the folder is `infrastructure/aws` since D-39. The CDK app is generated in commit 116407b, with the review fixes in be1bef1, and split into the infrastructure stack and the server stack in 0e19cd4 and 4c75881 (D-49).
+
 **Changed.** Nothing yet.
 
 **Outcome.** Nothing yet.
@@ -144,7 +146,7 @@ Status: decided, 2026-12-20
 
 **Changed.** The approach is decided; only the list is left open.
 
-**Outcome.** Nothing yet.
+**Outcome.** 2026-12-21: the first deploy of the infrastructure stack of stage `dev`, by the workflow Infrastructure up, passed with the rights in the template as they were, and Infrastructure down deleted the stack; no right had to be added. The server stack has not been deployed yet, so its rights are untried.
 
 ## D-32: Deploys run in GitHub Actions as a permanent deployer user that the admin creates once
 
@@ -159,11 +161,13 @@ Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12
 
 **Done.** The spec stages the work by two calls of the author, which the owner may overturn. The work is done in four stages: stage 1 is this decision with the public repository, the rename, the decisions, the deployer user, the CDK app with a skeleton stack and the two workflows; stage 2 is the bucket made by hand; stage 3 is the releases; stage 4 is the rest of the service stack. Stages 2 to 4 each get a spec of their own, because they need code that does not exist yet. Stage 1 is done in two parts: built and checked without AWS on a `work/` branch, then run against the real account in a session with the owner, because the owner asked to go through the AWS and GitHub setup together and the permission list can only be finished against a real account (D-25). The plan "Delivery, Stage 1: Deploys from GitHub Actions", `2026-12-21-delivery-deploys-and-releases.md`, kept out of git by D-31, carries out stage 1. 2026-12-21: Task 5 of that plan replaced the temporary deployer role with the deployer user: `infrastructure/aws/permissions/deployer.yaml` now holds the user, and the scripts `deployer-up.sh`, `deployer-rotate.sh` and `deployer-down.sh` with their recipes replace `permissions-up`, `permissions-down`, `deploy` and `assume_deployer`; `up` runs with a profile or with the deployer's keys. Tested with a fake `aws` in `scripts/tests/aws-scripts.test.sh`; never run against a real account.
 
+2026-12-21: the deployer of stage `dev` exists in the owner's account, and its key is in the GitHub environment `aws`: the workflows Infrastructure up and Infrastructure down ran as that deployer, on GitHub's machines.
+
 **Changed.** 2026-12-21: the owner decided that the admin may sign in with `aws login` as well as with AWS SSO, because the owner's profiles are made by `aws login`. `just aws login` runs `aws login` when the profile has a login session and `aws sso login` otherwise; it used to run `aws sso login` only, which fails for such a profile.
 
 2026-12-21: `deployer-up` is renamed `deployer-create` and `deployer-down` is renamed `deployer-delete`, and `up` runs only in GitHub Actions (D-48); `up` no longer runs `cdk deploy --all`, and `down` no longer asks the admin to confirm (P-22).
 
-**Outcome.** Nothing yet.
+**Outcome.** 2026-12-21: the first runs as the deployer, Infrastructure up and Infrastructure down, worked on the first try.
 
 ## D-35: The database is Aurora Serverless v2 PostgreSQL, not DynamoDB
 
@@ -273,7 +277,7 @@ Spec: "Deploy commands: the deployer, the infrastructure and one deploy per app:
 
 **Changed.** 2026-12-21: Deploy server runs on the self-hosted runner on the owner's Mac (D-55); it is still GitHub Actions, so everything that runs as the deployer still runs there only.
 
-**Outcome.** Nothing yet.
+**Outcome.** 2026-12-21: the first runs of `just aws up` and `just aws down`, in their workflows on GitHub's machines, deployed and deleted only the infrastructure stack, as the deployer and with no profile.
 
 ## D-49: The server is a CDK stack of its own, apart from the infrastructure stack
 
@@ -290,7 +294,7 @@ Spec: "Deploy commands: the deployer, the infrastructure and one deploy per app:
 
 **Changed.** Nothing yet.
 
-**Outcome.** Nothing yet.
+**Outcome.** 2026-12-21: the infrastructure stack `neo-dev-infra` was deployed and deleted on its own, with no server stack: Infrastructure down found `neo-dev-server` not deployed and went on to the infrastructure stack.
 
 ## P-22: The names, the workflows and the rules of the three levels
 
@@ -309,7 +313,7 @@ Spec: "Deploy commands: the deployer, the infrastructure and one deploy per app:
 
 **Changed.** Nothing yet.
 
-**Outcome.** Nothing yet.
+**Outcome.** 2026-12-21: `cdk destroy` treats a stack that is not deployed as success: the first run of Infrastructure down printed `neo-dev-server: not deployed, nothing to destroy`, then deleted `neo-dev-infra`. The architecture file and the skill `deploying-aws-infra` no longer call this to be confirmed.
 
 ## D-55: Deploy server runs on the self-hosted runner on the owner's Mac
 
@@ -359,7 +363,7 @@ Status: decided, 2026-12-21
 
 **Changed.** Nothing yet.
 
-**Outcome.** Nothing yet.
+**Outcome.** 2026-12-21: the first run on the runner, Infrastructure up on commit 9b79378, failed at its first `run` step with exit code 126, before any AWS call. The runner lives in `github-runner/` inside the folder `NeO Gallery`, so the path of the script a step runs has a space, and bash got it as two words (`/Users/.../NeO: is a directory`). No workflow can pass on the runner until that is fixed.
 
 ## P-25: The AWS workflows ask for neo-deploy and Validate for neo-validate
 

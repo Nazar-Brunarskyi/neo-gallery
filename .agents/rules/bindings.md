@@ -20,7 +20,8 @@ are three entrances to the same core.
   for one client are wired in its wrapper or its app, never in the core.
 - **File bytes never cross the Tauri IPC.** `[review]` A command takes a file's path, and
   `src-tauri` opens the path and reads the file, implementing the core's file trait (I-3). No command takes or returns the
-  contents of a user's file. (D-52)
+  contents of a user's file. On the web `neo-wasm` implements the same trait over a browser `File`
+  and reads it in parts. (D-52)
 - **`neo-wasm` hands data to JavaScript with `Serializer::json_compatible()`.** `[review]` The
   serializer's default gives `undefined` and `Map`, which the generated types do not describe. Binary
   data does not go through this path. (D-56)

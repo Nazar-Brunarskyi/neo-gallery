@@ -128,7 +128,9 @@ Status: decided, 2026-12-21
 
 2026-12-21: the first run on the runner failed: the runner passes the path of each run step's script to bash unquoted, and the path of the project folder, `NeO Gallery`, had a space. The owner decided to rename the folder to `NeO_Gallery`; the workflows keep the runner's default shell.
 
-**Outcome.** Nothing yet.
+2026-12-21: done: `neo-mac` is registered to `Nazar-Brunarskyi/neo-gallery` with the labels `neo-macos-release`, `neo-deploy` and `neo-validate`, and GitHub shows it online while it runs.
+
+**Outcome.** 2026-12-21: a folder whose own name has no space is not enough: the path of the repository on the owner's Mac has one, and the first workflow run on the runner failed on it (D-57).
 
 ## P-21: The self-hosted runner is neo-mac, with the one label neo-macos-release, and gets its tokens through gh
 
@@ -147,5 +149,7 @@ Status: proposed, 2026-12-21
 2026-12-21: the runner has a second label, `neo-deploy`, for Deploy server (P-24); the release keeps `neo-macos-release`.
 
 2026-12-21: the runner has a third label, `neo-validate`, for Validate (P-25).
+
+2026-12-21: the runner has three labels, not one: `neo-deploy` (P-24) and `neo-validate` (P-25) were added; it still has none of GitHub's default labels.
 
 **Outcome.** Nothing yet.

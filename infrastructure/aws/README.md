@@ -94,5 +94,5 @@ desktop deploy windows` and `just android deploy` (stage 3).
 
 ## Not done yet
 
-- The workflows `Validate`, `Infrastructure up`, `Infrastructure down` and `Deploy server` (`.github/workflows/`) exist, but none has run yet.
-- The scripts and the template pass a syntax check and the tests in `scripts/tests/`, but have never run against a real account. The execution policy is a first list that the first deploys will complete.
+- `Infrastructure up` and `Infrastructure down` have run once against stage `dev`, on GitHub's machines, before every workflow moved to the owner's Mac; the first run there failed before any AWS call (D-57). `Validate` and `Deploy server` have not run yet.
+- The deployer of stage `dev` exists, and the infrastructure stack deployed and was deleted with the rights in the template as they are. The server stack has never been deployed, so the execution policy is still a first list that the first server deploys will complete.

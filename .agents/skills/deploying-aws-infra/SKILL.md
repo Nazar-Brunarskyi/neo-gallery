@@ -35,7 +35,7 @@ permission.
 | `just aws deployer-rotate` | admin | machine | creates a new key, prints it once, deletes the old one after the owner answers `yes`; with two keys, creates nothing and deletes the older one on `yes` or the newer one on `lost` |
 | `just aws deployer-delete` | admin, asks first | machine | refuses while `neo-<stage>-infra` or `neo-<stage>-server` exists and says to run "Infrastructure down"; otherwise deletes the keys, empties the asset bucket and removes the stack |
 | `just aws up` | the deployer | Actions: "Infrastructure up", on the owner's Mac (runner label `neo-deploy`) | `cdk deploy --exclusively` of the infrastructure stack |
-| `just aws down` | the deployer | Actions: "Infrastructure down", on the owner's Mac (runner label `neo-deploy`) | `cdk destroy` of the server stack, then the infrastructure stack, and stops at the first failure; whether CDK treats an already-gone stack as success is to be confirmed against the account |
+| `just aws down` | the deployer | Actions: "Infrastructure down", on the owner's Mac (runner label `neo-deploy`) | `cdk destroy` of the server stack, then the infrastructure stack, and stops at the first failure; a stack that is not deployed counts as destroyed |
 | `just server deploy` | the deployer | Actions: "Deploy server", on the owner's Mac (runner label `neo-deploy`) | `just server build`, then `cdk deploy --exclusively` of the server stack |
 
 `up`, `down` and `server deploy` stop before any AWS call when the deployer's keys are not set or a
