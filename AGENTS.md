@@ -96,6 +96,8 @@ Reviewing a change counts: it touches the areas it changes.
 | [.agents/rules/core.md](.agents/rules/core.md) | `crates/core`, `crates/api`: shared logic, S3, sync, bucket layout, thumbnails |
 | [.agents/rules/bindings.md](.agents/rules/bindings.md) | `crates/core-ffi`, `crates/core-wasm`, `apps/desktop/src-tauri`: the wrappers |
 | [.agents/rules/ui.md](.agents/rules/ui.md) | `packages/`, `apps/web`, `apps/desktop/src`: React screens and the platform interface |
+| [.agents/rules/components.md](.agents/rules/components.md) | `packages/`, `apps/web`, `apps/desktop/src`: React components, views and holders, hooks, props, where a component lives |
+| [.agents/rules/code-style.md](.agents/rules/code-style.md) | `packages/`, `apps/web`, `apps/desktop/src`: TypeScript types, functions, helpers, the layout of a package, file length |
 | [.agents/rules/android.md](.agents/rules/android.md) | `apps/android`: Kotlin, Compose, background sync |
 | [.agents/rules/server.md](.agents/rules/server.md) | `apps/server`, `crates/api`: the account server |
 | [.agents/rules/infra.md](.agents/rules/infra.md) | `infrastructure/aws`: CDK, permissions, deploy scripts |

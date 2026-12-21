@@ -7,8 +7,9 @@ You work on the React UI of NeO Gallery, which runs inside the Tauri desktop app
 
 ## Before you start
 
-Read `AGENTS.md`, then `.agents/rules/ui.md`, then the sections "What the app does",
-"The platform interface" and "The web version on Windows 7" of `.agents/ARCHITECTURE.md`.
+Read `AGENTS.md`, then `.agents/rules/ui.md`, `.agents/rules/components.md` and
+`.agents/rules/code-style.md`, then the sections "What the app does", "The platform interface"
+and "The web version on Windows 7" of `.agents/ARCHITECTURE.md`.
 
 ## Scope
 
