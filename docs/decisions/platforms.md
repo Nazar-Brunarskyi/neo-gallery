@@ -129,3 +129,67 @@ Status: decided, 2026-12-20
 **Changed.** The architecture file states the position instead of an open question. 2026-12-21: the owner decided the release channels: the desktop app (D-37) and the Android app (D-38) are released through GitHub Releases and update themselves. The keys are proposed (P-16): one permanent Android signing key, because a phone refuses an update signed with another key, and a key of the Tauri updater's own. The desktop app stays unsigned for the operating system.
 
 **Outcome.** Nothing yet.
+
+## D-51: One shared React UI reaches the core through one platform interface with a Tauri and a web implementation
+
+Status: decided, 2026-12-21
+
+**Before.** The architecture file at 1bc753f listed `packages/platform` as the "what the platform can do" interface with Tauri and web implementations, and I-9 said React code reaches the platform only through it. How the two clients are told apart was not written down, and no code existed.
+
+**Decision.** The screens in `packages/ui` are one set for desktop and web. They call one TypeScript interface in `packages/platform`, which has two implementations: Tauri, which calls `src-tauri` through `invoke`, and web, which calls `neo-wasm`; both end in `neo-core`. Each app picks its implementation once, in its entry file. Not chosen: shared views with separate logic components written for each app, because that logic would be nearly the same twice and the business logic lives in the core anyway (I-8). The reason: the difference between the clients sits in one package, and the screens do not know where they run.
+
+**Agreed.** A screen never asks which platform it runs on; what a platform cannot do, such as a native folder picker, long-lived keys or HEIC decoding on the web, the interface reports as a capability. The web build carries no Tauri code and the desktop build carries no WebAssembly. The interface's methods are written together with the first feature that needs them, not ahead of it.
+
+**Done.** Nothing yet.
+
+**Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.
+
+## D-52: On desktop the core reads a local file by its path
+
+Status: decided, 2026-12-21
+
+**Before.** The architecture file at 1bc753f did not say how a local file reaches the core on desktop.
+
+**Decision.** The desktop implementation of the platform interface hands the core a file's path, and Rust reads the file from disk. File bytes never cross the Tauri IPC. Not chosen: sending the bytes through `invoke`, which is slow for large videos. On the web the core reads a browser `File` in parts. The interface passes a local file as one opaque type that each implementation defines.
+
+**Agreed.** The screens pass a local file on without looking inside it.
+
+**Done.** Nothing yet.
+
+**Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.
+
+## D-53: The TypeScript types of the core's data are generated from Rust
+
+Status: decided, 2026-12-21
+
+**Before.** The architecture file at 1bc753f did not say where the TypeScript types of the data the core returns come from.
+
+**Decision.** They are generated from the Rust types: `wasm-bindgen` generates them for the web implementation, and a Rust-to-TypeScript generator for the Tauri commands generates them for desktop. Not chosen: writing them by hand in `packages/platform`, because they could drift from Rust. The reason: both implementations then match the core.
+
+**Agreed.** The interface itself, the signatures of the platform calls, is written in `packages/platform`, which owns it; only the data types are generated. Which generator serves desktop, `tauri-specta` or `ts-rs`, is chosen when the first call is built.
+
+**Done.** Nothing yet.
+
+**Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.
+
+## D-54: On the web the core runs in the main thread and thumbnails are made in a Web Worker
+
+Status: decided, 2026-12-21
+
+**Before.** The architecture file at 1bc753f said that on the web thumbnails are made one at a time, in the background, after the file has uploaded. Where the WebAssembly core runs was not written down.
+
+**Decision.** The WebAssembly core runs in the page's main thread, and making thumbnails, the heavy work, runs in a Web Worker so the screen does not stall. Not chosen: the whole core in a Worker from the start, which needs messaging for every call; and everything in the main thread, which stalls the screen while a thumbnail is made. The reason: the simplest arrangement that keeps the screen responsive.
+
+**Agreed.** Network calls stay in the main thread, because they wait without using the processor. More work moves into a Worker only when it is shown to stall the screen.
+
+**Done.** Nothing yet.
+
+**Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.

@@ -69,3 +69,7 @@ An entry has six parts (before, decision, agreed, done, changed, outcome); how t
 | [D-46](repository.md) | Only collaborators may open a pull request, and a workflow run from an outside contributor's pull request waits for the owner's approval. | decided | 2026-12-21 | decisions/repository |
 | [D-47](releases.md) | The self-hosted runner is built now on the owner's Mac, in the git-ignored folder `github-runner/`, and runs only in the foreground while the owner runs `just runner-start`. | decided | 2026-12-21 | decisions/releases |
 | [P-21](releases.md) | The self-hosted runner is `neo-mac`, with the one label `neo-macos-release` and no default label, and gets its tokens through `gh` as the owner's personal account. | proposed | 2026-12-21 | decisions/releases |
+| [D-51](platforms.md) | One shared React UI reaches the core through one platform interface with a Tauri and a web implementation; each app picks its implementation in its entry file. | decided | 2026-12-21 | decisions/platforms |
+| [D-52](platforms.md) | On desktop the core reads a local file by its path; file bytes never cross the Tauri IPC. | decided | 2026-12-21 | decisions/platforms |
+| [D-53](platforms.md) | The TypeScript types of the core's data are generated from Rust, not written by hand. | decided | 2026-12-21 | decisions/platforms |
+| [D-54](platforms.md) | On the web the core runs in the main thread and thumbnails are made in a Web Worker. | decided | 2026-12-21 | decisions/platforms |

@@ -166,6 +166,23 @@ folder is `infrastructure/`, not `infra/`. (D-39) `[decided]`
 - **Desktop.** The folder picker, drag and drop, the system key storage.
 - **Every client.** Screens, showing a photo, the video player, and taking one frame of a video for its thumbnail. Android takes the frame through the system; desktop and web through the built-in video player.
 
+### The platform interface (`packages/platform`) `[decided]`
+
+- **One UI, two implementations.** The screens in `packages/ui` are the same on desktop and web.
+  They call one TypeScript interface in `packages/platform`, which has two implementations: Tauri
+  (`invoke` → `src-tauri` → `neo-core`) and web (`neo-wasm` → `neo-core`). Each app picks its
+  implementation once, in its entry file. A screen never asks where it runs: what a platform cannot
+  do, the interface reports as a capability. The web build carries no Tauri code, and the desktop
+  build no WebAssembly. The interface's methods come with the first feature that needs them. (D-51) `[decided]`
+- **Local files.** On desktop the core gets a file's path and Rust reads the disk; file bytes never
+  cross the Tauri IPC. On the web the core reads a browser `File` in parts. Screens pass a local
+  file on as one opaque type. (D-52) `[decided]`
+- **Types.** The TypeScript types of the core's data are generated from Rust: by `wasm-bindgen` for
+  the web, by a Rust-to-TypeScript generator for the Tauri commands. The interface itself is written
+  in `packages/platform`. (D-53) `[decided]`
+- **WebAssembly on the web.** The core runs in the main thread; making thumbnails runs in a Web
+  Worker so the screen does not stall. (D-54) `[decided]`
+
 ### Thumbnails in detail `[proposed]`
 
 - **Photos.** The core makes the thumbnail with the same code on every client. This covers the formats the core reads by itself: JPEG, PNG, WebP and similar.
