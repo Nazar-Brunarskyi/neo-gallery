@@ -17,15 +17,16 @@ and issues one-hour keys. Nothing else.
   against them, so a change there is a change to the core. (I-7)
 - **The server's AWS rights are defined in `infrastructure/aws`.** `[review]` If you need a new one, change
   it there under the infra rules; do not work around it in code.
-- **Tests sit beside the code they test, in their own file.** `[review]` `health.rs` is tested by
-  `health_test.rs` in the same folder, declared at the end of `health.rs` as
-  `#[cfg(test)] #[path = "health_test.rs"] mod tests;`, so the tests see private items. No inline
-  `mod tests { }` block and no `tests/` folder. Helpers that several test files share are in
-  `src/testing.rs`. (D-50, P-23)
+- **Tests sit beside the code they test, in their own file.** `[review]` A file `<name>.rs` is
+  tested by `<name>_test.rs` in the same folder, declared at the end of `<name>.rs` as
+  `#[cfg(test)] #[path = "<name>_test.rs"] mod tests;`, so the tests see private items. For example,
+  `health.rs` is tested by `health_test.rs`. No inline `mod tests { }` block and no `tests/` folder.
+  Helpers that several test files share are in `src/testing.rs`. (D-50, P-23)
 - **A feature is a module of its own.** `[review]` One file, `src/<name>.rs`, until it has a second
-  file of code (its test files do not count); then a folder `src/<name>/` whose `mod.rs` holds only module declarations and
-  `pub fn router()`, with the tests of its routes in `router_test.rs`. `app.rs` only joins the
-  features' routers. (D-50, P-23)
+  file of code (its test files do not count); then a folder `src/<name>/` whose `mod.rs` holds only
+  module declarations and `pub fn router()`, with the tests of its routes in `router_test.rs`,
+  declared in `mod.rs` as `#[cfg(test)] #[path = "router_test.rs"] mod tests;`. `app.rs` only joins
+  the features' routers. (D-50, P-23)
 
 ## Done means
 

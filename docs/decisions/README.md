@@ -76,5 +76,5 @@ An entry has six parts (before, decision, agreed, done, changed, outcome); how t
 | [D-52](platforms.md) | On desktop a local file reaches the core by its path, read by `src-tauri`; file bytes never cross the Tauri IPC. | decided | 2026-12-21 | decisions/platforms |
 | [D-53](platforms.md) | The TypeScript types of the core's data are generated from Rust by one generator for both implementations, not written by hand. | decided | 2026-12-21 | decisions/platforms |
 | [D-54](platforms.md) | On the web the core runs in the main thread and thumbnails are made in a Web Worker. | decided | 2026-12-21 | decisions/platforms |
-| [D-50](repository.md) | Tests of the account server sit in their own `<name>_test.rs` file beside the code; each feature is a module of its own. | decided | 2026-12-21 | decisions/repository |
-| [P-23](repository.md) | A test file is a `#[cfg(test)] #[path]` child module; a feature folder's root is `mod.rs` and exposes `router()`; shared test helpers are in `src/testing.rs`; the rule covers `apps/server` only. | proposed | 2026-12-21 | decisions/repository |
+| [D-50](repository.md) | Tests of the account server sit in their own `<name>_test.rs` file beside the code; each feature is a module or folder of its own. | decided | 2026-12-21 | decisions/repository |
+| [P-23](repository.md) | A test file is a `#[cfg(test)] #[path]` child module; every feature exposes `router()`; a feature folder's root is `mod.rs`; shared test helpers are in `src/testing.rs`; the rule covers `apps/server` only. | proposed | 2026-12-21 | decisions/repository |

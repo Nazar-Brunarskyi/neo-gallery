@@ -225,9 +225,10 @@ address. (P-15) `[proposed]` The first request after a pause waits up to about 1
 Lambda's timeout and the clients' sign-in allow for it. None of it is built yet: it comes with the
 account feature.
 
-**Code layout.** Each feature is a module with its own `router()`, and each test file sits beside the
-file it tests. (D-50) `[decided]` The mechanics are in the server rules. (P-23) `[proposed]` This
-holds for `apps/server` only; `crates/` is not covered.
+**Code layout.** Each test file sits beside the file it tests, in its own `<name>_test.rs` file, and
+each feature is a module or folder of its own. (D-50) `[decided]` Each feature exposes `router()`,
+which `app.rs` joins; the mechanics are in the server rules. (P-23) `[proposed]` This holds for
+`apps/server` only; `crates/` is not covered.
 
 ## Invariants
 
