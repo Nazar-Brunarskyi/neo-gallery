@@ -412,9 +412,9 @@ The web version has no release: it changes when it is deployed. (P-16) `[propose
 - **Self-hosted runner.** The macOS release will run on one; it is not built now. (D-44)
   `[decided]` It is registered to this repository alone and used by one workflow. The hand-start
   rule does not make it safe in a public repository: a pull request from a fork can bring its own
-  workflow file, and a run of that file could ask for the runner. (P-17) `[proposed]` Only
-  collaborators may open a pull request (D-46) `[decided]`, and both settings of D-46 must still
-  hold when the runner is added. (D-46) `[proposed]`
+  workflow file, and a run of that file could ask for the runner, so before the runner is added it
+  must be closed to pull requests from forks. (P-17) `[proposed]` The settings of D-46 close it:
+  only collaborators may open a pull request. (D-46) `[decided]`
 
 ## The web version on Windows 7
 
