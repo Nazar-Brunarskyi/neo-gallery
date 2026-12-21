@@ -495,7 +495,7 @@ branch. (D-40, D-41) `[decided]`
   (D-55) `[decided]`
 - **Deploy web** fixes the build moment, builds the site in a step without the keys, with the
   repository variable `NEO_SERVER_URL` (the output `ServerUrl` of Deploy server) in it, then runs
-  `just web deploy` with the keys: the web stack. It refuses before it builds when the keys are
+  `just web deploy` with the keys: the web stack. It refuses before it deploys when the keys are
   missing or `NEO_SERVER_URL` does not start with `https://`. It runs on the same runner and by
   the same label as Deploy server. (D-62) `[decided]`
 

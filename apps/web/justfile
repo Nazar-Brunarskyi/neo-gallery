@@ -21,7 +21,7 @@ lint: _generated
 deploy: _deployer-keys
     sh "../../infrastructure/aws/scripts/deploy-web.sh"
 
-# stop before building when this is not the deployer's run or the server's address is missing
+# stop before deploying when this is not the deployer's run or the server's address is missing
 [private]
 _deployer-keys:
     sh "../../infrastructure/aws/scripts/deploy-web.sh" --check

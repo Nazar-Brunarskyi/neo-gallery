@@ -416,7 +416,7 @@ Spec: "App skeletons: one button through the core on web, desktop and Android, a
 
 **Done.** 2026-12-21: Task 12 of the plan "App Skeletons and Deploys", `2026-12-21-app-skeletons-and-deploys.md`, kept out of git by D-31: `just web deploy` (`apps/web/justfile`) is `_deployer-keys`, then `deploy-web.sh`, and never builds, so the site it deploys is the one built without the keys (it refuses when `apps/web/dist/index.html` is missing); its private `_deployer-keys` runs `deploy-web.sh --check`, so a missing key, a profile or a `NEO_SERVER_URL` that does not start with `https://` stops it before the build. The workflow "Deploy web" (`.github/workflows/deploy-web.yml`) is built like "Deploy server": label `neo-deploy`, environment and concurrency group `aws`; it fixes the build moment, builds the site with `NEO_SERVER_URL` from the repository variable and no keys, then deploys with them. Validate checks the `web` tools and runs `just build-web` after `just ci`. `scripts/tests/web-deploy.test.sh` pins the refusal before the build. Never run against a real account.
 
-**Changed.** Nothing yet.
+**Changed.** 2026-12-21: `just web deploy` builds nothing. The site is built in the workflow's step without the keys (`just build-web`), and the recipe only checks the keys and deploys `apps/web/dist`, which `deploy-web.sh` requires: a build in the keyed step would run Vite and its plugins with the keys in their environment.
 
 **Outcome.** Nothing yet.
 
