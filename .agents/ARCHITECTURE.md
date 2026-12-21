@@ -6,7 +6,8 @@ file; when they disagree with it, this file wins.
 
 **State (2026-12-21):** the repository is a skeleton. Folders, commands, scripts and empty Rust
 crates exist. The account server answers `GET /health` and `GET /random` (the skeletons' scaffolding endpoint), and nothing else, and the CDK app has
-two stacks, the infrastructure and the server. Four GitHub workflows, Validate, Infrastructure up,
+three stacks, the infrastructure, the server and the web version; the web stack and the web
+hosting have not been deployed yet. Four GitHub workflows, Validate, Infrastructure up,
 Infrastructure down and Deploy server, exist, and each has run. Infrastructure up, Validate and
 Deploy server passed on the owner's Mac on 2026-12-21, once the project folder had no space in
 its name (see D-57), and left both stacks of stage `dev` deployed, with the server answering
@@ -337,8 +338,8 @@ The rules that keep the design intact. Each names what catches a violation: a co
 
 ## AWS
 
-The CDK app describes two stacks, the infrastructure and the server; a storage bucket is made by
-hand, not by a stack.
+The CDK app describes three stacks, the infrastructure, the server and the web version; a storage
+bucket is made by hand, not by a stack.
 The account and region come from an AWS CLI profile named in `.env`, which is not committed.
 `[decided]` In GitHub Actions they come from the deployer's keys and the variable `AWS_REGION` of
 the GitHub environment `aws`. (P-13) `[proposed]`
@@ -346,21 +347,34 @@ the GitHub environment `aws`. (P-13) `[proposed]`
 **Three stacks per stage.** The infrastructure stack `neo-<stage>-infra` holds what outlives a deploy
 of the server; the server stack `neo-<stage>-server` holds the server. (D-49) `[decided]` The web
 version is the third, `neo-<stage>-web`, deployed by `just web deploy` through the stage's CDK
-roles, with no new role for the deployer; it is not built yet. (D-62) `[decided]` In
+roles, with no new role for the deployer. (D-62) `[decided]` The stack and its script
+`deploy-web.sh` are built; the recipe `just web deploy` and its workflow are not yet. In
 stage 1 the infrastructure stack holds the server's execution role `neo-<stage>-server`, which
 carries the boundary, and its log group `neo-<stage>-server`; the server stack holds the Lambda
 `neo-<stage>-server` and its public function URL. The server stack finds the role and the log
 group by their fixed names, with no CloudFormation export, and every deploy is `cdk deploy
 --exclusively` of one stack, so a deploy of one never changes the other. When the Lambda zip has
 not been built, the CDK app gives the server stack a placeholder, which `up` and `down` never
-deploy. (P-22) `[proposed]` The pieces of the service and when each arrives (P-04) `[proposed]`:
+deploy. (P-22) `[proposed]`
+
+The infrastructure stack also holds the web version's hosting (D-62, D-63) `[decided]`: the bucket
+`neo-<stage>-web-<account>-<region>`, private, TLS only, read only by the CloudFront distribution
+through origin access control; the distribution, HTTPS only, the cheapest price class,
+`index.html` as the root, tagged `neo-stage` with the stage; the role `neo-<stage>-web-deploy` of
+the helper that copies the site in, which carries the boundary, and its log group of the same
+name; and the output `WebUrl`, the site's address at CloudFront's own domain. The web stack holds
+only the bucket deployment: CDK's helper function, which the stack names `neo-<stage>-web-deploy`
+too, with the built site as its asset. It finds the bucket, the role and the log group by their
+fixed names, stores every file with `Cache-Control: no-cache`, removes files that are no longer in
+the site, and empties the bucket when it is deleted. When `apps/web/dist` has no `index.html`, the
+CDK app gives the web stack a placeholder page. (P-22) `[proposed]` The pieces of the service and when each arrives (P-04) `[proposed]`:
 
 | Part | Purpose | When |
 |---|---|---|
 | Lambda `neo-<stage>-server`, a zip, with a public function URL and its role and log group | the account server | stage 1: a skeleton that answers `GET /health` with its version (P-14) `[proposed]` and `GET /random`, a number from 1 to 100, for the app skeletons (D-59) `[decided]`; the stack outputs the function URL as `ServerUrl` |
 | Aurora Serverless v2, PostgreSQL, private in a VPC | accounts and the storages attached to them | with the account feature (D-35) `[decided]`, (P-15) `[proposed]` |
 | Cognito | sign-in; one user for now, registration closed | with the account feature (P-04) `[proposed]` |
-| S3 + CloudFront | hosting of the web version: a private bucket behind CloudFront, at CloudFront's own address | with the web version (D-62, D-63) `[decided]` |
+| S3 + CloudFront | hosting of the web version: a private bucket behind CloudFront, at CloudFront's own address; the stack outputs it as `WebUrl` | in the infrastructure stack, written and not deployed yet (D-62, D-63) `[decided]` |
 
 **Storages.** A storage bucket is created by hand, in any AWS account. The repository will hold
 the permission files to copy and a setup guide, written with the owner from the owner's
@@ -385,13 +399,14 @@ The deployer can do nothing but hand work to the CDK roles: its whole policy is 
 stage's deploy role and file-upload role, by their exact names, and to read this stage's bootstrap
 version parameter. The bootstrap is the project's own template, cut down from the stock CDK one,
 one per stage: the asset bucket for the Lambda zip, the deploy role (CloudFormation actions on the
-stacks `neo-<stage>-infra` and `neo-<stage>-server` only), the file-upload role (writes to that bucket only), the role
+stacks `neo-<stage>-infra`, `neo-<stage>-server` and `neo-<stage>-web` only), the file-upload role (writes to that bucket only), the role
 CloudFormation works as, and the version parameter. It has no lookup role, no image role and no
 container registry. What a stack may create is the execution policy `neo-<stage>-cdk-execution`,
 attached to the role CloudFormation works as. Every role a stack creates carries the permissions
 boundary `neo-<stage>-boundary`. The execution policy denies removing a boundary from a role and
 denies changing or deleting the boundary and the execution policy themselves, and it lets a role
-be passed only to Lambda and only when the role is `neo-<stage>-server`. Every resource a stack
+be passed only to Lambda and only when the role is `neo-<stage>-server` or
+`neo-<stage>-web-deploy`. Every resource a stack
 creates is named `neo-<stage>-...`, and the rights name each one exactly: a star stands only for a
 suffix that cannot be named in advance (a stack id, a change-set id, the objects in the asset
 bucket, the log streams), so one stage cannot touch another's resources. (P-12) `[proposed]`
@@ -404,6 +419,10 @@ say-so. (P-22) `[proposed]`
 One exception is recorded: a CloudFront distribution and an origin access control have no name in
 their ARN, so the execution policy's CloudFront statement covers every distribution of the
 account, under a comment of its own, narrowed by a stage tag where AWS allows it. (D-66) `[decided]`
+AWS allows it for a distribution: creating, tagging, reading, updating and deleting one require
+its tag `neo-stage` to be the stage. An origin access control has no tags, so its actions are
+not narrowed. The statements are split by that, each under a comment `# no resource scope:
+CloudFront`. (D-66) `[decided]`
 
 The deployer's keys are secrets of the GitHub environment `aws`, which only the branch `main` may
 use; the environment also holds the variables `AWS_REGION` and `NEO_STAGE`. (P-13) `[proposed]` A
@@ -417,15 +436,15 @@ just aws login              # the admin signs in through the browser
 just aws whoami             # show which AWS identity the scripts would use
 just aws deployer-create    # the admin's machine: policies, bootstrap and user; a new key is printed once
 just aws deployer-rotate    # the admin's machine: a new key, printed once; the old one goes once the new one is in GitHub
-just aws deployer-delete    # the admin's machine, asks first: refuses while either stack exists
+just aws deployer-delete    # the admin's machine, asks first: refuses while any of the three stacks exists
 just aws up                 # the deployer, in Actions: deploys the infrastructure stack only
-just aws down               # the deployer, in Actions: deletes the server stack, then the infrastructure stack
+just aws down               # the deployer, in Actions: deletes the web stack, then the server stack, then the infrastructure stack
 just server deploy          # the deployer, in Actions: builds the zip, deploys the server stack only
 ```
 
 `up`, `down` and `server deploy` stop before any AWS call when `AWS_ACCESS_KEY_ID` is not set or
-`AWS_PROFILE` is set, and say that they run in GitHub Actions. `down` destroys the server
-stack, then the infrastructure stack, and stops at the first failure; a stack that is not
+`AWS_PROFILE` is set, and say that they run in GitHub Actions. `down` destroys the web stack,
+then the server stack, then the infrastructure stack, and stops at the first failure; a stack that is not
 deployed counts as destroyed, as the first run of "Infrastructure down" showed. When `server deploy` fails, it adds a line to run
 "Infrastructure up" if `neo-<stage>-infra` does not exist yet. `deployer-create` is safe to run
 again: a second run updates the policies and prints no key. The names of the commands and what
@@ -435,7 +454,11 @@ the second and third run only in Actions, are the owner's (D-48) `[decided]`.
 Each thing that ships will have its own deploy command: `just web deploy` (stage 4), `just desktop
 deploy macos`, `just desktop deploy windows` and `just android deploy` (stage 3, the release
 workflows of D-42). They are recorded and not built, because those apps do not exist yet. (D-48,
-P-22) `[decided]`/`[proposed]`
+P-22) `[decided]`/`[proposed]` The web's script exists: `deploy-web.sh` refuses, before any AWS
+call, without the deployer's keys, with a profile, or when `NEO_SERVER_URL` does not start with
+`https://`; with `--check` it checks only those and exits, so that a recipe can refuse before it
+builds; then it needs `apps/web/dist/index.html` and runs `cdk deploy --exclusively` of the web
+stack. (D-62) `[decided]`
 
 ### GitHub Actions
 
@@ -453,12 +476,12 @@ branch. (D-40, D-41) `[decided]`
 
 - **validate**, started on any branch, runs the tests and builds what a deploy builds, so the
   owner can look before deploying. (D-41) `[decided]` That is `just ci`, the Lambda zip and
-  `cdk synth` of both stacks; it uses no secret and changes nothing, and no deploy workflow runs it
+  `cdk synth` of the stacks; it uses no secret and changes nothing, and no deploy workflow runs it
   first. (P-14, D-49) `[proposed]`
 - **Infrastructure up** runs `just aws up` as the deployer user: the infrastructure stack. It
   installs no Rust. (D-48) `[decided]`
 - **Infrastructure down** asks for the stage name and stops, before any step has the keys, unless
-  it matches the stage of the environment; then it runs `just aws down`, which deletes both stacks.
+  it matches the stage of the environment; then it runs `just aws down`, which deletes the three stacks.
   (D-48) `[decided]`, (P-22) `[proposed]`
 - **Deploy server** builds the Lambda zip in a step without the keys, then runs `just server deploy`
   with them: the server stack.

@@ -14,9 +14,10 @@ The CDK app, the deployer's permission set and the scripts behind `just aws ...`
 - **Three levels, three places.** (D-48) `[review]` The deployer's commands (`deployer-create`,
   `deployer-rotate`, `deployer-delete`) run on the admin's machine and nothing else does. `up`,
   `down` and `server deploy` run as the deployer, in GitHub Actions only, and refuse to run without
-  the deployer's keys or with a profile. The two stacks are deployed one at a time: every `cdk
-  deploy` carries `--exclusively` and the stack's name, and the server stack holds no role and no
-  log group. (D-49) `[review]` `[check: just test-scripts, just aws test]`
+  the deployer's keys or with a profile. The three stacks are deployed one at a time: every `cdk
+  deploy` carries `--exclusively` and the stack's name, and the server stack and the web stack
+  hold no role and no log group: they find the infrastructure stack's by name. (D-49, D-62)
+  `[review]` `[check: just test-scripts, just aws test]`
 - **Every deploy goes through the stage's CDK roles.** (I-13) `[review]` The deployer user can
   only assume the deploy role and the file-upload role of its stage; what a stack may create is the
   execution policy, and every role a stack creates carries the permissions boundary.
@@ -27,7 +28,9 @@ The CDK app, the deployer's permission set and the scripts behind `just aws ...`
   on the admin's machine, then run the workflow again. No wildcard, ever, including for the first deploy, except CloudFront's recorded one (D-66); names are exact, and a star
   stands only for a suffix that cannot be named in advance (a stack id, a change-set id, the objects
   in the bucket, the log streams). An action AWS cannot scope sits alone in its statement under a
-  comment `# no resource scope:`. `[check: just test-scripts]`
+  comment `# no resource scope:`; a CloudFront statement's comment starts `# no resource scope:
+  CloudFront`, and only those statements may end a resource in a star with no name before it, as
+  `distribution/*`. `[check: just test-scripts]`
 - **Any account, any region.** `[review]` No account id and no region in code; both come from `.env`
   or, in GitHub Actions, from the environment `aws`. (I-14)
 - **`.env` is never committed.** `[check: git status]`

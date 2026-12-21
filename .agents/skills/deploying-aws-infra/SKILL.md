@@ -15,9 +15,11 @@ parameter), the execution policy and the permissions boundary. The admin applies
 that, deploys run in GitHub Actions with the deployer's key.
 
 There are three levels (D-48): the deployer's commands on the admin's machine; the infrastructure
-stack `neo-<stage>-infra`, which `up` and `down` handle; and the server stack
-`neo-<stage>-server`, which `server deploy` handles. The last two run as the deployer, in
-GitHub Actions only.
+stack `neo-<stage>-infra`, which `up` and `down` handle; and the app stacks, the server stack
+`neo-<stage>-server`, which `server deploy` handles, and the web stack `neo-<stage>-web` (D-62),
+which `infrastructure/aws/scripts/deploy-web.sh` deploys. The last two levels run as the deployer,
+in GitHub Actions only. The infrastructure stack holds the web version's hosting: the bucket, the
+CloudFront distribution, and the role and log group of the helper that copies the site in.
 
 ## Before anything
 
@@ -33,16 +35,18 @@ permission.
 | `just aws whoami` | anyone | machine | shows the identity the scripts would use |
 | `just aws deployer-create` | admin | machine | applies the template; if the user has no key, creates one and prints it once |
 | `just aws deployer-rotate` | admin | machine | creates a new key, prints it once, deletes the old one after the owner answers `yes`; with two keys, creates nothing and deletes the older one on `yes` or the newer one on `lost` |
-| `just aws deployer-delete` | admin, asks first | machine | refuses while `neo-<stage>-infra` or `neo-<stage>-server` exists and says to run "Infrastructure down"; otherwise deletes the keys, empties the asset bucket and removes the stack |
+| `just aws deployer-delete` | admin, asks first | machine | refuses while `neo-<stage>-web`, `neo-<stage>-server` or `neo-<stage>-infra` exists and says to run "Infrastructure down"; otherwise deletes the keys, empties the asset bucket and removes the stack |
 | `just aws up` | the deployer | Actions: "Infrastructure up", on the owner's Mac (runner label `neo-deploy`) | `cdk deploy --exclusively` of the infrastructure stack |
-| `just aws down` | the deployer | Actions: "Infrastructure down", on the owner's Mac (runner label `neo-deploy`) | `cdk destroy` of the server stack, then the infrastructure stack, and stops at the first failure; a stack that is not deployed counts as destroyed |
+| `just aws down` | the deployer | Actions: "Infrastructure down", on the owner's Mac (runner label `neo-deploy`) | `cdk destroy` of the web stack, then the server stack, then the infrastructure stack, and stops at the first failure; a stack that is not deployed counts as destroyed |
 | `just server deploy` | the deployer | Actions: "Deploy server", on the owner's Mac (runner label `neo-deploy`) | `just server build`, then `cdk deploy --exclusively` of the server stack |
 
 `up`, `down` and `server deploy` stop before any AWS call when the deployer's keys are not set or a
 profile is, and say that they run in GitHub Actions. They are not run on the admin's machine.
 
-Recorded for later, not built: `just web deploy` (stage 4), `just desktop deploy macos`, `just
-desktop deploy windows`, `just android deploy` (stage 3).
+The web stack's script, `deploy-web.sh`, is built and refuses like `server deploy`, and also when
+`NEO_SERVER_URL` does not start with `https://`; its recipe `just web deploy` and its workflow are
+not built yet. Recorded for later, not built: `just desktop deploy macos`, `just desktop deploy
+windows`, `just android deploy` (stage 3).
 
 ## The flow
 
@@ -110,8 +114,9 @@ clears a half-made stack that has no user or no asset bucket.
 ## Removing a stage
 
 Start "Infrastructure down" and type the stage name, then run `just aws deployer-delete` on the
-admin's machine. `down` reads the CDK app, which uses a placeholder for the Lambda zip, so it needs
-no server build. `deployer-delete` refuses while either stack exists.
+admin's machine. `down` reads the CDK app, which uses a placeholder for the Lambda zip and for the
+site, so it needs no server build and no web build. `deployer-delete` refuses while any of the
+three stacks exists.
 
 ## Never
 

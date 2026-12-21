@@ -18,6 +18,11 @@ export function names(stage: string) {
     serverStack: `${prefix}-server`,
     // The Lambda function, its role and its log group share one name.
     server: `${prefix}-server`,
+    // The web version: its stack, its hosting bucket, and the role, log group, function and layer
+    // of the helper that copies the site into the bucket, which share one name.
+    webStack: `${prefix}-web`,
+    webBucket: `${prefix}-web-\${AWS::AccountId}-\${AWS::Region}`,
+    webDeploy: `${prefix}-web-deploy`,
     boundary: `${prefix}-boundary`,
     boundaryArn: `arn:\${AWS::Partition}:iam::\${AWS::AccountId}:policy/${prefix}-boundary`,
     deployRoleArn: iam(`${prefix}-cdk-deploy`),

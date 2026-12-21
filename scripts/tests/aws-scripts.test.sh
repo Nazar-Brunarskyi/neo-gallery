@@ -114,9 +114,12 @@ EOF2
 
     cat >"$root/fake/bin/pnpm" <<'EOF2'
 #!/bin/sh
-# Fake pnpm: logs its arguments and the folder it runs in; fails when fake/pnpm-fail exists.
+# Fake pnpm: logs its arguments, the folder it runs in and the assets it is given; fails when
+# fake/pnpm-fail exists.
 dir=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
-printf '%s | in %s | asset=%s\n' "$*" "$(basename -- "$PWD")" "${NEO_SERVER_ASSET:-}" >>"$dir/pnpm.log"
+web=
+[ -z "${NEO_WEB_ASSET:-}" ] || web=" | web=$NEO_WEB_ASSET"
+printf '%s | in %s | asset=%s%s\n' "$*" "$(basename -- "$PWD")" "${NEO_SERVER_ASSET:-}" "$web" >>"$dir/pnpm.log"
 [ ! -f "$dir/pnpm-fail" ] || exit 1
 EOF2
 
@@ -240,7 +243,7 @@ else
     pass
 fi
 
-# 6: deployer-delete while the infrastructure stack or the server stack exists.
+# 6: deployer-delete while the infrastructure, the server or the web stack exists.
 root=$(fixture)
 printf 'neo-dev-infra\nneo-dev-deployer\n' >"$root/fake/stacks"
 echo "AKIAOLDKEY" >"$root/fake/keys"
@@ -259,8 +262,15 @@ assert "6c4 the bucket is not emptied" [ "$(calls "$root" "s3 rm")" -eq 0 ]
 printf 'neo-dev-infra\nneo-dev-server\nneo-dev-deployer\n' >"$root/fake/stacks"
 expect_fail "6c5 deployer-delete while both stacks exist names the server stack first" "neo-dev-server" \
     run "$root" deployer-delete.sh AWS_PROFILE=admin
+printf 'neo-dev-web\nneo-dev-deployer\n' >"$root/fake/stacks"
+expect_fail "6i deployer-delete while the web stack exists" "Infrastructure down" \
+    run "$root" deployer-delete.sh AWS_PROFILE=admin
+assert "6j the message names the web stack" err_has "neo-dev-web"
+assert "6k the stack is not deleted" [ "$(calls "$root" "cloudformation delete-stack")" -eq 0 ]
+assert "6l no key is deleted" [ "$(calls "$root" "iam delete-access-key")" -eq 0 ]
+assert "6m the bucket is not emptied" [ "$(calls "$root" "s3 rm")" -eq 0 ]
 printf 'neo-dev-deployer\n' >"$root/fake/stacks"
-expect_ok "6e deployer-delete once both stacks are gone" run "$root" deployer-delete.sh AWS_PROFILE=admin
+expect_ok "6e deployer-delete once the three stacks are gone" run "$root" deployer-delete.sh AWS_PROFILE=admin
 assert "6f every key is deleted" logged "$root" "iam delete-access-key --user-name neo-dev-deployer --access-key-id AKIAOLDKEY"
 assert "6g the bucket is emptied" logged "$root" "s3 rm s3://neo-dev-cdk-assets-fake --recursive"
 assert "6h the stack is deleted" logged "$root" "cloudformation delete-stack --stack-name neo-dev-deployer"
@@ -358,15 +368,17 @@ assert "22b the exact deploy line" grep -qxF \
 assert "22c nothing else is deployed" [ "$(wc -l <"$root/fake/pnpm.log")" -eq 1 ]
 root=$(app_root)
 expect_ok "23 down with keys" run "$root" down.sh "$K1" "$K2"
-assert "23b the server stack is destroyed first" \
-    [ "$(sed -n 1p "$root/fake/pnpm.log")" = "exec cdk destroy neo-dev-server --exclusively --force | in app | asset=" ]
-assert "23c the infrastructure stack second" \
-    [ "$(sed -n 2p "$root/fake/pnpm.log")" = "exec cdk destroy neo-dev-infra --exclusively --force | in app | asset=" ]
-assert "23d nothing else is run" [ "$(wc -l <"$root/fake/pnpm.log")" -eq 2 ]
+assert "23b the web stack is destroyed first" \
+    [ "$(sed -n 1p "$root/fake/pnpm.log")" = "exec cdk destroy neo-dev-web --exclusively --force | in app | asset=" ]
+assert "23c the server stack second" \
+    [ "$(sed -n 2p "$root/fake/pnpm.log")" = "exec cdk destroy neo-dev-server --exclusively --force | in app | asset=" ]
+assert "23c2 the infrastructure stack third" \
+    [ "$(sed -n 3p "$root/fake/pnpm.log")" = "exec cdk destroy neo-dev-infra --exclusively --force | in app | asset=" ]
+assert "23d nothing else is run" [ "$(wc -l <"$root/fake/pnpm.log")" -eq 3 ]
 root=$(app_root)
 : >"$root/fake/pnpm-fail"
 refute "23e down stops at the first failed destroy" run "$root" down.sh "$K1" "$K2" >/dev/null 2>&1
-assert "23f the infrastructure stack is not destroyed" [ "$(wc -l <"$root/fake/pnpm.log")" -eq 1 ]
+assert "23f neither the server nor the infrastructure stack is destroyed" [ "$(wc -l <"$root/fake/pnpm.log")" -eq 1 ]
 root=$(app_root)
 expect_ok "24 up for the stage prod names neo-prod-infra" run "$root" up.sh "$K1" "$K2" NEO_STAGE=prod
 assert "24b the stack is neo-prod-infra" grep -qF "exec cdk deploy neo-prod-infra --exclusively" "$root/fake/pnpm.log"
@@ -400,6 +412,62 @@ expect_fail "25d deploy-server --check with a profile" "GitHub Actions" run "$ro
 assert "25e no aws and no pnpm call" no_calls "$root"
 expect_ok "25f deploy-server --check with keys, no zip" run "$root" deploy-server.sh "$K1" "$K2"
 assert "25g no aws and no pnpm call" no_calls "$root"
+SCRIPT_ARGS=
+
+# 28 to 33: the web deploy runs only with the deployer's keys and an https server address.
+U=NEO_SERVER_URL=https://example.invalid/
+web_root() {
+    r=$(app_root)
+    mkdir -p "$r/apps/web/dist"
+    : >"$r/apps/web/dist/index.html"
+    printf '%s\n' "$r"
+}
+root=$(web_root)
+expect_fail "28 deploy-web with a profile" "GitHub Actions" run "$root" deploy-web.sh AWS_PROFILE=admin "$U"
+assert "28b no aws and no pnpm call" no_calls "$root"
+expect_fail "28c deploy-web with a profile and keys" "GitHub Actions" run "$root" deploy-web.sh AWS_PROFILE=admin "$K1" "$K2" "$U"
+assert "28d no aws and no pnpm call" no_calls "$root"
+expect_fail "29 deploy-web without keys" "AWS_ACCESS_KEY_ID" run "$root" deploy-web.sh "$U"
+assert "29b no aws and no pnpm call" no_calls "$root"
+expect_fail "30 deploy-web without NEO_SERVER_URL" "NEO_SERVER_URL" run "$root" deploy-web.sh "$K1" "$K2"
+assert "30b no aws and no pnpm call" no_calls "$root"
+expect_fail "30c deploy-web with an http:// NEO_SERVER_URL" "NEO_SERVER_URL" \
+    run "$root" deploy-web.sh "$K1" "$K2" NEO_SERVER_URL=http://x
+assert "30d no aws and no pnpm call" no_calls "$root"
+expect_fail "30e deploy-web with an empty NEO_SERVER_URL" "NEO_SERVER_URL" \
+    run "$root" deploy-web.sh "$K1" "$K2" NEO_SERVER_URL=
+assert "30f no aws and no pnpm call" no_calls "$root"
+root=$(app_root)
+expect_fail "31 deploy-web without apps/web/dist/index.html" "apps/web/dist/index.html" \
+    run "$root" deploy-web.sh "$K1" "$K2" "$U"
+assert "31b no aws and no pnpm call" no_calls "$root"
+root=$(web_root)
+expect_ok "32 deploy-web with keys, the address and the built site" run "$root" deploy-web.sh "$K1" "$K2" "$U"
+assert "32a the exact deploy line, with the built site" grep -qxF \
+    "exec cdk deploy neo-dev-web --exclusively --require-approval never --change-set-name neo-dev-deploy | in app | asset= | web=$root/apps/web/dist" "$root/fake/pnpm.log"
+assert "32b nothing else is deployed" [ "$(wc -l <"$root/fake/pnpm.log")" -eq 1 ]
+refute "32c no hint about Infrastructure up on success" err_has "Infrastructure up"
+root=$(web_root)
+expect_ok "32d deploy-web for the stage prod" run "$root" deploy-web.sh "$K1" "$K2" "$U" NEO_STAGE=prod
+assert "32e the stack is neo-prod-web, the change set neo-prod-deploy" grep -qF \
+    "exec cdk deploy neo-prod-web --exclusively --require-approval never --change-set-name neo-prod-deploy" "$root/fake/pnpm.log"
+root=$(web_root)
+: >"$root/fake/pnpm-fail"
+expect_fail "33 deploy-web when the deploy fails" "Infrastructure up" run "$root" deploy-web.sh "$K1" "$K2" "$U"
+assert "33b the deploy was tried" [ -f "$root/fake/pnpm.log" ]
+run "$root" deploy-web.sh "$K1" "$K2" "$U" >/dev/null 2>&1 && status=0 || status=$?
+assert "33c the exit status is the deploy's" [ "$status" -eq 1 ]
+
+root=$(app_root)
+SCRIPT_ARGS=--check
+expect_fail "34 deploy-web --check with a profile" "GitHub Actions" run "$root" deploy-web.sh AWS_PROFILE=admin "$U"
+assert "34b no aws and no pnpm call" no_calls "$root"
+expect_fail "34c deploy-web --check without NEO_SERVER_URL" "NEO_SERVER_URL" run "$root" deploy-web.sh "$K1" "$K2"
+assert "34d no aws and no pnpm call" no_calls "$root"
+expect_fail "34e deploy-web --check with an http:// NEO_SERVER_URL" "NEO_SERVER_URL" \
+    run "$root" deploy-web.sh "$K1" "$K2" NEO_SERVER_URL=http://x
+expect_ok "34f deploy-web --check with keys and the address, no built site" run "$root" deploy-web.sh "$K1" "$K2" "$U"
+assert "34g no aws and no pnpm call" no_calls "$root"
 SCRIPT_ARGS=
 
 # 9: a stage name that is not allowed stops before any aws call.

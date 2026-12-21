@@ -27,7 +27,7 @@ deployer-delete:
 up:
     sh scripts/up.sh
 
-# GitHub Actions only (deployer's keys): destroy the server stack, then the infrastructure stack; the workflow asks to confirm
+# GitHub Actions only (deployer's keys): destroy the web stack, the server stack, then the infrastructure stack; the workflow asks to confirm
 down:
     sh scripts/down.sh
 
@@ -35,10 +35,10 @@ down:
 lint:
     cd app && pnpm exec tsc --noEmit
 
-# test the CDK app: synthesize both stacks with the placeholder in place of the Lambda zip
+# test the CDK app: synthesize the three stacks with the placeholders in place of the Lambda zip and the site
 test:
     cd app && pnpm exec jest
 
-# synthesize both stacks into app/cdk.out; uses the zip from `just server build` when there is one, else the placeholder
+# synthesize the three stacks into app/cdk.out; uses the built server zip and site when they exist, else the placeholders
 build:
     cd app && pnpm exec cdk synth --quiet

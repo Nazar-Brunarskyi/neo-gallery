@@ -8,6 +8,8 @@ Description: >-
 
 # Every right is listed and scoped, with no wildcard (D-25). An action that AWS cannot
 # scope to a resource sits alone in its statement under a comment "# no resource scope:".
+# One recorded exception: CloudFront's statements cover every distribution and origin access
+# control of the account, under comments "# no resource scope: CloudFront" (D-66).
 # Every name is exact, never neo-<stage>- followed by a star, so the stage dev cannot touch
 # the resources of a stage dev-2. A star remains only for a suffix that cannot be named in
 # advance: the id of a stack or a change set, the objects in the bucket, the log streams.
@@ -117,7 +119,8 @@ Resources:
                   - s3:GetEncryptionConfiguration
                 Resource: !GetAtt AssetBucket.Arn
 
-  # Runs cdk deploy and cdk destroy: CloudFormation on this stage's two stacks only, infra and server.
+  # Runs cdk deploy and cdk destroy: CloudFormation on this stage's three stacks only: infra,
+  # server and web.
   DeployRole:
     Type: AWS::IAM::Role
     Properties:
@@ -156,8 +159,10 @@ Resources:
                   # The star is the stack id, which CloudFormation picks.
                   - !Sub arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/neo-${Stage}-infra/*
                   - !Sub arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/neo-${Stage}-server/*
-                  # The name `just aws up` and `just server deploy` give their change set
-                  # (--change-set-name in up.sh and deploy-server.sh), one per stage; the star
+                  - !Sub arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/neo-${Stage}-web/*
+                  # The name `just aws up`, `just server deploy` and `just web deploy` give their
+                  # change set (--change-set-name in up.sh, deploy-server.sh and deploy-web.sh),
+                  # one per stage; the star
                   # is the change set id.
                   - !Sub arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:changeSet/neo-${Stage}-deploy/*
               - Sid: PassTheExecutionRoleToCloudFormation
@@ -200,8 +205,10 @@ Resources:
       ManagedPolicyArns:
         - !Ref ExecutionPolicy
 
-  # What a stack of this stage may create. For stage 1: the skeleton's Lambda, its URL,
-  # its log group and its role, and reading the asset bucket.
+  # What a stack of this stage may create: the server's Lambda, its URL, its log group and its
+  # role; the web version's hosting bucket, its CloudFront distribution and origin access control,
+  # and the function, role and log group of the helper that copies the site in; and reading the
+  # asset bucket. This list is a first one (D-25): a missing right is added when a deploy shows it.
   ExecutionPolicy:
     Type: AWS::IAM::ManagedPolicy
     Properties:
@@ -243,13 +250,27 @@ Resources:
             Resource:
               - !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:neo-${Stage}-server
               - !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:neo-${Stage}-server:*
+          - Sid: WebDeployLogGroup
+            Effect: Allow
+            Action:
+              - logs:CreateLogGroup
+              - logs:DeleteLogGroup
+              - logs:PutRetentionPolicy
+              - logs:DeleteRetentionPolicy
+              - logs:TagResource
+              - logs:UntagResource
+              - logs:ListTagsForResource
+            Resource:
+              - !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:neo-${Stage}-web-deploy
+              - !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:neo-${Stage}-web-deploy:*
           # no resource scope: logs:DescribeLogGroups lists the log groups of the account.
           - Effect: Allow
             Action: logs:DescribeLogGroups
             Resource: '*'
             Sid: FindLogGroups
-          # A role is created or changed only when it carries the boundary.
-          - Sid: ServerRoleWithBoundary
+          # A role is created or changed only when it carries the boundary: the server's role and
+          # the role of the web version's helper.
+          - Sid: RolesWithBoundary
             Effect: Allow
             Action:
               - iam:CreateRole
@@ -258,11 +279,13 @@ Resources:
               - iam:DeleteRolePolicy
               - iam:AttachRolePolicy
               - iam:DetachRolePolicy
-            Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/neo-${Stage}-server
+            Resource:
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/neo-${Stage}-server
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/neo-${Stage}-web-deploy
             Condition:
               StringEquals:
                 iam:PermissionsBoundary: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/neo-${Stage}-boundary
-          - Sid: ServerRole
+          - Sid: Roles
             Effect: Allow
             Action:
               - iam:GetRole
@@ -272,11 +295,15 @@ Resources:
               - iam:TagRole
               - iam:UntagRole
               - iam:DeleteRole
-            Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/neo-${Stage}-server
-          - Sid: PassTheServerRoleToLambdaOnly
+            Resource:
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/neo-${Stage}-server
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/neo-${Stage}-web-deploy
+          - Sid: PassTheTwoRolesToLambdaOnly
             Effect: Allow
             Action: iam:PassRole
-            Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/neo-${Stage}-server
+            Resource:
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/neo-${Stage}-server
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/neo-${Stage}-web-deploy
             Condition:
               StringEquals:
                 iam:PassedToService: lambda.amazonaws.com
@@ -284,10 +311,102 @@ Resources:
             Effect: Allow
             Action: s3:GetObject
             Resource: !Sub ${AssetBucket.Arn}/*
+          # The web version's hosting bucket (D-62, D-63): private, TLS only, removed with the
+          # infrastructure stack once the web stack has emptied it.
+          - Sid: WebBucket
+            Effect: Allow
+            Action:
+              - s3:CreateBucket
+              - s3:DeleteBucket
+              - s3:PutBucketPublicAccessBlock
+              - s3:GetBucketPublicAccessBlock
+              - s3:PutEncryptionConfiguration
+              - s3:GetEncryptionConfiguration
+              - s3:PutBucketPolicy
+              - s3:GetBucketPolicy
+              - s3:DeleteBucketPolicy
+            Resource: !Sub arn:${AWS::Partition}:s3:::neo-${Stage}-web-${AWS::AccountId}-${AWS::Region}
+          # The helper that copies the site into the bucket. The web stack names its function
+          # exactly, as its role and log group are named, so no star follows the name. CloudFormation
+          # invokes it, as the function of a custom resource.
+          - Sid: WebDeployFunction
+            Effect: Allow
+            Action:
+              - lambda:CreateFunction
+              - lambda:DeleteFunction
+              - lambda:GetFunction
+              - lambda:GetFunctionConfiguration
+              - lambda:UpdateFunctionCode
+              - lambda:UpdateFunctionConfiguration
+              - lambda:TagResource
+              - lambda:UntagResource
+              - lambda:ListTags
+              - lambda:InvokeFunction
+            Resource: !Sub arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:neo-${Stage}-web-deploy
+          # CloudFront, a recorded exception to D-25 (D-66). A distribution and an origin access
+          # control have no name in their ARN, only an id AWS picks, so the five statements below
+          # cannot name this stage's. The Service Authorization Reference for CloudFront (checked
+          # 2026-12-21) lists aws:RequestTag/${TagKey} for CreateDistribution and TagResource, and
+          # aws:ResourceTag/${TagKey} on the distribution resource for UpdateDistribution,
+          # DeleteDistribution, GetDistribution, GetDistributionConfig, ListTagsForResource,
+          # TagResource and UntagResource: a distribution of this stage is told apart by its tag
+          # neo-stage, which the infrastructure stack sets. It lists no condition key for an origin
+          # access control, which has no tags, so those actions are not narrowed.
+          # no resource scope: CloudFront (D-66). CreateDistribution has no resource type.
+          - Sid: CloudFrontCreateDistribution
+            Effect: Allow
+            Resource: '*'
+            Action: cloudfront:CreateDistribution
+            Condition:
+              StringEquals:
+                aws:RequestTag/neo-stage: !Ref Stage
+          # no resource scope: CloudFront (D-66). Tagging at creation and later: the tag must be
+          # this stage's, and a distribution that already carries a tag neo-stage must carry it.
+          - Sid: CloudFrontTagDistribution
+            Effect: Allow
+            Resource: !Sub arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/*
+            Action: cloudfront:TagResource
+            Condition:
+              StringEquals:
+                aws:RequestTag/neo-stage: !Ref Stage
+              StringEqualsIfExists:
+                aws:ResourceTag/neo-stage: !Ref Stage
+          # no resource scope: CloudFront (D-66). Only a distribution tagged with this stage.
+          - Sid: CloudFrontDistribution
+            Effect: Allow
+            Resource: !Sub arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/*
+            Action:
+              - cloudfront:GetDistribution
+              - cloudfront:GetDistributionConfig
+              - cloudfront:UpdateDistribution
+              - cloudfront:DeleteDistribution
+              - cloudfront:ListTagsForResource
+              - cloudfront:UntagResource
+            Condition:
+              StringEquals:
+                aws:ResourceTag/neo-stage: !Ref Stage
+          # CreateOriginAccessControl has no resource type and no condition key.
+          # no resource scope: CloudFront (D-66). Not narrowed.
+          - Sid: CloudFrontCreateOriginAccessControl
+            Effect: Allow
+            Resource: '*'
+            Action: cloudfront:CreateOriginAccessControl
+          # no resource scope: CloudFront (D-66). Every origin access control of the account: it
+          # has no tags, so no condition narrows it.
+          - Sid: CloudFrontOriginAccessControl
+            Effect: Allow
+            Resource: !Sub arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:origin-access-control/*
+            Action:
+              - cloudfront:GetOriginAccessControl
+              - cloudfront:GetOriginAccessControlConfig
+              - cloudfront:UpdateOriginAccessControl
+              - cloudfront:DeleteOriginAccessControl
           - Sid: NeverRemoveABoundary
             Effect: Deny
             Action: iam:DeleteRolePermissionsBoundary
-            Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/neo-${Stage}-server
+            Resource:
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/neo-${Stage}-server
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/neo-${Stage}-web-deploy
           - Sid: NeverChangeTheseTwoPolicies
             Effect: Deny
             Action:
@@ -301,7 +420,8 @@ Resources:
               - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/neo-${Stage}-cdk-execution
               - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/neo-${Stage}-boundary
 
-  # The most a role made by a stack may ever do. For stage 1: write the server's logs.
+  # The most a role made by a stack may ever do: write the server's logs, and for the web
+  # version's helper, read the site's zip, copy it into the hosting bucket and write its logs.
   Boundary:
     Type: AWS::IAM::ManagedPolicy
     Properties:
@@ -316,6 +436,30 @@ Resources:
               - logs:CreateLogStream
               - logs:PutLogEvents
             Resource: !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:neo-${Stage}-server:*
+          - Sid: WriteWebDeployLogs
+            Effect: Allow
+            Action:
+              - logs:CreateLogStream
+              - logs:PutLogEvents
+            Resource: !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:neo-${Stage}-web-deploy:*
+          - Sid: WebDeployReadsTheSite
+            Effect: Allow
+            Action: s3:GetObject
+            Resource: !Sub ${AssetBucket.Arn}/*
+          # It reads the bucket's tags before it empties the bucket.
+          - Sid: WebDeployReadsTheWebBucket
+            Effect: Allow
+            Action:
+              - s3:ListBucket
+              - s3:GetBucketTagging
+            Resource: !Sub arn:${AWS::Partition}:s3:::neo-${Stage}-web-${AWS::AccountId}-${AWS::Region}
+          - Sid: WebDeployCopiesTheSite
+            Effect: Allow
+            Action:
+              - s3:GetObject
+              - s3:PutObject
+              - s3:DeleteObject
+            Resource: !Sub arn:${AWS::Partition}:s3:::neo-${Stage}-web-${AWS::AccountId}-${AWS::Region}/*
 
   # The deployer: hands work to the deploy role and the file-upload role, and nothing else.
   # No console password. Its access key is made by deployer-create, never by this template.

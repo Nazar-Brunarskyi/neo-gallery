@@ -60,9 +60,9 @@ by hand on `main`:
 
 | Workflow | Runs | What it does |
 |---|---|---|
-| Infrastructure up | `just aws up` | deploys `neo-<stage>-infra`: the server's role and log group |
+| Infrastructure up | `just aws up` | deploys `neo-<stage>-infra`: the server's role and log group, and the web version's hosting (bucket, CloudFront, the helper's role and log group) |
 | Deploy server | `just server deploy` | builds the Lambda zip and deploys `neo-<stage>-server`: the Lambda and its address; run again after every change to the server |
-| Infrastructure down | `just aws down` | asks for the stage name and stops unless it matches; deletes the server stack, then the infrastructure stack |
+| Infrastructure down | `just aws down` | asks for the stage name and stops unless it matches; deletes the web stack, then the server stack, then the infrastructure stack |
 
 The three share one concurrency group, `aws`, so two runs against AWS never overlap. The same group
 is why a second queued run is lost: GitHub keeps one pending run per group and replaces it with a
@@ -77,24 +77,32 @@ workflow again.
 | Command (the admin's machine) | What it does |
 |---|---|
 | `just aws deployer-rotate` | a new key, printed once; the old one is deleted after you answer `yes`. Run again with two keys, it creates nothing and deletes the older one on `yes`, or the newer one on `lost` (never saved) |
-| `just aws deployer-delete` | removes the user, its keys, the bootstrap and the policies; asks first, and refuses while `neo-<stage>-infra` or `neo-<stage>-server` exists: run "Infrastructure down" first |
+| `just aws deployer-delete` | removes the user, its keys, the bootstrap and the policies; asks first, and refuses while `neo-<stage>-web`, `neo-<stage>-server` or `neo-<stage>-infra` exists: run "Infrastructure down" first |
 
 To remove a stage: "Infrastructure down", then `just aws deployer-delete`.
 
-Recorded for later, not built: `just web deploy` (stage 4), `just desktop deploy macos`, `just
-desktop deploy windows` and `just android deploy` (stage 3).
+The web version is the third stack, `neo-<stage>-web` (D-62). Its hosting is in the
+infrastructure stack, which `Infrastructure up` deploys: a private bucket behind CloudFront, whose
+address is the stack's output `WebUrl`. Its script, `scripts/deploy-web.sh`, deploys the built site
+from `apps/web/dist` and refuses without the deployer's keys, with a profile, or when
+`NEO_SERVER_URL` does not start with `https://`; the recipe `just web deploy` and the workflow
+"Deploy web" that will call it are not built yet.
+
+Recorded for later, not built: `just desktop deploy macos`, `just desktop deploy windows` and
+`just android deploy` (stage 3).
 
 ## What is here
 
 | Folder | What |
 |---|---|
-| `permissions/` | `deployer.yaml`: the deployer user, the stage's cut-down CDK bootstrap (three roles, the asset bucket, the version parameter), the execution policy and the permissions boundary |
+| `permissions/` | `deployer.yaml`: the deployer user, the stage's cut-down CDK bootstrap (three roles, the asset bucket, the version parameter), the execution policy and the permissions boundary; CloudFront's statements are the one recorded exception to exact names (D-66) |
 | `scripts/` | the sh scripts that `just aws ...` calls |
-| `app/` | the CDK app: the infrastructure stack and the server stack, `just aws lint`, `test` and `build` (`cdk synth`) |
+| `app/` | the CDK app: the infrastructure stack, the server stack and the web stack, `just aws lint`, `test` and `build` (`cdk synth`) |
 
 ## Not done yet
 
 - `Infrastructure up`, `Validate` and `Deploy server` have passed on the owner's Mac (D-57), and the server of stage `dev` answers `GET /health`. `Infrastructure down` has run once, on GitHub's machines, when only the infrastructure stack existed: it has not run on the owner's Mac, and it has never deleted a server stack.
 - `Deploy server` has run once and created the server stack; a run that updates it is untried.
 - No run of `just aws deployer-delete` against the account is recorded.
-- The deployer of stage `dev` exists, and both stacks were created with the rights in the template as they are. The execution policy is still a first list, which the untried steps above may complete.
+- The deployer of stage `dev` exists, and the infrastructure and server stacks were created with the rights in the template as they were then. The execution policy is still a first list, which the untried steps above may complete.
+- The web hosting and the web stack have never been deployed. Their rights in `permissions/deployer.yaml` are a first list, read from the synthesized templates and not yet tried; the deployer of stage `dev` does not have them until `just aws deployer-create` runs again.

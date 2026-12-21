@@ -13,7 +13,8 @@ skills and roles. This file is the entry point. The project's documentation live
 
 A skeleton. The Rust crates under `crates/` are stubs, except `neo-api`, `neo-core`, `neo-wasm` and `neo-ffi`, which hold the `GET /random` types, the call and its WebAssembly and UniFFI wrappers. The account
 server in `apps/server` is a walking skeleton that answers `GET /health` and `GET /random` (the skeletons' scaffolding endpoint), and nothing else. The CDK
-app in `infrastructure/aws/app` exists and describes two stacks, the infrastructure and the server. The
+app in `infrastructure/aws/app` exists and describes three stacks, the infrastructure (with the web
+version's hosting), the server and the web version; the web stack has not been deployed yet. The
 web version in `apps/web` exists: a Vite + React site that mounts the shared random number screen over the
 WebAssembly core. The desktop and Android apps are not generated yet; each of those folders has a
 `README.md` that says how it will be created. Four GitHub workflows, Validate, Infrastructure up, Infrastructure
