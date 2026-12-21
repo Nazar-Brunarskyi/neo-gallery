@@ -62,9 +62,12 @@ export type ConnectState =
 - **Every function is an arrow function assigned to a `const`.** `[review]` A component, a hook,
   a helper and a small function inside a file alike:
   `export const formatBytes = (size: number): string => { … };`. The `function` keyword is used
-  neither for a declaration nor for an expression. A class keeps its methods and its constructor.
-- **A small function sits above the function that uses it.** `[review]` An arrow is not hoisted,
-  so in a file of several functions the main one comes last.
+  neither for a declaration nor for an expression. A method of an object is written
+  `name: () => …`. A class keeps its methods and its constructor, and a generator, which no arrow
+  can be, is the one place `function*` is written.
+- **A small function sits above the function that uses it.** `[review]` The file reads from the
+  parts to the whole, and nothing is called above the line that defines it while the module
+  loads, which an arrow does not allow. The main function comes last.
 
 ### One argument
 
@@ -104,7 +107,8 @@ joinPath({ folder, name });
 **Signatures somebody else sets are exempt**, `[review]` because no alternative exists there: an event
 handler, a named comparator handed to `sort`, a reducer handed to `reduce`, a callback a library
 or the platform calls with its own arguments. A callback written inline at the call is not checked
-at all. A declared one keeps its parameters under a comment that names who sets the signature:
+at all. One assigned to a name keeps its parameters under a comment that names who sets the
+signature:
 
 ```ts
 // eslint-disable-next-line no-restricted-syntax -- Array.prototype.sort calls a comparator with (a, b)
@@ -224,11 +228,11 @@ ESLint plugin, added then.
 | Rule | Lint rule that takes it over |
 |---|---|
 | `interface` over `type` | `@typescript-eslint/consistent-type-definitions` |
-| Arrow functions | `func-style` set to `expression`, and `no-restricted-syntax` on a function expression outside a class |
-| No `React.FC` | `@typescript-eslint/no-restricted-types` on `React.FC` and `FC` |
+| Arrow functions | `func-style` set to `expression`, and `no-restricted-syntax` on a function expression that is neither a class method nor a generator |
+| No `React.FC` | `@typescript-eslint/no-restricted-types` on `React.FC`, `FC`, `React.FunctionComponent` and `FunctionComponent` |
 | `I` prefix | `@typescript-eslint/naming-convention`, `.d.ts` files excluded |
 | 1000 lines | `max-lines` |
-| One argument | `no-restricted-syntax` on declared functions; inline callbacks are not matched |
+| One argument | `no-restricted-syntax` on arrow functions assigned to a name and on class methods; inline callbacks are not matched |
 | `IProps` and `I<Name>Props` | `local/props-interface` |
 | One function per folder | `local/one-function-per-file`, on `utils/` folders and hooks |
 | 700 lines of JSX | `local/max-jsx-lines` |

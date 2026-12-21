@@ -192,7 +192,7 @@ Status: decided, 2026-12-21
 
 **Agreed.** A component types its parameter, `props: IProps`, and writes out its return type; it is never typed with `React.FC`. A class keeps its methods and its constructor. In a file of several functions the small ones come above the one that uses them, since an arrow is not hoisted. An exemption from the one-argument rule keeps its comment above the `const`. Lint takes the rule over when the first React project is generated (P-19): `func-style` set to `expression`, `no-restricted-syntax` on a function expression outside a class, and `@typescript-eslint/no-restricted-types` on `React.FC`.
 
-**Done.** The section "Arrow functions" in `.agents/rules/code-style.md`, the section "How a component is written" in `.agents/rules/components.md`, the examples of both guides, two rows of "Checks", and the "Code style" item in `.agents/ARCHITECTURE.md`. 2026-12-21: carried out on the branch `worktree-work+react-code-style`, in the commit that records this decision.
+**Done.** The section "Arrow functions" in `.agents/rules/code-style.md`, the section "How a component is written" in `.agents/rules/components.md`, the examples of both guides, two rows of "Checks", and the "Code style" item in `.agents/ARCHITECTURE.md`. 2026-12-21: carried out on the branch `worktree-work+react-code-style`, in the commit that records this decision. 2026-12-21: that commit is 8829a9c.
 
 **Changed.** 2026-12-21: an agent writes every new function as an arrow function. No code changed: there is none yet.
 

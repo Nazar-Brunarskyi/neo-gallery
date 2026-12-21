@@ -23,8 +23,8 @@ code-style.md names the lint rule that takes each one over.
 - **A component is an arrow function assigned to an exported `const`**, as every function is
   (code-style.md, "Arrow functions"). `[review]` Its props are typed on the parameter and its
   return type is written out: `export const FileList = (props: IProps): React.JSX.Element => { … };`.
-- **A component is never typed with `React.FC`.** `[review]` It hides the return type and lets
-  the component take `children` it does not declare.
+- **A component is never typed with `React.FC`.** `[review]` The typed parameter and the written
+  return type already say all it says, and keep one form for every function.
 
 ## View and holder
 
@@ -159,7 +159,7 @@ A component lives as close to its users as it can. `[review]`
 | One component or one screen | That component's `components/<name>/` |
 | Several components of one screen | `components/<name>/` of the nearest component or screen that holds them all |
 | Several screens | `packages/ui/src/components/<name>/` |
-| Several places, all inside one app | `apps/<app>/src/components/<name>/` |
+| Several places in one app's own code, outside the screens | `apps/<app>/src/components/<name>/` |
 
 A nested component may have a `components/` folder of its own. A view and its holder sit side by
 side at the level their users put them; the holder does not count as the view's one user.
