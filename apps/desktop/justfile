@@ -28,7 +28,7 @@ lint: _generated
 _macos-only target:
     @case "{{ target }}" in macos) ;; windows) echo "The Windows release is not built yet."; exit 1 ;; *) echo "Unknown target '{{ target }}'; only macos is built."; exit 1 ;; esac
 
-# stop before building when this is not a release run or the release's inputs are missing
+# stop before publishing when this is not a release run or the release's inputs are missing
 [private]
 _release-check target:
     sh "../../scripts/release.sh" desktop-macos --check

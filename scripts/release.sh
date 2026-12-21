@@ -4,7 +4,7 @@
 # Usage: sh scripts/release.sh <app> <file>
 #        sh scripts/release.sh <app> --check
 #   <app>  desktop-macos or android
-#   --check  checks everything but the file, and stops; a deploy recipe runs it before it builds
+#   --check  checks everything but the file, and stops; a deploy recipe runs it before it publishes
 #
 # It refuses unless it runs on GitHub Actions with the workflow's token (a guard against a slip, not
 # a wall), and unless the moment of the build (scripts/build-moment.sh) and an https:// server
