@@ -161,7 +161,7 @@ Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12
 
 **Done.** 2026-12-21: `scripts/check-workflows.sh` behind `just check-workflows` fails on any trigger but `workflow_dispatch`; its tests are under `scripts/tests/`, it runs in `just ci` and in the pre-commit script, and invariant I-16 records it.
 
-**Changed.** Nothing yet.
+**Changed.** 2026-12-21: the rule holds for the workflow files of this repository. A pull request from a fork can still bring a workflow file of its own, which GitHub runs with a read-only token and no secrets; see P-17 and open question 4 of the architecture file.
 
 **Outcome.** Nothing yet.
 

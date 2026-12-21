@@ -25,8 +25,9 @@ paths:
   and each appears once; a file is one YAML document. A form the check does not know fails.
 - **Pin every third-party action.** `[check: just check-workflows]` In a workflow and in an `action.yml` under
   `.github/actions/`, write `uses: <ref>` as a plain key (alone or after `- `), with the 40 lowercase hexadecimal
-  characters of a commit after the one `@`, unless the action is a local path. Flow style, a quoted key or a space
-  before the colon fails.
+  characters of a commit after the one `@`, complete on that line. A local action lives under `./.github/actions/`,
+  where the check reads it; any other local path fails. Flow style, a quoted key or a space before the colon fails,
+  and so does a carriage return or a Unicode line break inside a line.
 - **Installing tools needs the owner's say-so.** `[review]` Checking does not.
 
 For the step-by-step procedure use the skill [adding-just-recipes](../skills/adding-just-recipes/SKILL.md).

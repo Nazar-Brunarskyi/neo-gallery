@@ -330,4 +330,70 @@ printf 'on:\r\n  workflow_dispatch:\r\njobs: {}\r\n' >"$TEST_TMP/crlf"
 wf "$root" a.yml <"$TEST_TMP/crlf"
 expect_ok "31 CRLF line ends" sh "$CHECK" "$root"
 
+# YAML also breaks a line at a lone CR, U+0085, U+2028 and U+2029; awk does not. Each is
+# written with printf octal escapes, so this file stays plain ASCII.
+# Writes a workflow from a printf format: <root> <format>
+wfp() {
+    mkdir -p "$1/.github/workflows"
+    # shellcheck disable=SC2059
+    printf "$2" >"$1/.github/workflows/a.yml"
+}
+HEAD='on:\n  workflow_dispatch:\njobs:\n  x:\n    steps:\n'
+
+root=$(new_root)
+wfp "$root" 'on: # c\r  push:\n  workflow_dispatch:\njobs: {}\n'
+expect_fail "32 a lone CR in the on line" "a.yml:1" sh "$CHECK" "$root"
+wfp "$root" "$HEAD"'      # c\r      - uses: actions/checkout@v4\n'
+expect_fail "32b a lone CR in a comment before a uses" "a.yml:6" sh "$CHECK" "$root"
+wfp "$root" "$HEAD"'      # c\302\205      - uses: actions/checkout@v4\n'
+expect_fail "32c U+0085 in a comment before a uses" "a.yml:6" sh "$CHECK" "$root"
+wfp "$root" 'on: # c\342\200\250  push:\n  workflow_dispatch:\njobs: {}\n'
+expect_fail "32d U+2028 in the on line" "a.yml:1" sh "$CHECK" "$root"
+wfp "$root" "$HEAD"'      # c\342\200\251      - uses: actions/checkout@v4\n'
+expect_fail "32e U+2029 in a comment before a uses" "a.yml:6" sh "$CHECK" "$root"
+wfp "$root" 'on:\r\n  workflow_dispatch:\r\njobs: {}\r\n'
+expect_ok "32f CRLF line ends still pass" sh "$CHECK" "$root"
+
+root=$(new_root)
+step "$root" '      - uses: ./tools/act'
+expect_fail "33 a local action outside .github/actions" ".github/actions/" sh "$CHECK" "$root"
+step "$root" '      - uses: ./.github/actions/../../tools/act'
+expect_fail "33b a local path that climbs out of .github/actions" ".github/actions/" sh "$CHECK" "$root"
+step "$root" '      - uses: ./.github/actions/setup'
+expect_ok "33c a local action under .github/actions" sh "$CHECK" "$root"
+
+root=$(new_root)
+step "$root" "      - uses: \"o/r@$SHA
+          @v4\""
+expect_fail "34 a quoted uses value that goes on to the next line" "a.yml:6" sh "$CHECK" "$root"
+step "$root" "      - uses: o/r@$SHA
+          @v4"
+expect_fail "34b a plain uses value that goes on to the next line" "a.yml:7" sh "$CHECK" "$root"
+step "$root" "      - uses: o/r@$SHA
+
+          @v4"
+expect_fail "34c a continuation after a blank line" "a.yml:8" sh "$CHECK" "$root"
+step "$root" "      - uses: o/r@$SHA # v4
+        # a comment at the depth of a continuation
+        with:
+          a: b"
+expect_ok "34d a comment and the step's other keys after a uses" sh "$CHECK" "$root"
+
+root=$(new_root)
+wfp "$root" "$HEAD"'      - uses: o/r@'"$SHA"'\n\t\t@v4\n'
+expect_fail "34e a line led by tabs after a uses" "a.yml:7" sh "$CHECK" "$root"
+
+# libyaml reads a byte-order mark at the start of a line as part of the indent, so one is
+# allowed only at the very start of the file.
+root=$(new_root)
+wfp "$root" 'on:\n  workflow_dispatch:\n\357\273\277  push:\njobs: {}\n'
+expect_fail "35 a byte-order mark at the start of a later line" "byte-order mark" sh "$CHECK" "$root"
+wfp "$root" "$HEAD"'      # c\357\273\277\n'
+expect_fail "35b a byte-order mark inside a line" "byte-order mark" sh "$CHECK" "$root"
+root=$(new_root)
+mkdir -p "$root/.github/actions/setup"
+printf '\357\273\277runs:\n  using: composite\n  steps:\n    - uses: ./.github/actions/other\n' \
+    >"$root/.github/actions/setup/action.yml"
+expect_ok "35c a byte-order mark at the very start of an action file" sh "$CHECK" "$root"
+
 finish

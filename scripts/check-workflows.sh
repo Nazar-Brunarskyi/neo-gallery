@@ -3,6 +3,11 @@
 # and that every third-party action is pinned. A form the check does not know
 # fails; it never passes.
 #
+# In every file checked, a line fails when it still holds a carriage return after
+# the one of a CRLF line end, or U+0085, U+2028 or U+2029: YAML breaks a line at
+# each of them and awk does not. A byte-order mark is allowed only at the very
+# start of a file. The awk runs with LC_ALL=C, so these are matched as bytes.
+#
 # Workflows are every .yml and .yaml file in .github/workflows, also one whose
 # name starts with a dot; other files there are ignored. In a workflow:
 #   - a line at column 0 is a plain, unquoted key with no space before its colon,
@@ -22,7 +27,13 @@
 #     fails too; reword it.
 #   - <ref>, after removing a trailing " # comment" and surrounding quotes,
 #     matches owner/repo[/path]@<40 lowercase hexadecimal characters>, with no
-#     other "@" and no "#". A local action (./path) is exempt.
+#     other "@" and no "#". A local action is exempt only under
+#     ./.github/actions/, where this check reads it; any other local path, or
+#     one with "..", fails.
+#   - the value is complete on the line of uses: a quote it opens is closed
+#     there, and the next line that is not blank or a comment is not indented
+#     deeper than the key "uses" (nor led by a tab), as it would go on with
+#     the value.
 #   - an explicit key ("? "), an alias as a key ("*name :") and a double-quoted
 #     key with an escape fail, because they can spell "uses" in another way.
 #
@@ -44,25 +55,62 @@ problems="$work/problems"
 
 # Checks one file: <kind> <file>, where kind is "workflow" or "action".
 check_file() {
-    awk -v kind="$1" -v file="$2" '
+    LC_ALL=C awk -v kind="$1" -v file="$2" '
         BEGIN {
             split("name run-name on permissions env defaults concurrency jobs", k, " ")
             for (i in k) allowed[k[i]] = 1
+            usesind = -1
         }
-        { sub(/\r$/, "") }
         function report(msg) { printf "%s:%d: %s\n", file, NR, msg }
+
+        # awk ends a line only at LF; YAML also at a lone CR, U+0085, U+2028 and U+2029.
+        # After the CR of a CRLF line end, a line that holds one of them fails here.
+        {
+            sub(/\r$/, "")
+            if (index($0, "\r") || index($0, "\302\205") || index($0, "\342\200\250") || index($0, "\342\200\251")) {
+                report("a carriage return or a Unicode line break inside a line is not allowed")
+                next
+            }
+            # libyaml reads a byte-order mark at the start of a line as part of the indent.
+            bom = "\357\273\277"
+            rest = $0
+            if (NR == 1 && index(rest, bom) == 1) rest = substr(rest, 4)
+            if (index(rest, bom)) {
+                report("a byte-order mark is allowed only at the very start of the file")
+                next
+            }
+        }
+
+        # A line after a uses: line, indented deeper than its key, would go on with its value.
+        usesind >= 0 && !/^[ \t]*$/ && !/^[ \t]*#/ {
+            match($0, /^[ \t]*/)
+            if (RLENGTH > usesind || substr($0, 1, RLENGTH) ~ /\t/)
+                report("the value of uses: goes on to this line; write it on the line of uses:")
+            usesind = -1
+        }
 
         # The pinning rule: every line but a comment line.
         !/^[ \t]*#/ {
             lc = tolower($0)
             if ($0 ~ /^[ \t]*(- +)?uses:([ \t]|$)/) {
+                match($0, /^[ \t]*(- +)?/)
+                usesind = RLENGTH
                 ref = $0
                 sub(/^[ \t]*(- +)?uses:[ \t]*/, "", ref)
                 sub(/[ \t]+#.*$/, "", ref)
                 sub(/[ \t]+$/, "", ref)
-                if (length(ref) >= 2 && (ref ~ /^".*"$/ || ref ~ /^\047.*\047$/))
+                q = substr(ref, 1, 1)
+                if (q == "\"" || q == "\047") {
+                    if (length(ref) < 2 || substr(ref, length(ref), 1) != q) {
+                        report("the value of uses: opens a quote it does not close on this line")
+                        next
+                    }
                     ref = substr(ref, 2, length(ref) - 2)
-                if (ref !~ /^\.\//) {
+                }
+                if (ref ~ /^\.\//) {
+                    if (ref !~ /^\.\/\.github\/actions\/[^\/]/ || ref ~ /(^|\/)\.\.(\/|$)/)
+                        report("local action \"" ref "\" is not under ./.github/actions/, where local actions live and this check reads them")
+                } else {
                     sha = substr(ref, index(ref, "@") + 1)
                     if (ref !~ /^[^@#]+@[0-9a-f]+$/ || length(sha) != 40)
                         report("action \"" ref "\" is not pinned to a 40-character commit SHA")
