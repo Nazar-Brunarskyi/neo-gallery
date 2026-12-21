@@ -279,7 +279,7 @@ Spec: "React code style: components, hooks and where files live: design", file `
 
 **Agreed.** A component is a view, its logic a holder and hooks; props are typed by `IProps`; every interface is named `I<Name>`; a function takes one argument; a component, a hook and a helper each have a folder of their own; a file sits next to its only user; a file has at most 1000 lines. Which code the rules cover is P-18, so this decision binds no other zone. The owner approved the spec on 2026-12-21 together with the author's calls, which are P-18, P-19 and P-20.
 
-**Done.** `.agents/rules/components.md` and `.agents/rules/code-style.md`, the two rows in `AGENTS.md`, the links in the nested `AGENTS.md` files of `packages/`, `apps/web` and `apps/desktop`, the `ui-engineer` role, and the "Code style" item under "Tooling" in `.agents/ARCHITECTURE.md`. Task 1 of the plan `2026-12-21-react-code-style.md` writes them. 2026-12-21: carried out in commit 7759df5. 2026-12-21: merged into `main` in commit 9add063, with the fix 35e0dbb.
+**Done.** `.agents/rules/components.md` and `.agents/rules/code-style.md`, the two rows in `AGENTS.md`, the links in the nested `AGENTS.md` files of `packages/`, `apps/web` and `apps/desktop`, the `ui-engineer` role, and the "Code style" item under "Tooling" in `.agents/ARCHITECTURE.md`. Task 1 of the plan `2026-12-21-react-code-style.md` writes them. 2026-12-21: carried out in commit 7759df5. 2026-12-21: merged into `main` in commit 9add063, with the fix 35e0dbb. 2026-12-21: wired, with the root ESLint config, the plugin in `tools/eslint/` and `just test-lint-rules`, by Task 7 of the plan `2026-12-21-app-skeletons-and-deploys.md`.
 
 **Changed.** 2026-12-21: an agent that writes or reviews React code reads two more guides. No code changed: there is none yet.
 
@@ -363,7 +363,7 @@ Spec: "App skeletons: one button through the core on web, desktop and Android, a
 
 **Agreed.** The ESLint config is a flat config at the root. The plugin of local rules lives in `tools/eslint/`, which joins the pnpm workspace; `eslint-plugin-compat` is set to the two floor browsers; Prettier formats, and Vitest with Testing Library tests. `just web lint` and `just desktop lint` run ESLint and `tsc` over their app and over `packages/`. "Checks" in the code-style guide stops saying that nothing in it is wired, P-19 gains its *Done*, and the guide gains the import rule that the two `README.md` files ask for. The first shadcn component is `Button`. The Prettier settings are left to the builder.
 
-**Done.** Nothing yet.
+**Done.** 2026-12-21: the lint rules of (m) are wired, with the root `eslint.config.mjs`, the plugin in `tools/eslint/` with its tests, and the recipe `just test-lint-rules`, by Task 7 of the plan `2026-12-21-app-skeletons-and-deploys.md`. (k), (l) and the packages are not done yet.
 
 **Changed.** Nothing yet.
 

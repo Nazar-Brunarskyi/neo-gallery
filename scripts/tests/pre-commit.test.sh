@@ -40,6 +40,8 @@ expect_out "8d a workflow file" "just check-workflows" \
     list .github/workflows/deploy.yml
 expect_out "8e the CDK app" "just aws lint" \
     list infrastructure/aws/app/lib/service-stack.ts
+expect_out "8f the project's ESLint rules" "just test-lint-rules" \
+    list tools/eslint/rules/view-no-stateful-hooks.mjs
 
 run_in() { # folder env-assignment command...
     folder=$1

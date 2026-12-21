@@ -1,0 +1,10 @@
+node_modules/
+dist/
+target/
+pnpm-lock.yaml
+packages/platform/wasm/
+packages/platform/src/core-types/
+packages/ui/src/shadcn/
+github-runner/
+graphify-out/
+.superpowers/

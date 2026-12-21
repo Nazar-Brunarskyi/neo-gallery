@@ -220,12 +220,17 @@ packages/shared/src/
 
 ## Checks
 
-Nothing below is wired yet: the repository has no React project and no ESLint. Until it has,
-every rule in both files is caught by `[review]`. Generating the first React project wires these
-into `lint`, for the apps and for `packages/`; the rules named `local/` are the project's own small
-ESLint plugin, added then.
+Every row below that names a lint rule is wired in the root `eslint.config.mjs`, which
+`pnpm exec eslint` runs over `packages/*/src`, `apps/web/src` and `apps/desktop/src`; the rules
+named `local/` are the project's own ESLint plugin, `tools/eslint/`, and `just test-lint-rules`
+runs their tests. Ignored: `*.d.ts`, `dist/`, `packages/platform/wasm/`,
+`packages/platform/src/core-types/`, `packages/ui/src/shadcn/`, `github-runner/`, `graphify-out/`
+and `target/`. Where a rule says `[review]` it stays so, as a backstop for what lint cannot see.
+`eslint-plugin-compat` reads the floor from `browserslist` in the root `package.json`, Chrome 109 and
+Firefox ESR 115, and `eslint-plugin-react-hooks` checks the rules of hooks. Prettier formats and
+`eslint-config-prettier` keeps ESLint out of its way.
 
-| Rule | Lint rule that takes it over |
+| Rule | Lint rule that takes it over (wired) |
 |---|---|
 | `interface` over `type` | `@typescript-eslint/consistent-type-definitions` |
 | Arrow functions | `func-style` set to `expression`, and `no-restricted-syntax` on a function expression that is neither a class method nor a generator |
@@ -237,10 +242,10 @@ ESLint plugin, added then.
 | One function per folder | `local/one-function-per-file`, on `utils/` folders and hooks |
 | 700 lines of JSX | `local/max-jsx-lines` |
 | Component or function in `<name>/index.tsx` | `local/component-folder` |
-| Imports never end in `/index` | `no-restricted-imports`, patterns `**/index`, `**/index.ts`, `**/index.tsx` |
+| Imports never end in `/index` | `@typescript-eslint/no-restricted-imports` (the base rule is off), patterns `**/index`, `**/index.ts`, `**/index.tsx` |
 | Nested folders are private | `local/private-components`: no import into `components/` from outside |
-| A view calls no stateful hook | A local rule: only a `-container` folder and a `use-` folder may |
-| A view imports no value from `packages/platform` | `no-restricted-imports` with type imports allowed, outside `-container` and `use-` folders and an app's `src/main.tsx` |
+| A view calls no stateful hook | `local/view-no-stateful-hooks`: only a `-container` folder, a `use-` folder, a test and an app's `src/main.tsx` may; `useId` and `useRef` are allowed |
+| A view imports no value from `packages/platform` | `@typescript-eslint/no-restricted-imports` on `@neo/platform` with `allowTypeImports`, outside `-container` and `use-` folders, tests and an app's `src/main.tsx` |
 | A single-use component sits inside its user | Stays `[review]`: components.md, "Reviewed by hand" |
 | Holders are replaceable, hooks are reusable | Stays `[review]`: components.md, "Reviewed by hand" |
 | Package layout, `errors/` folder form | Stays `[review]`: "Reviewed by hand" below |

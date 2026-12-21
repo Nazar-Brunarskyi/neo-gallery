@@ -3,6 +3,7 @@ packages:
   - apps/web
   - packages/*
   - infrastructure/aws/app
+  - tools/*
 
 # Build scripts pnpm may run: the test transformer and the TypeScript runner of the CDK app
 allowBuilds:

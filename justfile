@@ -63,7 +63,7 @@ lint: core::lint server::lint aws::lint
 
 # test every zone that exists
 [group('check')]
-test: core::test server::test aws::test test-scripts
+test: core::test server::test aws::test test-scripts test-lint-rules
 
 # check that the agent files (rules, skills, roles, links) are consistent
 [group('check')]
@@ -84,6 +84,11 @@ check-workflows:
 [group('check')]
 test-scripts:
     sh scripts/tests/run.sh
+
+# run the tests of the project's own ESLint rules under tools/eslint/
+[group('check')]
+test-lint-rules:
+    node --test "tools/**/*.test.mjs"
 
 # build or refresh the local knowledge graph in graphify-out/ (not in git)
 [group('graph')]

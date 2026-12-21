@@ -51,6 +51,7 @@ core=0
 server=0
 aws=0
 workflows=0
+lintrules=0
 : >"$CHECKS"
 while IFS= read -r path || [ -n "$path" ]; do
     [ -n "$path" ] || continue
@@ -80,6 +81,9 @@ while IFS= read -r path || [ -n "$path" ]; do
     case "$path" in
         .github/*) workflows=1 ;;
     esac
+    case "$path" in
+        tools/eslint/*) lintrules=1 ;;
+    esac
 done <"$PATHS"
 [ "$agents" -eq 0 ] || printf 'just check-agents\n' >>"$CHECKS"
 [ "$docs" -eq 0 ] || printf 'just check-docs\n' >>"$CHECKS"
@@ -87,6 +91,7 @@ done <"$PATHS"
 [ "$server" -eq 0 ] || printf 'just server lint\n' >>"$CHECKS"
 [ "$aws" -eq 0 ] || printf 'just aws lint\n' >>"$CHECKS"
 [ "$workflows" -eq 0 ] || printf 'just check-workflows\n' >>"$CHECKS"
+[ "$lintrules" -eq 0 ] || printf 'just test-lint-rules\n' >>"$CHECKS"
 
 if [ "$LIST" -eq 1 ]; then
     cat "$CHECKS"
