@@ -1,6 +1,7 @@
 #!/bin/sh
 # Deploys the server stack through the stage's CDK roles. Runs only with the deployer's keys,
-# in GitHub Actions, after `just server build`. Extra arguments go to `cdk deploy`.
+# in GitHub Actions, after `just server build`. It takes no argument but --check, so it cannot
+# deploy another stack.
 # With --check as the only argument it only checks the keys and exits, so that
 # `just server deploy` refuses before it compiles.
 . "$(dirname -- "$0")/common.sh"
@@ -20,7 +21,7 @@ NEO_SERVER_ASSET=$ASSET_DIR
 export NEO_SERVER_ASSET
 
 cd "$AWS_DIR/app"
-if pnpm exec cdk deploy "neo-$STAGE-server" --exclusively --require-approval never --change-set-name "neo-$STAGE-deploy" "$@"; then
+if pnpm exec cdk deploy "neo-$STAGE-server" --exclusively --require-approval never --change-set-name "neo-$STAGE-deploy"; then
     exit 0
 else
     status=$?

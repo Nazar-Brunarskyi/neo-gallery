@@ -269,6 +269,8 @@ Spec: "Deploy commands: the deployer, the infrastructure and one deploy per app:
 
 **Done.** 2026-12-21: Tasks 1 to 4 of the plan "Deploy commands", `2026-12-21-deploy-commands.md`, kept out of git by D-31, on the branch `work/deploy-commands`: commits ed59c30 (the renames, with the fix 33f3727), 1affd86 (`up`, `down` and `server deploy` refuse to run without the deployer's keys, with the fix b6db5ad) and a519093 (the workflows `infrastructure-up.yml`, `infrastructure-down.yml` and `deploy-server.yml` replace `deploy.yml`). Tested with a fake `aws` and the workflow checks; never run against a real account. `just web deploy`, `just desktop deploy` and `just android deploy` are not built.
 
+2026-12-21: correction to the line above: the branch was `worktree-deploy-commands`, a linked worktree, not `work/deploy-commands`; it is merged without rebasing, so the commit ids hold.
+
 **Changed.** Nothing yet.
 
 **Outcome.** Nothing yet.
@@ -303,7 +305,7 @@ Spec: "Deploy commands: the deployer, the infrastructure and one deploy per app:
 
 **Done.** 2026-12-21: Tasks 1 to 4 of the plan "Deploy commands", `2026-12-21-deploy-commands.md`, kept out of git by D-31, built calls a to g and j to m, as the commits named under D-48 and D-49 show. Calls h and i are rules for later runs and for apps that do not exist yet. Not recorded: the delete actions of the execution policy that `down` needs are not yet found, because nothing has run against the real account.
 
-2026-12-21: call m is not built yet: down.sh relies on CDK to report an already-gone stack without failing, which is confirmed against the account in part B; if it does not hold, down.sh gains a check.
+2026-12-21: correction to the line above: call m is not built: down.sh relies on CDK to report an already-gone stack without failing, which is confirmed against the account in part B; if it does not hold, down.sh gains a check.
 
 **Changed.** Nothing yet.
 

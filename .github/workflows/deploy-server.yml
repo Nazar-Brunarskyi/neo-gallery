@@ -50,8 +50,12 @@ jobs:
       - name: Install JavaScript dependencies
         run: just install
 
-      # Only this step gets the keys, so no other step or action can read them. The recipe builds
-      # the Lambda zip itself, then deploys the server stack.
+      # The Rust build runs here, without the keys, so no build script or proc macro can read them.
+      - name: Build the server
+        run: just server build
+
+      # Only this step gets the keys, so no other step or action can read them. The recipe's own
+      # build finds everything built, then it deploys the server stack.
       - name: Deploy the server
         run: just server deploy
         env:

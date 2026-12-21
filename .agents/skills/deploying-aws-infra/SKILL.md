@@ -63,8 +63,8 @@ Deploy server             the Lambda and its address; again after every change t
 Infrastructure down       type the stage name: everything of the stage is deleted
 ```
 
-GitHub keeps one pending run per concurrency group, so a second run queued behind a running one
-replaces the pending one: start the next only when the last has finished.
+The three share the concurrency group `aws`, which keeps only one pending run: GitHub replaces it
+with a newer one, so start the next workflow only when the last has finished.
 
 ## When a deploy fails for a missing permission
 

@@ -62,8 +62,9 @@ once and stored nowhere. If the first `deployer-create` fails, run `just aws dep
 | Deploy server | `just server deploy` | builds the Lambda zip and deploys `neo-<stage>-server`: the Lambda and its address; run again after every change to the server |
 | Infrastructure down | `just aws down` | asks for the stage name and stops unless it matches; deletes the server stack, then the infrastructure stack |
 
-The three share one concurrency group, so two runs against AWS never overlap. GitHub keeps one
-pending run per group, so a second run queued behind a running one replaces the pending one.
+The three share one concurrency group, `aws`, so two runs against AWS never overlap. The same group
+is why a second queued run is lost: GitHub keeps one pending run per group and replaces it with a
+newer one, so start the next workflow only when the last has finished.
 `up`, `down` and `just server deploy` stop at once when the deployer's keys are not set or a profile
 is, so they do not run on the admin's machine.
 

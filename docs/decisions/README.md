@@ -62,7 +62,7 @@ An entry has six parts (before, decision, agreed, done, changed, outcome); how t
 | [D-44](releases.md) | The macOS desktop release will run on a self-hosted runner. | decided | 2026-12-21 | decisions/releases |
 | [P-12](infrastructure.md) | The deployer hands work to the stage's own CDK roles from the project's bootstrap template; roles carry a permissions boundary; resources are named `neo-<stage>-`. | proposed | 2026-12-21 | decisions/infrastructure |
 | [P-13](infrastructure.md) | The deployer's keys live in the GitHub environment `aws`, usable from `main` only. | proposed | 2026-12-21 | decisions/infrastructure |
-| [P-14](infrastructure.md) | The first deploy is a skeleton: the Lambda with `GET /health` behind a public function URL; `just aws up` also runs from the owner's machine. | proposed | 2026-12-21 | decisions/infrastructure |
+| [P-14](infrastructure.md) | The first deploy is a skeleton: the Lambda with `GET /health` behind a public function URL; `just aws up` also runs from the owner's machine (in part superseded by D-48). | proposed | 2026-12-21 | decisions/infrastructure |
 | [P-15](infrastructure.md) | The database pauses to zero and is private in a VPC; the Lambda reaches AWS STS over IPv6, with an STS endpoint as the fallback. | proposed | 2026-12-21 | decisions/infrastructure |
 | [P-16](releases.md) | A release workflow makes its own tag in Kyiv time, the version in the app is a sortable number from the same moment, and all update files live in one release `update-feed`. | proposed | 2026-12-21 | decisions/releases |
 | [P-17](repository.md) | A check fails when a workflow has a trigger other than a start by hand. | proposed | 2026-12-21 | decisions/repository |

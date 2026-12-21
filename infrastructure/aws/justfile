@@ -23,10 +23,9 @@ deployer-rotate:
 deployer-delete:
     sh scripts/deployer-delete.sh
 
-# GitHub Actions only (deployer's keys): deploy the infrastructure stack; extra arguments go to cdk deploy
-[positional-arguments]
-up *args:
-    sh scripts/up.sh "$@"
+# GitHub Actions only (deployer's keys): deploy the infrastructure stack only
+up:
+    sh scripts/up.sh
 
 # GitHub Actions only (deployer's keys): destroy the server stack, then the infrastructure stack; the workflow asks to confirm
 down:

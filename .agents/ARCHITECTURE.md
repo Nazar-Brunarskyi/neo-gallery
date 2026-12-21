@@ -354,8 +354,8 @@ just aws down               # the deployer, in Actions: deletes the server stack
 just server deploy          # the deployer, in Actions: builds the zip, deploys the server stack only
 ```
 
-`up`, `down` and `server deploy` stop before any AWS call unless `AWS_ACCESS_KEY_ID` is set, and
-when `AWS_PROFILE` is set, and say that they run in GitHub Actions. `down` destroys the server
+`up`, `down` and `server deploy` stop before any AWS call when `AWS_ACCESS_KEY_ID` is not set or
+`AWS_PROFILE` is set, and say that they run in GitHub Actions. `down` destroys the server
 stack, then the infrastructure stack, and stops at the first failure; whether CDK treats an
 already-gone stack as success is to be confirmed against the account. When `server deploy` fails, it adds a line to run
 "Infrastructure up" if `neo-<stage>-infra` does not exist yet. `deployer-create` is safe to run
@@ -391,12 +391,14 @@ branch. (D-40, D-41) `[decided]`
 - **Infrastructure down** asks for the stage name and stops, before any step has the keys, unless
   it matches the stage of the environment; then it runs `just aws down`, which deletes both stacks.
   (D-48) `[decided]`, (P-22) `[proposed]`
-- **Deploy server** builds the Lambda zip and runs `just server deploy`: the server stack.
+- **Deploy server** builds the Lambda zip in a step without the keys, then runs `just server deploy`
+  with them: the server stack.
   (D-48) `[decided]`
 
 The three run in the environment `aws`, so from `main` only (P-13) `[proposed]`, and share one
-concurrency group so that two runs against AWS never overlap. GitHub keeps one pending run per
-group, so a second run queued behind a running one replaces the pending one. (P-22) `[proposed]`
+concurrency group, `aws`, so that two runs against AWS never overlap. The same group keeps only one
+pending run: GitHub replaces it with a newer one, so start the next workflow only when the last has
+finished. (P-22) `[proposed]`
 
 Because no workflow of this repository runs on a pull request, GitHub cannot refuse a merge for
 failing checks. The checks before a merge are the pre-commit hook, `just ci` on the machine, and
