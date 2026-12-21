@@ -297,7 +297,7 @@ Spec: "App skeletons: one button through the core on web, desktop and Android, a
 
 **Done.** 2026-12-21: the web version reads `NEO_SERVER_URL` and `NEO_BUILD_MOMENT` at build time, through `vite.config.ts` (the default address is `http://127.0.0.1:8787`, the default moment is empty), by Task 10 of the plan `2026-12-21-app-skeletons-and-deploys.md`. The desktop and Android parts are not done yet.
 
-**Changed.** Nothing yet.
+**Changed.** 2026-12-21: the server sets `Access-Control-Allow-Origin: *` on every response of its router, by a layer in `apps/server/src/app.rs`, not on `GET /random` alone: otherwise a 404, 405 or 5xx reads in a browser as a network error. An error AWS Lambda answers itself, such as a 502, still has no header.
 
 **Outcome.** Nothing yet.
 
