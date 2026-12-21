@@ -37,8 +37,8 @@ These apply to every task. Rules for one area are in the guides below.
 
 ## Ask the owner first
 
-- Anything that changes a real AWS account: `just aws deploy`, `up`, `down`, `permissions-up`,
-  `permissions-down`, and any `aws` or `cdk` command that is not read-only.
+- Anything that changes a real AWS account: `just aws deployer-up`, `deployer-rotate`,
+  `deployer-down`, `up`, `down`, and any `aws` or `cdk` command that is not read-only.
 - Installing tools on the machine (`just deps-install`).
 - Committing, unless an approved plan lists the commit; a listed commit's fix commits are covered.
 - Pushing, always.

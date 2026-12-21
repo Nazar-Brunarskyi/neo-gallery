@@ -1,14 +1,18 @@
 ---
 name: deploying-aws-infra
-description: Use when deploying or destroying NeO Gallery AWS infrastructure, when changing what the deployer role may do, when a deploy fails with an access or permission error, or when asked to run any aws or cdk command against a real account.
+description: Use when deploying or destroying NeO Gallery AWS infrastructure, when changing what the deployer user or the stage's CDK roles may do, when a deploy fails with an access or permission error, or when asked to run any aws or cdk command against a real account.
 ---
 
 # Deploying AWS infrastructure
 
 The constraints are in [.agents/rules/infra.md](../../rules/infra.md). This skill is the procedure.
 
-Deploy rights exist only while a deploy runs. The admin creates a temporary deployer role, the
-deployer deploys, the admin deletes the role.
+Each stage has a permanent deployer user, `neo-<stage>-deployer`, that can do nothing but hand
+work to the stage's own CDK roles. One CloudFormation template,
+`infrastructure/aws/permissions/deployer.yaml`, holds the user, the cut-down CDK bootstrap (the
+deploy role, the file-upload role, the role CloudFormation works as, the asset bucket, the version
+parameter), the execution policy and the permissions boundary. The admin applies it once; after
+that, deploys run in GitHub Actions with the deployer's key.
 
 ## Before anything
 
@@ -19,38 +23,70 @@ account. Writing and checking infrastructure code needs no permission.
 
 | Command | Who acts | What it does |
 |---|---|---|
-| `just aws login` | admin | signs in through the AWS CLI |
-| `just aws whoami` | - | shows the identity the scripts would use |
-| `just aws deploy` | both | permissions-up, up, permissions-down |
-| `just aws permissions-up` | admin | creates the deployer role |
-| `just aws up` | deployer | deploys the stacks |
-| `just aws permissions-down` | admin | deletes the deployer role |
-| `just aws down` | both | destroys the stacks, asks first |
+| `just aws login` | admin | signs in through the browser |
+| `just aws whoami` | anyone | shows the identity the scripts would use |
+| `just aws deployer-up` | admin | applies the template; if the user has no key, creates one and prints it once |
+| `just aws deployer-rotate` | admin | creates a new key, prints it once, deletes the old one after the owner answers `yes`; with two keys, creates nothing and deletes the older one after `yes` |
+| `just aws deployer-down` | admin, asks first | refuses while the service stack exists; otherwise deletes the keys, empties the asset bucket and removes the stack |
+| `just aws up` | the deployer in Actions, or the admin locally | `cdk deploy --all`; extra arguments go to `cdk` |
+| `just aws down` | admin, asks first | `cdk destroy --all` |
 
-## Steps
+## The flow
+
+Once per AWS account and stage:
+
+```
+just aws login          the browser opens, the owner signs in
+just aws deployer-up    creates the user and the policies, bootstraps CDK, prints two keys
+                        the owner pastes them into GitHub: Settings, Environments, aws
+```
+
+Every deploy after that:
+
+```
+GitHub, Actions, Deploy, Run workflow
+```
+
+## Steps for a deploy from this machine
 
 1. `just aws whoami`. Tell the owner which account and identity you are about to use.
-2. `just aws deploy`. Use the three separate commands only to debug one step.
-3. When it ends, confirm the role is gone. This must report that the stack does not exist:
-
-```
-aws cloudformation describe-stacks --stack-name neo-<stage>-deployer
-```
-
-4. If the role is still there for any reason, run `just aws permissions-down`.
-5. Report what was deployed, and that the permissions are down.
+2. `just aws up`.
+3. Report what was deployed.
 
 ## When a deploy fails for a missing permission
 
+```
+edit the template in infrastructure/aws/permissions/   add that action on that resource
+just aws deployer-up                                    updates the policy, prints nothing new
+just aws up                                             or run the workflow again
+```
+
 1. Read the error for the exact action and resource.
-2. Add that action, scoped to that resource, to the permission set under `infrastructure/aws/permissions`.
-3. Record the change with the skill `recording-architecture-decisions`.
-4. Deploy again.
+2. Add that action, scoped to that resource, to `infrastructure/aws/permissions/deployer.yaml`:
+   to the execution policy when CloudFormation lacked it, to the deploy role or the file-upload
+   role when the CLI did. An action AWS cannot scope sits alone in its statement under a comment
+   that starts `# no resource scope:`.
+3. `just test-scripts`: the template test refuses any wildcard action.
+4. Record the change with the skill `recording-architecture-decisions`.
+5. With the owner's say-so, `just aws deployer-up`, then `just aws up`.
+
+## When a key leaks or is old
+
+`just aws deployer-rotate`. Paste the new key into GitHub before answering `yes`. Answering
+anything else keeps both keys. To finish later, run `just aws deployer-rotate` again once the new
+key is in GitHub: with two keys it creates nothing, names the older and the newer key, and on `yes`
+deletes the older one. Never delete a key with a raw `aws` command.
+
+## Removing a stage
+
+`just aws down` first, then `just aws deployer-down`. `deployer-down` refuses while the service
+stack exists.
 
 ## Never
 
-- Run `cdk deploy` or `cdk destroy` with the admin profile to get past an error.
-- Leave the deployer role in place "for the next deploy".
-- Add a wildcard action or resource to make a deploy pass.
-- Put an account id or a region in code. They come from `.env`.
+- Run `cdk deploy` or `cdk destroy` past the stage's CDK roles, for example with `--role-arn` or
+  with a plain `cdk bootstrap`, to get past an error.
+- Write a key to a file, a stack output, a log or git, or create one in the template.
+- Add a wildcard action, or widen a resource past the stage's `neo-<stage>-` names, to make a deploy pass.
+- Put an account id or a region in code. They come from `.env`, or in Actions from the environment `aws`.
 - Commit `.env`.

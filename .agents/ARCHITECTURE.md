@@ -133,7 +133,7 @@ All `[decided]` unless marked.
 │   ├── ui/               React screens shared by desktop and web
 │   └── platform/         "what the platform can do" interface, with Tauri and web implementations
 ├── infrastructure/aws/
-│   ├── permissions/      deployer.yaml: the temporary deployer role of D-12 (CloudFormation)
+│   ├── permissions/      deployer.yaml: the deployer user, the cut-down CDK bootstrap and the policies (CloudFormation)
 │   ├── app/              CDK app: the service stack
 │   └── scripts/          sh scripts behind `just aws ...`
 ├── scripts/              repo-wide scripts: deps.sh, check-agents.sh, check-docs.sh, pre-commit.sh, graph-rebuild.sh, tests/
@@ -337,11 +337,6 @@ The recipe names and what each does are the author's (P-12) `[proposed]`; that `
 from the owner's machine is P-14 `[proposed]`. `deployer-up` is safe to run again: a second run
 updates the policies and prints no key. `up` needs no profile when `AWS_ACCESS_KEY_ID` is set, so
 the same script runs in Actions and locally.
-
-The template `infrastructure/aws/permissions/deployer.yaml` and the scripts in
-`infrastructure/aws/scripts` still carry out the superseded flow of D-12 (a temporary deployer
-role; `permissions-up`, `up`, `permissions-down`, `deploy`) until they are replaced, and the
-`deployer-*` recipes do not exist yet.
 
 ### GitHub Actions
 

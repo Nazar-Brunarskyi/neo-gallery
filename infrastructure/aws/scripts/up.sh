@@ -1,10 +1,9 @@
 #!/bin/sh
-# Deploys the stacks as the deployer. Needs permissions-up first.
-# Extra arguments go to `cdk deploy`.
+# Deploys the stacks through the stage's CDK roles. Runs with a profile on the owner's
+# machine or with the deployer's keys in GitHub Actions. Extra arguments go to `cdk deploy`.
 . "$(dirname -- "$0")/common.sh"
 
 require_cdk_app
-assume_deployer
 
 cd "$AWS_DIR/app"
-pnpm exec cdk deploy --all "$@"
+pnpm exec cdk deploy --all --require-approval never "$@"

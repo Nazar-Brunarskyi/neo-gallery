@@ -1,0 +1,231 @@
+#!/bin/sh
+# Tests for the scripts in infrastructure/aws/scripts. Run from the repository root.
+#
+# No case reaches AWS: each runs a copy of the scripts with a fake `aws` and a fake
+# `pnpm` first on PATH. The fakes log their arguments and answer from files in the
+# case's own folder.
+#
+# Usage: sh scripts/tests/aws-scripts.test.sh
+set -eu
+
+. scripts/tests/lib.sh
+
+# A value from the shell, or from a .env that just loaded, must not reach a case.
+unset AWS_PROFILE AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
+unset AWS_REGION AWS_DEFAULT_REGION AWS_CONFIG_FILE AWS_SHARED_CREDENTIALS_FILE
+unset NEO_STAGE NEO_DEPS_CHECKED
+
+REAL_PATH=$PATH
+# Obviously fake. The fake aws appends the number of the key to it.
+SECRET="fake-secret-for-tests-only-"
+
+# Prepares a case: a copy of the scripts and the template, and the fakes. Prints its root.
+fixture() {
+    root=$(new_root)
+    mkdir -p "$root/infrastructure/aws/app" "$root/fake/bin" "$root/home" "$root/tmp"
+    cp -R infrastructure/aws/scripts "$root/infrastructure/aws/scripts"
+    cp -R infrastructure/aws/permissions "$root/infrastructure/aws/permissions"
+    printf '%s' "$SECRET" >"$root/fake/answer"
+    : >"$root/fake/keys"
+    : >"$root/fake/stacks"
+
+    cat >"$root/fake/bin/aws" <<'EOF2'
+#!/bin/sh
+# Fake aws: logs its arguments, answers from the files next to its folder.
+dir=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
+printf '%s\n' "$*" >>"$dir/aws.log"
+stack=
+prev=
+for arg in "$@"; do
+    [ "$prev" = "--stack-name" ] && stack=$arg
+    [ "$prev" = "--access-key-id" ] && key=$arg
+    prev=$arg
+done
+case "$1 $2" in
+    "cloudformation describe-stacks")
+        if grep -qxF "$stack" "$dir/stacks"; then
+            echo "CREATE_COMPLETE"
+        else
+            echo "An error occurred (ValidationError) when calling the DescribeStacks operation: Stack with id $stack does not exist" >&2
+            exit 254
+        fi
+        ;;
+    "cloudformation describe-stack-resource")
+        echo "neo-test-cdk-assets-bucket"
+        ;;
+    "iam list-access-keys")
+        tr '\n' '\t' <"$dir/keys"
+        echo
+        ;;
+    "iam create-access-key")
+        n=$(($(wc -l <"$dir/keys") + 1))
+        echo "AKIAFAKE$n" >>"$dir/keys"
+        printf 'AKIAFAKE%s\t%s%s\n' "$n" "$(cat "$dir/answer")" "$n"
+        ;;
+    "iam delete-access-key")
+        grep -vxF "$key" "$dir/keys" >"$dir/keys.next" || true
+        mv "$dir/keys.next" "$dir/keys"
+        ;;
+esac
+exit 0
+EOF2
+
+    cat >"$root/fake/bin/pnpm" <<'EOF2'
+#!/bin/sh
+# Fake pnpm: logs its arguments and the folder it runs in.
+dir=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
+printf '%s | in %s\n' "$*" "$(basename -- "$PWD")" >>"$dir/pnpm.log"
+EOF2
+
+    chmod +x "$root/fake/bin/aws" "$root/fake/bin/pnpm"
+    printf '%s\n' "$root"
+}
+
+# Runs a script of a case with the fakes first on PATH: <root> <script> [VAR=value...]
+run() {
+    r=$1
+    s=$2
+    shift 2
+    # The real aws or pnpm must never run: stop the whole file if a fake would not be found.
+    for tool in aws pnpm; do
+        found=$(PATH="$r/fake/bin:$REAL_PATH" command -v "$tool" || true)
+        if [ "$found" != "$r/fake/bin/$tool" ]; then
+            echo "aws-scripts.test.sh: $tool resolves to '$found', not to the fake. Stopping." >&2
+            exit 2
+        fi
+    done
+    # Even then, the AWS CLI would find no profile and no credentials.
+    env PATH="$r/fake/bin:$REAL_PATH" HOME="$r/home" TMPDIR="$r/tmp" \
+        AWS_CONFIG_FILE="$r/home/no-config" AWS_SHARED_CREDENTIALS_FILE="$r/home/no-credentials" \
+        AWS_EC2_METADATA_DISABLED=true \
+        NEO_DEPS_CHECKED=1 AWS_REGION=test-region-1 "$@" \
+        sh "$r/infrastructure/aws/scripts/$s"
+}
+
+# Like run, with <answer> on stdin: <answer> <root> <script> [VAR=value...]
+answer() {
+    a=$1
+    shift
+    printf '%s\n' "$a" | run "$@"
+}
+
+# Passes when the command succeeds: <label> <command...>
+assert() {
+    label=$1
+    shift
+    if "$@"; then pass; else fail_case "$label"; fi
+}
+
+# Passes when the command fails: <label> <command...>
+refute() {
+    label=$1
+    shift
+    if "$@"; then fail_case "$label"; else pass; fi
+}
+
+# Counts the calls whose arguments start with <text>: <root> <text>
+calls() {
+    if [ -f "$1/fake/aws.log" ]; then grep -c "^$2" "$1/fake/aws.log" || true; else echo 0; fi
+}
+
+# True when the stdout of the last case holds <text> on a line of its own.
+out_has_line() { grep -qxF -- "$1" "$TEST_TMP/out"; }
+out_has() { grep -qF -- "$1" "$TEST_TMP/out"; }
+err_has() { grep -qF -- "$1" "$TEST_TMP/err"; }
+logged() { grep -qsF -- "$2" "$1/fake/aws.log"; }
+no_aws_call() { [ ! -s "$1/fake/aws.log" ]; }
+
+# 1, 2: deployer-up when the user has no key.
+root=$(fixture)
+expect_ok "1 deployer-up, no key" run "$root" deployer-up.sh AWS_PROFILE=admin
+assert "1b create-access-key is called once" [ "$(calls "$root" "iam create-access-key")" -eq 1 ]
+assert "1c stdout holds the key id" out_has_line "AWS_ACCESS_KEY_ID=AKIAFAKE1"
+assert "1d stdout holds the secret" out_has_line "AWS_SECRET_ACCESS_KEY=${SECRET}1"
+assert "1e stdout says where to paste it" \
+    out_has_line "Paste both into GitHub: Settings, Environments, aws, as secrets with these names."
+assert "1f stdout says it is shown once" out_has_line "They are shown once and stored nowhere."
+assert "2 the deploy names the stack" logged "$root" "cloudformation deploy --stack-name neo-dev-deployer "
+assert "2b the deploy passes the stage" logged "$root" "Stage=dev"
+assert "2c the deploy allows named IAM resources" logged "$root" "CAPABILITY_NAMED_IAM"
+
+# 4: no file holds the secret, after deployer-up and a rotation answered yes.
+expect_ok "4 deployer-rotate answered yes" answer yes "$root" deployer-rotate.sh AWS_PROFILE=admin
+assert "4b the new secret is printed" out_has_line "AWS_SECRET_ACCESS_KEY=${SECRET}2"
+assert "4c the old key is deleted" logged "$root" "iam delete-access-key --user-name neo-dev-deployer --access-key-id AKIAFAKE1"
+leaks=$(grep -rlF -- "$SECRET" "$root" | grep -vxF "$root/fake/answer" || true)
+assert "4d no file but the answer file holds the secret" [ -z "$leaks" ]
+
+# 3: deployer-up when the user has a key.
+root=$(fixture)
+echo "AKIAOLDKEY" >"$root/fake/keys"
+expect_ok "3 deployer-up, a key exists" run "$root" deployer-up.sh AWS_PROFILE=admin
+assert "3b create-access-key is not called" [ "$(calls "$root" "iam create-access-key")" -eq 0 ]
+refute "3c no secret is printed" out_has "AWS_SECRET_ACCESS_KEY="
+assert "3d it says how to replace the key" out_has_line \
+    "The deployer already has a key; none was created. To replace it: just aws deployer-rotate"
+
+# 5: deployer-rotate answered no, and with two keys.
+root=$(fixture)
+echo "AKIAOLDKEY" >"$root/fake/keys"
+expect_ok "5 deployer-rotate answered no" answer no "$root" deployer-rotate.sh AWS_PROFILE=admin
+assert "5b delete-access-key is not called" [ "$(calls "$root" "iam delete-access-key")" -eq 0 ]
+assert "5c it says how to finish" out_has "just aws deployer-rotate"
+# The fake lists keys in the order of its file, oldest first, as the script's query does.
+root=$(fixture)
+printf 'AKIAONE\nAKIATWO\n' >"$root/fake/keys"
+expect_fail "5d two keys, answered no" "just aws deployer-rotate" answer no "$root" deployer-rotate.sh AWS_PROFILE=admin
+assert "5e create-access-key is not called" [ "$(calls "$root" "iam create-access-key")" -eq 0 ]
+assert "5f no key is deleted" [ "$(calls "$root" "iam delete-access-key")" -eq 0 ]
+expect_ok "5g two keys, answered yes" answer yes "$root" deployer-rotate.sh AWS_PROFILE=admin
+assert "5h it names the older and the newer key" out_has "AKIAONE"
+assert "5i only the older key is deleted" [ "$(calls "$root" "iam delete-access-key")" -eq 1 ]
+assert "5j the deleted key is the older one" \
+    logged "$root" "iam delete-access-key --user-name neo-dev-deployer --access-key-id AKIAONE"
+assert "5k create-access-key is still not called" [ "$(calls "$root" "iam create-access-key")" -eq 0 ]
+# Everything runs through just: no message of a script tells the owner to run aws iam.
+if grep -nE '(echo|printf).*aws iam' infrastructure/aws/scripts/*.sh >"$TEST_TMP/raw"; then
+    fail_case "5l no message names an aws iam command" "$(head -n 3 "$TEST_TMP/raw" | tr '\n' ' ')"
+else
+    pass
+fi
+
+# 6: deployer-down while the service stack exists.
+root=$(fixture)
+printf 'neo-dev-service\nneo-dev-deployer\n' >"$root/fake/stacks"
+echo "AKIAOLDKEY" >"$root/fake/keys"
+expect_fail "6 deployer-down while the service stack exists" "just aws down" \
+    run "$root" deployer-down.sh AWS_PROFILE=admin
+assert "6b no key is deleted" [ "$(calls "$root" "iam delete-access-key")" -eq 0 ]
+assert "6c the bucket is not emptied" [ "$(calls "$root" "s3 rm")" -eq 0 ]
+assert "6d no stack is deleted" [ "$(calls "$root" "cloudformation delete-stack")" -eq 0 ]
+printf 'neo-dev-deployer\n' >"$root/fake/stacks"
+expect_ok "6e deployer-down once the service stack is gone" run "$root" deployer-down.sh AWS_PROFILE=admin
+assert "6f every key is deleted" logged "$root" "iam delete-access-key --user-name neo-dev-deployer --access-key-id AKIAOLDKEY"
+assert "6g the bucket is emptied" logged "$root" "s3 rm s3://neo-test-cdk-assets-bucket --recursive"
+assert "6h the stack is deleted" logged "$root" "cloudformation delete-stack --stack-name neo-dev-deployer"
+
+# 7, 8, 10: up.
+root=$(fixture)
+echo '{}' >"$root/infrastructure/aws/app/cdk.json"
+expect_ok "7 up with keys and no profile" run "$root" up.sh AWS_ACCESS_KEY_ID=AKIATEST AWS_SECRET_ACCESS_KEY=fake-secret
+assert "7b it reaches cdk deploy --all, in app/" grep -qF "exec cdk deploy --all --require-approval never | in app" "$root/fake/pnpm.log"
+expect_fail "8 up with neither a profile nor keys" "AWS_PROFILE" run "$root" up.sh
+assert "8b the message names AWS_ACCESS_KEY_ID too" err_has "AWS_ACCESS_KEY_ID"
+root=$(fixture)
+expect_fail "10 up without app/cdk.json" "does not exist yet" run "$root" up.sh AWS_PROFILE=admin
+assert "10b pnpm is not called" [ ! -f "$root/fake/pnpm.log" ]
+
+# 9: a stage name that is not allowed stops before any aws call.
+root=$(fixture)
+expect_fail "9 a stage with a capital letter" "NEO_STAGE" run "$root" deployer-up.sh AWS_PROFILE=admin NEO_STAGE=Prod
+assert "9b no aws call" no_aws_call "$root"
+expect_fail "9c a stage of 21 characters" "NEO_STAGE" \
+    run "$root" deployer-up.sh AWS_PROFILE=admin NEO_STAGE=abcdefghij0123456789x
+assert "9d no aws call" no_aws_call "$root"
+
+# 11: the stage names the stack.
+root=$(fixture)
+expect_ok "11 deployer-up for the stage prod" run "$root" deployer-up.sh AWS_PROFILE=admin NEO_STAGE=prod
+assert "11b the stack is neo-prod-deployer" logged "$root" "cloudformation deploy --stack-name neo-prod-deployer "
+
+finish

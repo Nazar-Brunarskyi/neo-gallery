@@ -1,55 +1,337 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
-  NeO Gallery: the temporary deployer role. It exists only between
-  permissions-up and permissions-down. Deployed and deleted by the account admin.
+  NeO Gallery: the deployer user of one stage and the stage's own CDK bootstrap,
+  cut down from the stock one (three roles, an asset bucket, a version parameter),
+  with the execution policy and the permissions boundary. Applied by the admin with
+  `just aws deployer-up`, removed with `just aws deployer-down`. It creates no access
+  key: deployer-up creates the key and prints it once.
+
+# Every right is listed and scoped, with no wildcard (D-25). An action that AWS cannot
+# scope to a resource sits alone in its statement under a comment "# no resource scope:".
+# Every name is exact, never neo-<stage>- followed by a star, so the stage dev cannot touch
+# the resources of a stage dev-2. A star remains only for a suffix that cannot be named in
+# advance: the id of a stack or a change set, the objects in the bucket, the log streams.
+# A new stack or resource is added here first, then `deployer-up` runs (D-25). This first
+# list is incomplete: a missing right is added the same way.
 
 Parameters:
   Stage:
     Type: String
-    Default: dev
-    AllowedPattern: '[a-z0-9-]+'
-    Description: Name of the deployment. Becomes part of the role name.
+    AllowedPattern: '^[a-z0-9-]{1,20}$'
+    MinLength: 1
+    MaxLength: 20
+    Description: Name of the deployment. Part of every name below.
 
 Resources:
-  DeployerRole:
+  # The asset bucket: the Lambda zip and the templates that cdk deploy uploads.
+  AssetBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub neo-${Stage}-cdk-assets-${AWS::AccountId}-${AWS::Region}
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireAfter30Days
+            Status: Enabled
+            ExpirationInDays: 30
+          - Id: AbortIncompleteUploads
+            Status: Enabled
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
+
+  # Refuses every request without TLS, for each S3 action this template grants on the bucket.
+  AssetBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref AssetBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: TlsOnly
+            Effect: Deny
+            Principal: '*'
+            Action:
+              - s3:GetObject
+              - s3:PutObject
+              - s3:AbortMultipartUpload
+              - s3:ListBucket
+              - s3:GetBucketLocation
+              - s3:GetEncryptionConfiguration
+            Resource:
+              - !GetAtt AssetBucket.Arn
+              - !Sub ${AssetBucket.Arn}/*
+            Condition:
+              Bool:
+                aws:SecureTransport: 'false'
+
+  # The version the CDK app checks before a deploy. 34 is the stock template this one is cut from.
+  BootstrapVersion:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub /neo/${Stage}/cdk-bootstrap-version
+      Type: String
+      Value: '34'
+
+  # Uploads the assets. Writes to the asset bucket and nowhere else.
+  FilesRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: !Sub neo-${Stage}-deployer
-      Description: Deploys the NeO Gallery stacks. Created by permissions-up, deleted by permissions-down.
+      RoleName: !Sub neo-${Stage}-cdk-files
+      Description: Uploads the CDK assets of this stage to its asset bucket.
       MaxSessionDuration: 3600
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
-          # Any identity of this account that is itself allowed to assume roles, in practice the admin.
           - Effect: Allow
             Principal:
               AWS: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:root
             Action: sts:AssumeRole
       Policies:
-        - PolicyName: deploy-through-cdk
+        - PolicyName: upload-assets
           PolicyDocument:
             Version: '2012-10-17'
             Statement:
-              # The deployer changes nothing by itself. It hands the work to the roles
-              # created by `cdk bootstrap`; what the stacks may create is limited by the
-              # execution policy given to that bootstrap.
-              - Sid: AssumeCdkBootstrapRoles
-                Effect: Allow
-                Action: sts:AssumeRole
-                Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-*
-              - Sid: ReadCdkBootstrapVersion
-                Effect: Allow
-                Action: ssm:GetParameter
-                Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/cdk-bootstrap/*
-              - Sid: ReadStacks
+              - Sid: ReadAndWriteAssets
                 Effect: Allow
                 Action:
-                  - cloudformation:DescribeStacks
-                  - cloudformation:ListStacks
-                  - cloudformation:GetTemplate
-                Resource: '*'
+                  - s3:GetObject
+                  - s3:PutObject
+                  - s3:AbortMultipartUpload
+                Resource: !Sub ${AssetBucket.Arn}/*
+              - Sid: ReadAssetBucket
+                Effect: Allow
+                Action:
+                  - s3:ListBucket
+                  - s3:GetBucketLocation
+                  - s3:GetEncryptionConfiguration
+                Resource: !GetAtt AssetBucket.Arn
 
-Outputs:
-  DeployerRoleArn:
-    Description: ARN of the deployer role.
-    Value: !GetAtt DeployerRole.Arn
+  # Runs cdk deploy and cdk destroy: CloudFormation on this stage's service stack only.
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub neo-${Stage}-cdk-deploy
+      Description: Deploys the stacks of this stage through CloudFormation.
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:root
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: deploy-stacks
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: DeployStacks
+                Effect: Allow
+                Action:
+                  - cloudformation:CreateChangeSet
+                  - cloudformation:DescribeChangeSet
+                  - cloudformation:ExecuteChangeSet
+                  - cloudformation:DeleteChangeSet
+                  - cloudformation:CreateStack
+                  - cloudformation:UpdateStack
+                  - cloudformation:DeleteStack
+                  - cloudformation:RollbackStack
+                  - cloudformation:ContinueUpdateRollback
+                  - cloudformation:DescribeStacks
+                  - cloudformation:DescribeStackEvents
+                  - cloudformation:GetTemplate
+                  - cloudformation:ListStackResources
+                Resource:
+                  # The star is the stack id, which CloudFormation picks.
+                  - !Sub arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/neo-${Stage}-service/*
+                  # The name cdk deploy gives its change set; the star is the change set id.
+                  - !Sub arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:changeSet/cdk-deploy-change-set/*
+              - Sid: PassTheExecutionRoleToCloudFormation
+                Effect: Allow
+                Action: iam:PassRole
+                Resource: !GetAtt ExecRole.Arn
+                Condition:
+                  StringEquals:
+                    iam:PassedToService: cloudformation.amazonaws.com
+              - Sid: ReadAssets
+                Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub ${AssetBucket.Arn}/*
+              - Sid: ReadAssetBucket
+                Effect: Allow
+                Action:
+                  - s3:ListBucket
+                  - s3:GetBucketLocation
+                Resource: !GetAtt AssetBucket.Arn
+              - Sid: ReadBootstrapVersion
+                Effect: Allow
+                Action:
+                  - ssm:GetParameter
+                  - ssm:GetParameters
+                Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/neo/${Stage}/cdk-bootstrap-version
+
+  # The role CloudFormation works as. It carries the execution policy and nothing else.
+  ExecRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub neo-${Stage}-cdk-exec
+      Description: The role CloudFormation works as for the stacks of this stage.
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: cloudformation.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Ref ExecutionPolicy
+
+  # What a stack of this stage may create. For stage 1: the skeleton's Lambda, its URL,
+  # its log group and its role, and reading the asset bucket.
+  ExecutionPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: !Sub neo-${Stage}-cdk-execution
+      Description: What the stacks of this stage may create. Exact actions on neo-<stage>- names.
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: ServerFunction
+            Effect: Allow
+            Action:
+              - lambda:CreateFunction
+              - lambda:DeleteFunction
+              - lambda:GetFunction
+              - lambda:GetFunctionConfiguration
+              - lambda:UpdateFunctionCode
+              - lambda:UpdateFunctionConfiguration
+              - lambda:TagResource
+              - lambda:UntagResource
+              - lambda:ListTags
+              - lambda:AddPermission
+              - lambda:RemovePermission
+              - lambda:GetPolicy
+              - lambda:CreateFunctionUrlConfig
+              - lambda:UpdateFunctionUrlConfig
+              - lambda:DeleteFunctionUrlConfig
+              - lambda:GetFunctionUrlConfig
+            Resource: !Sub arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:neo-${Stage}-server
+          - Sid: ServerLogGroup
+            Effect: Allow
+            Action:
+              - logs:CreateLogGroup
+              - logs:DeleteLogGroup
+              - logs:PutRetentionPolicy
+              - logs:DeleteRetentionPolicy
+              - logs:TagResource
+              - logs:UntagResource
+              - logs:ListTagsForResource
+            Resource:
+              - !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:neo-${Stage}-server
+              - !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:neo-${Stage}-server:*
+          # no resource scope: logs:DescribeLogGroups lists the log groups of the account.
+          - Effect: Allow
+            Action: logs:DescribeLogGroups
+            Resource: '*'
+            Sid: FindLogGroups
+          # A role is created or changed only when it carries the boundary.
+          - Sid: ServerRoleWithBoundary
+            Effect: Allow
+            Action:
+              - iam:CreateRole
+              - iam:PutRolePermissionsBoundary
+              - iam:PutRolePolicy
+              - iam:DeleteRolePolicy
+              - iam:AttachRolePolicy
+              - iam:DetachRolePolicy
+            Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/neo-${Stage}-server
+            Condition:
+              StringEquals:
+                iam:PermissionsBoundary: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/neo-${Stage}-boundary
+          - Sid: ServerRole
+            Effect: Allow
+            Action:
+              - iam:GetRole
+              - iam:GetRolePolicy
+              - iam:ListRolePolicies
+              - iam:ListAttachedRolePolicies
+              - iam:TagRole
+              - iam:UntagRole
+              - iam:DeleteRole
+            Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/neo-${Stage}-server
+          - Sid: PassTheServerRoleToLambdaOnly
+            Effect: Allow
+            Action: iam:PassRole
+            Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/neo-${Stage}-server
+            Condition:
+              StringEquals:
+                iam:PassedToService: lambda.amazonaws.com
+          - Sid: ReadAssets
+            Effect: Allow
+            Action: s3:GetObject
+            Resource: !Sub ${AssetBucket.Arn}/*
+          - Sid: NeverRemoveABoundary
+            Effect: Deny
+            Action: iam:DeleteRolePermissionsBoundary
+            Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/neo-${Stage}-server
+          - Sid: NeverChangeTheseTwoPolicies
+            Effect: Deny
+            Action:
+              - iam:CreatePolicyVersion
+              - iam:DeletePolicyVersion
+              - iam:SetDefaultPolicyVersion
+              - iam:DeletePolicy
+              - iam:TagPolicy
+              - iam:UntagPolicy
+            Resource:
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/neo-${Stage}-cdk-execution
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/neo-${Stage}-boundary
+
+  # The most a role made by a stack may ever do. For stage 1: write the server's logs.
+  Boundary:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: !Sub neo-${Stage}-boundary
+      Description: The most any role of this stage's stacks may do.
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: WriteServerLogs
+            Effect: Allow
+            Action:
+              - logs:CreateLogStream
+              - logs:PutLogEvents
+            Resource: !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:neo-${Stage}-server:*
+
+  # The deployer: hands work to the deploy role and the file-upload role, and nothing else.
+  # No console password. Its access key is made by deployer-up, never by this template.
+  DeployerUser:
+    Type: AWS::IAM::User
+    Properties:
+      UserName: !Sub neo-${Stage}-deployer
+      Policies:
+        - PolicyName: hand-work-to-cdk-roles
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: AssumeTheCdkRoles
+                Effect: Allow
+                Action: sts:AssumeRole
+                Resource:
+                  - !GetAtt DeployRole.Arn
+                  - !GetAtt FilesRole.Arn
+              - Sid: ReadBootstrapVersion
+                Effect: Allow
+                Action: ssm:GetParameter
+                Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/neo/${Stage}/cdk-bootstrap-version

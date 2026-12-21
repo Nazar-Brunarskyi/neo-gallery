@@ -24,7 +24,7 @@ You review changes to NeO Gallery against its recorded decisions. You do not edi
 - A feature that sends files through the server, or needs the server for a direct storage.
 - Shared UI that will not run in Chrome 109 or Firefox ESR 115.
 - A script that is not POSIX sh, an unquoted or absolute path, an AWS account id.
-- Deploy rights widened with a wildcard, or a deploy path that skips the deployer role.
+- Deploy rights widened with a wildcard, or a deploy path that skips the stage's CDK roles.
 - A design choice made in code and not recorded in the architecture file.
 
 ## Report

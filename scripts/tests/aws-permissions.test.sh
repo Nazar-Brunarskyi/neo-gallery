@@ -1,0 +1,146 @@
+#!/bin/sh
+# Tests for infrastructure/aws/permissions/deployer.yaml, read as text. Run from the
+# repository root. Nothing here reaches AWS.
+#
+# Usage: sh scripts/tests/aws-permissions.test.sh
+set -eu
+
+. scripts/tests/lib.sh
+
+TEMPLATE="infrastructure/aws/permissions/deployer.yaml"
+
+# Prints "<line>: <action>" for every action that holds a *, under Action or NotAction,
+# written on the key's line or as a list below it: <file>
+wild_actions() {
+    awk '
+        function indent(s) { match(s, /^ */); return RLENGTH }
+        function check(v,    q, parts, n, i) {
+            q = sprintf("%c", 39)
+            sub(/[ ]+#.*$/, "", v)
+            gsub("[" q "\"\\[\\] ]", "", v)
+            n = split(v, parts, ",")
+            for (i = 1; i <= n; i++) if (parts[i] ~ /\*/) print NR ": " parts[i]
+        }
+        {
+            if (match($0, /^ *(- )?(Not)?Action:/)) {
+                rest = substr($0, RLENGTH + 1)
+                keyind = indent($0)
+                if ($0 ~ /^ *- /) keyind += 2
+                if (rest ~ /^ *(#.*)?$/) { inlist = 1 } else { inlist = 0; check(rest) }
+                next
+            }
+            if (!inlist) next
+            if ($0 ~ /^ *(#.*)?$/) next
+            if (indent($0) >= keyind && $0 ~ /^ *- /) {
+                v = $0
+                sub(/^ *- /, "", v)
+                check(v)
+                next
+            }
+            inlist = 0
+        }
+    ' "$1"
+}
+
+# Prints the line of every Resource: '*' (any quoting) that has no comment starting
+# "# no resource scope:" in the three lines above it: <file>
+unexplained_star() {
+    awk '
+        BEGIN { q = sprintf("%c", 39) }
+        {
+            line[NR] = $0
+            if ($0 ~ ("^ *(- )?Resource: *[\"" q "]?\\*[\"" q "]? *(#.*)?$")) {
+                ok = 0
+                for (i = NR - 1; i >= NR - 3 && i >= 1; i--)
+                    if (line[i] ~ /^ *# no resource scope:/) ok = 1
+                if (!ok) print NR
+            }
+        }
+    ' "$1"
+}
+
+# Passes when the command prints nothing: <label> <command...>
+expect_silent() {
+    label=$1
+    shift
+    got=$("$@")
+    if [ -z "$got" ]; then pass; else fail_case "$label" "$(printf '%s' "$got" | head -n 3 | tr '\n' ' ')"; fi
+}
+
+# Passes when the command prints something: <label> <command...>
+expect_noisy() {
+    label=$1
+    shift
+    got=$("$@")
+    if [ -n "$got" ]; then pass; else fail_case "$label" "the check printed nothing"; fi
+}
+
+expect_silent "1 no action is a wildcard" wild_actions "$TEMPLATE"
+
+# The check itself: it catches a wildcard on the key's line, in a list and in a flow list.
+bad=$(new_root)/bad.yaml
+cat >"$bad" <<'EOF2'
+Statement:
+  - Effect: Allow
+    Action: 's3:*'
+  - Action:
+      - logs:PutLogEvents
+      - "iam:Get*"
+    Effect: Allow
+  - NotAction: [sts:AssumeRole, "*"]
+EOF2
+expect_out "1b the check finds every wildcard" "3: s3:*
+6: iam:Get*
+8: *" wild_actions "$bad"
+
+expect_silent "2 every Resource '*' is explained" unexplained_star "$TEMPLATE"
+
+cat >"$bad" <<'EOF2'
+Statement:
+  # no resource scope: sts:GetCallerIdentity
+  - Effect: Allow
+    Action: sts:GetCallerIdentity
+    Resource: '*'
+  - Effect: Allow
+    Action: logs:DescribeLogGroups
+    Resource: "*"
+  - Effect: Allow
+    Resource: *
+EOF2
+expect_out "2b the check finds an unexplained star" "8
+10" unexplained_star "$bad"
+
+if grep -qF "AWS::IAM::AccessKey" "$TEMPLATE"; then
+    fail_case "3 the template creates no access key"
+else
+    pass
+fi
+
+for name in deployer cdk-deploy cdk-files cdk-exec cdk-execution boundary; do
+    if grep -qE "neo-\\\$\\{Stage\\}-$name([^a-z-]|\$)" "$TEMPLATE"; then
+        pass
+    else
+        fail_case "4 the name neo-\${Stage}-$name appears"
+    fi
+done
+
+if grep -qi "lookup" "$TEMPLATE"; then
+    fail_case "5 the string lookup does not appear"
+else
+    pass
+fi
+if grep -qF "ReadOnlyAccess" "$TEMPLATE"; then
+    fail_case "5b the string ReadOnlyAccess does not appear"
+else
+    pass
+fi
+
+# A stage named dev must not reach the resources of a stage named dev-2: every name is
+# exact, so the pattern neo-${Stage}-* never appears, in a Resource or anywhere else.
+if grep -nF 'neo-${Stage}-*' "$TEMPLATE" >"$TEST_TMP/star"; then
+    fail_case "6 no resource is neo-\${Stage}-*" "$(head -n 3 "$TEST_TMP/star" | tr '\n' ' ')"
+else
+    pass
+fi
+
+finish

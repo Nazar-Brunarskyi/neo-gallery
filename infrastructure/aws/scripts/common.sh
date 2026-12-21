@@ -6,22 +6,48 @@ SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 AWS_DIR=$(dirname -- "$SCRIPT_DIR")
 REPO_ROOT=$(CDPATH='' cd -- "$AWS_DIR/../.." && pwd)
 
-# `just` loads .env by itself. This covers running a script directly.
-if [ -z "${AWS_PROFILE:-}" ] && [ -f "$REPO_ROOT/.env" ]; then
+# `just` loads .env by itself. This covers running a script directly. In GitHub Actions
+# the keys come from the environment and there is no .env.
+if [ -z "${AWS_PROFILE:-}" ] && [ -z "${AWS_ACCESS_KEY_ID:-}" ] && [ -f "$REPO_ROOT/.env" ]; then
     set -a
     # shellcheck disable=SC1091
     . "$REPO_ROOT/.env"
     set +a
 fi
 
-: "${AWS_PROFILE:?AWS_PROFILE is not set. Copy .env.example to .env and fill it in.}"
-: "${AWS_REGION:?AWS_REGION is not set. Copy .env.example to .env and fill it in.}"
-
+# Every name in AWS holds the stage, so it is checked before anything else runs.
 STAGE=${NEO_STAGE:-dev}
+case "$STAGE" in
+    *[!abcdefghijklmnopqrstuvwxyz0123456789-]*) stage_ok=no ;;
+    *) stage_ok=yes ;;
+esac
+if [ "$stage_ok" = no ] || [ "${#STAGE}" -gt 20 ]; then
+    echo "NEO_STAGE '$STAGE' is not a stage name: use 1 to 20 characters from a-z, 0-9 and -." >&2
+    exit 1
+fi
+
+if [ -z "${AWS_REGION:-}" ]; then
+    echo "AWS_REGION is not set. Copy .env.example to .env and fill it in; in GitHub Actions it is a variable of the environment aws." >&2
+    exit 1
+fi
+if [ -z "${AWS_PROFILE:-}" ] && [ -z "${AWS_ACCESS_KEY_ID:-}" ]; then
+    echo "Neither AWS_PROFILE nor AWS_ACCESS_KEY_ID is set. On your machine set AWS_PROFILE in .env (copy .env.example);" >&2
+    echo "in GitHub Actions the secrets AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY of the environment aws provide the keys." >&2
+    exit 1
+fi
+# An empty profile would make the AWS CLI look for a profile with no name.
+if [ -z "${AWS_PROFILE:-}" ]; then
+    unset AWS_PROFILE
+else
+    export AWS_PROFILE
+fi
+
+NEO_STAGE=$STAGE
 DEPLOYER_STACK="neo-$STAGE-deployer"
-DEPLOYER_ROLE="neo-$STAGE-deployer"
+SERVICE_STACK="neo-$STAGE-service"
+DEPLOYER_USER="neo-$STAGE-deployer"
 AWS_DEFAULT_REGION=$AWS_REGION
-export AWS_PROFILE AWS_REGION AWS_DEFAULT_REGION
+export NEO_STAGE AWS_REGION AWS_DEFAULT_REGION
 
 # Check the tools once per run, even when one script calls another.
 if [ -z "${NEO_DEPS_CHECKED:-}" ]; then
@@ -39,38 +65,45 @@ require_cdk_app() {
     fi
 }
 
-# Switch this shell from the admin to the temporary deployer role.
-assume_deployer() {
-    account=$(aws sts get-caller-identity --query Account --output text)
-    role_arn="arn:aws:iam::$account:role/$DEPLOYER_ROLE"
+# Exits 0 when the stack exists, 1 when it does not. Any other error stops the script,
+# so that a failed sign-in never reads as "the stack is gone": <stack name>
+stack_exists() {
+    if answer=$(aws cloudformation describe-stacks --stack-name "$1" \
+        --query 'Stacks[0].StackStatus' --output text 2>&1); then
+        return 0
+    fi
+    case "$answer" in
+        *"does not exist"*) return 1 ;;
+    esac
+    printf '%s\n' "$answer" >&2
+    exit 1
+}
 
-    # A role that was created seconds ago may not be usable yet, so retry.
-    attempt=1
-    while :; do
-        if credentials=$(aws sts assume-role \
-            --role-arn "$role_arn" \
-            --role-session-name "neo-deploy" \
-            --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]' \
-            --output text 2>/dev/null); then
-            break
-        fi
-        if [ "$attempt" -ge 6 ]; then
-            echo "Cannot assume $role_arn. Run permissions-up first." >&2
-            exit 1
-        fi
-        attempt=$((attempt + 1))
-        sleep 5
+# Prints the ids of the deployer's access keys, oldest first, separated by spaces.
+deployer_keys() {
+    ids=$(aws iam list-access-keys --user-name "$DEPLOYER_USER" \
+        --query 'sort_by(AccessKeyMetadata, &CreateDate)[].AccessKeyId' --output text)
+    for id in $ids; do
+        [ "$id" = None ] || printf '%s ' "$id"
     done
+}
 
-    # The three values come back on one line, separated by tabs.
-    # shellcheck disable=SC2086
-    set -- $credentials
-    AWS_ACCESS_KEY_ID=$1
-    AWS_SECRET_ACCESS_KEY=$2
-    AWS_SESSION_TOKEN=$3
-    export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
-    # With a profile set, some tools ignore the keys above and stay admin.
-    unset AWS_PROFILE
-
-    echo "Now acting as $role_arn"
+# Creates an access key for the deployer and prints it once, to stdout only.
+# The secret lives in a shell variable of this process and is written nowhere.
+create_deployer_key() {
+    created=$(aws iam create-access-key --user-name "$DEPLOYER_USER" \
+        --query 'AccessKey.[AccessKeyId,SecretAccessKey]' --output text)
+    tab=$(printf '\t')
+    key_id=${created%%"$tab"*}
+    secret=${created#*"$tab"}
+    created=
+    if [ -z "$key_id" ] || [ -z "$secret" ] || [ "$key_id" = "$secret" ]; then
+        echo "The AWS CLI did not return a key in the expected form." >&2
+        exit 1
+    fi
+    printf 'AWS_ACCESS_KEY_ID=%s\n' "$key_id"
+    printf 'AWS_SECRET_ACCESS_KEY=%s\n' "$secret"
+    secret=
+    echo "Paste both into GitHub: Settings, Environments, aws, as secrets with these names."
+    echo "They are shown once and stored nowhere."
 }

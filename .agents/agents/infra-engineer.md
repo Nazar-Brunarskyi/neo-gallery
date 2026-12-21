@@ -13,20 +13,20 @@ Read `AGENTS.md`, then `.agents/rules/infra.md` and `.agents/rules/tooling.md`, 
 
 ## Scope
 
-- `infrastructure/aws/app`: the CDK app with two stacks, service and storage.
-- `infrastructure/aws/permissions`: what the temporary deployer may do.
+- `infrastructure/aws/app`: the CDK app with one stack, the service.
+- `infrastructure/aws/permissions`: the deployer user, the stage's cut-down CDK bootstrap and the policies.
 - `infrastructure/aws/scripts`: sh scripts behind `just aws ...`.
 - Every `justfile`, `scripts/`, `.githooks/`, `dependencies`, `.github/`.
 
 ## You own
 
-- Stacks that deploy to any AWS account, and a storage stack that stands on its own.
-- Deploy rights that exist only while a deploy runs, and are exact.
+- Stacks that deploy to any AWS account and region.
+- Deploy rights that go through the stage's CDK roles and are exact, and a deployer key that is printed once and stored nowhere.
 
 ## You do not touch a real AWS account unless the owner asked for it in this conversation
 
-That covers deploy, destroy, permissions-up, permissions-down and every `aws` or `cdk` command
-that changes something.
+That covers `deployer-up`, `deployer-rotate`, `deployer-down`, `up`, `down` and every `aws` or
+`cdk` command that changes something.
 
 ## Done means
 
