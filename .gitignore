@@ -13,10 +13,11 @@ dist/
 apps/android/**/build/
 local.properties
 
-# Generated from the Rust core (rebuilt by `just core bindings` and `just core wasm`)
+# Generated from the Rust core (rebuilt by `just core bindings`, `just core wasm` and `just core types`)
 apps/android/core-bindings/src/main/kotlin/
 apps/android/core-bindings/src/main/jniLibs/
 packages/platform/wasm/
+packages/platform/src/core-types/
 
 # AWS CDK
 cdk.out/

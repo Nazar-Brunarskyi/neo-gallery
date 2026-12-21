@@ -11,7 +11,7 @@ skills and roles. This file is the entry point. The project's documentation live
 
 ## State of the repo
 
-A skeleton. The Rust crates under `crates/` are stubs, except `neo-api` and `neo-core`, which hold the `GET /random` types and call. The account
+A skeleton. The Rust crates under `crates/` are stubs, except `neo-api`, `neo-core` and `neo-wasm`, which hold the `GET /random` types, the call and its WebAssembly wrapper. The account
 server in `apps/server` is a walking skeleton that answers `GET /health` and `GET /random` (the skeletons' scaffolding endpoint), and nothing else. The CDK
 app in `infrastructure/aws/app` exists and describes two stacks, the infrastructure and the server. The
 desktop, web and Android apps are not generated yet; each of those folders has a `README.md` that
@@ -73,6 +73,7 @@ just lint                 # every zone that exists
 just test
 just ci                   # lint, check-wasm, test, check-agents, check-docs, check-workflows: what Validate runs
 just core check-wasm      # the core must build for the browser
+just core types           # generate the TypeScript types of the core's data (git-ignored)
 just check-agents         # rules, skills, roles and links are consistent
 just check-docs           # the shape of docs/: features, decisions, the status row of specs
 just check-workflows      # every GitHub Actions workflow is started by hand only

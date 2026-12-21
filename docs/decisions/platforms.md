@@ -176,7 +176,9 @@ Status: decided, 2026-12-21
 
 **Agreed.** The interface itself, the signatures of the platform calls, is written in `packages/platform`, which owns it; only the data types are generated. Which generator, for example `ts-rs` or `specta`, is chosen when the first call is built.
 
-**Done.** 2026-12-21: recorded in the architecture file in commits e10459d and 063f84e. The rule is added to `.agents/rules/ui.md`, `.agents/rules/core.md` cites it, and the skill `changing-rust-core` names it, in commit bd08e27, the documentation sync of 20 and 21 December. No generator is chosen yet.
+**Done.** 2026-12-21: recorded in the architecture file in commits e10459d and 063f84e. The rule is added to `.agents/rules/ui.md`, `.agents/rules/core.md` cites it, and the skill `changing-rust-core` names it, in commit bd08e27, the documentation sync of 20 and 21 December. No generator was chosen then.
+
+**Done.** 2026-12-21: the generator is `ts-rs`, run by the recipe `just core types`, which writes the types into a git-ignored folder of `packages/platform`.
 
 **Changed.** Nothing yet.
 
