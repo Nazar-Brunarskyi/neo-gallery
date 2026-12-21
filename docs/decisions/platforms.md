@@ -295,7 +295,7 @@ Spec: "App skeletons: one button through the core on web, desktop and Android, a
 
 **Agreed.** The cross-origin rule is narrowed when sign-in arrives. The moment a client is built reaches the UI as a build-time value, like the address; the line at the bottom of the screen names the client and that moment in Kyiv time, or says that it is a dev build when there is no moment. On desktop `src-tauri` reads `NEO_SERVER_URL` when it is compiled, so the address never passes through the UI; on Android the address and the moment are build-config values. The server stack gains an output with the function URL, so the log of "Deploy server" shows the value for `NEO_SERVER_URL`.
 
-**Done.** Nothing yet.
+**Done.** 2026-12-21: the web version reads `NEO_SERVER_URL` and `NEO_BUILD_MOMENT` at build time, through `vite.config.ts` (the default address is `http://127.0.0.1:8787`, the default moment is empty), by Task 10 of the plan `2026-12-21-app-skeletons-and-deploys.md`. The desktop and Android parts are not done yet.
 
 **Changed.** Nothing yet.
 

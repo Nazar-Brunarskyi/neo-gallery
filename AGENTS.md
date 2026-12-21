@@ -14,8 +14,9 @@ skills and roles. This file is the entry point. The project's documentation live
 A skeleton. The Rust crates under `crates/` are stubs, except `neo-api`, `neo-core`, `neo-wasm` and `neo-ffi`, which hold the `GET /random` types, the call and its WebAssembly and UniFFI wrappers. The account
 server in `apps/server` is a walking skeleton that answers `GET /health` and `GET /random` (the skeletons' scaffolding endpoint), and nothing else. The CDK
 app in `infrastructure/aws/app` exists and describes two stacks, the infrastructure and the server. The
-desktop, web and Android apps are not generated yet; each of those folders has a `README.md` that
-says how it will be created. Four GitHub workflows, Validate, Infrastructure up, Infrastructure
+web version in `apps/web` exists: a Vite + React site that mounts the shared random number screen over the
+WebAssembly core. The desktop and Android apps are not generated yet; each of those folders has a
+`README.md` that says how it will be created. Four GitHub workflows, Validate, Infrastructure up, Infrastructure
 down and Deploy server, exist, and each has run: Validate, and the other three against stage
 `dev`, where the server was first deployed on 2026-12-21. Do not assume code exists: look.
 
@@ -74,6 +75,11 @@ just test
 just ci                   # lint, check-wasm, test, check-agents, check-docs, check-workflows: what Validate runs
 just core check-wasm      # the core must build for the browser
 just core types           # generate the TypeScript types of the core's data (git-ignored)
+just core wasm            # build the core as WebAssembly for the web version (git-ignored)
+just web dev              # run the web version locally; needs the two recipes above first
+just web lint             # ESLint and tsc over apps/web and packages/
+just web test             # the tests of apps/web and packages/
+just build-web            # types, WebAssembly and the static site in apps/web/dist
 just check-agents         # rules, skills, roles and links are consistent
 just check-docs           # the shape of docs/: features, decisions, the status row of specs
 just check-workflows      # every GitHub Actions workflow is started by hand only

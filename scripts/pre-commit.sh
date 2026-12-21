@@ -48,6 +48,7 @@ fi
 agents=0
 docs=0
 core=0
+web=0
 server=0
 aws=0
 workflows=0
@@ -73,6 +74,9 @@ while IFS= read -r path || [ -n "$path" ]; do
         crates/* | Cargo.toml | Cargo.lock) core=1 ;;
     esac
     case "$path" in
+        apps/web/* | packages/* | eslint.config.mjs | package.json | pnpm-lock.yaml | pnpm-workspace.yaml) web=1 ;;
+    esac
+    case "$path" in
         apps/server/*) server=1 ;;
     esac
     case "$path" in
@@ -88,6 +92,9 @@ done <"$PATHS"
 [ "$agents" -eq 0 ] || printf 'just check-agents\n' >>"$CHECKS"
 [ "$docs" -eq 0 ] || printf 'just check-docs\n' >>"$CHECKS"
 [ "$core" -eq 0 ] || printf 'just core lint\n' >>"$CHECKS"
+if [ "$web" -eq 1 ]; then
+    printf 'just core types\njust core wasm\njust web lint\n' >>"$CHECKS"
+fi
 [ "$server" -eq 0 ] || printf 'just server lint\n' >>"$CHECKS"
 [ "$aws" -eq 0 ] || printf 'just aws lint\n' >>"$CHECKS"
 [ "$workflows" -eq 0 ] || printf 'just check-workflows\n' >>"$CHECKS"

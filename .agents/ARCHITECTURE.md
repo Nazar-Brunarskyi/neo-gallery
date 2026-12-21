@@ -12,7 +12,8 @@ Deploy server passed on the owner's Mac on 2026-12-21, once the project folder h
 its name (see D-57), and left both stacks of stage `dev` deployed, with the server answering
 `GET /health`. Infrastructure down has run once, on GitHub's machines, before the workflows moved
 to the Mac.
-The desktop, web and Android apps are not generated yet.
+The web version exists, a Vite + React site that mounts the random number screen over the
+WebAssembly core. The desktop and Android apps are not generated yet.
 
 Every statement that is a choice carries a status:
 
@@ -127,7 +128,7 @@ All `[decided]` unless marked.
 /
 ├── apps/
 │   ├── desktop/          React UI + src-tauri (macOS, Windows 10+)
-│   ├── web/              web version (Vite + React)
+│   ├── web/              web version (Vite + React): package @neo/web
 │   ├── android/          Kotlin + Jetpack Compose, a standalone Gradle project
 │   └── server/           account server (Rust, AWS Lambda): package neo-server
 ├── crates/
@@ -136,8 +137,8 @@ All `[decided]` unless marked.
 │   ├── core-wasm/        WebAssembly wrapper for the browser: package neo-wasm
 │   └── api/              types shared by the core and the server: package neo-api
 ├── packages/
-│   ├── ui/               React screens shared by desktop and web
-│   └── platform/         "what the platform can do" interface, with Tauri and web implementations
+│   ├── ui/               React screens shared by desktop and web: package @neo/ui
+│   └── platform/         "what the platform can do" interface, with Tauri and web implementations: package @neo/platform
 ├── tools/
 │   └── eslint/           the project's own ESLint plugin, with its tests: `just test-lint-rules`
 ├── infrastructure/aws/
@@ -288,7 +289,8 @@ The rules that keep the design intact. Each names what catches a violation: a co
   recipes that span zones.
 - **Verbs.** The same in every zone: `dev` or `run`, `build`, `test`, `lint`, `fmt`.
 - **Cross-zone order.** `build-android` builds the core for Android and generates Kotlin bindings,
-  then runs Gradle. `build-web` builds the core as WebAssembly, then the site.
+  then runs Gradle. `build-web` generates the core's TypeScript types, builds the core as WebAssembly, then the site;
+  `just lint` and `just test` generate the same two inputs before `web lint` and `web test`.
 - **Shell.** Every recipe and script is POSIX sh. `[decided]` On Windows it runs in Git Bash. `[proposed]`
 - **Desktop builds.** `just desktop build` builds for the system it runs on: the macOS app on macOS, the Windows app on Windows.
 - **Language.** Code, comments, commit messages and all documentation are in English. `[decided]`

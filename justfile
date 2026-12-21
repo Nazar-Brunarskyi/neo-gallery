@@ -37,7 +37,7 @@ build-android: core::bindings android::build
 
 # web end to end: core as WebAssembly, then the site
 [group('build')]
-build-web: core::wasm web::build
+build-web: core::types core::wasm web::build
 
 # download and register the self-hosted GitHub runner in github-runner/ (once, on the owner's Mac)
 [group('runner')]
@@ -54,16 +54,16 @@ runner-start:
 runner-remove:
     sh scripts/runner.sh remove
 
-# Add desktop, web and android below once those apps are generated.
+# Add desktop and android below once those apps are generated.
 # A zone joins the pre-commit hook (scripts/pre-commit.sh) when it joins lint and test.
 
 # lint every zone that exists
 [group('check')]
-lint: core::lint server::lint aws::lint
+lint: core::lint server::lint aws::lint core::types core::wasm web::lint
 
 # test every zone that exists
 [group('check')]
-test: core::test server::test aws::test test-scripts test-lint-rules
+test: core::test server::test aws::test core::types core::wasm web::test test-scripts test-lint-rules
 
 # check that the agent files (rules, skills, roles, links) are consistent
 [group('check')]

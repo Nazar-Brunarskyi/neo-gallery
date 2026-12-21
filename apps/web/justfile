@@ -1,16 +1,23 @@
 # Module `web`: the web version (Vite + React).
-# The app is not generated yet: see README.md in this folder.
 
 # run the site locally
-dev:
+dev: _generated
     pnpm dev
 
 # build the static site
-build:
+build: _generated
     pnpm build
 
-test:
-    pnpm test
+# run the tests of the app and of the two packages it uses
+test: _generated
+    pnpm --filter @neo/web --filter @neo/platform --filter @neo/ui test
 
-lint:
-    pnpm lint
+# lint the app and the packages, then type-check all three
+lint: _generated
+    pnpm exec eslint . "../../packages"
+    pnpm --filter @neo/web --filter @neo/platform --filter @neo/ui typecheck
+
+# stop with a message when the core's generated inputs are missing
+[private]
+_generated:
+    @test -d "../../packages/platform/wasm" && test -d "../../packages/platform/src/core-types" || { echo "Run just core types and just core wasm first."; exit 1; }

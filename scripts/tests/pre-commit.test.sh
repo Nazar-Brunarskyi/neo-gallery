@@ -31,7 +31,7 @@ expect_out "6 Rust files run the core lint once" "just core lint" \
 expect_out "7 the server" "just server lint" \
     list apps/server/src/main.rs
 expect_out "8 a path with a space" "just check-agents${nl}just check-docs" \
-    list package.json "docs/a b.md"
+    list notes.txt "docs/a b.md"
 expect_out "8b CLAUDE.md" "just check-agents" \
     list CLAUDE.md
 expect_out "8c Cargo.toml" "just core lint" \
@@ -42,6 +42,12 @@ expect_out "8e the CDK app" "just aws lint" \
     list infrastructure/aws/app/lib/service-stack.ts
 expect_out "8f the project's ESLint rules" "just test-lint-rules" \
     list tools/eslint/rules/view-no-stateful-hooks.mjs
+expect_out "8g the web app" "just core types${nl}just core wasm${nl}just web lint" \
+    list apps/web/src/main.tsx
+expect_out "8h the shared UI" "just core types${nl}just core wasm${nl}just web lint" \
+    list packages/ui/src/index.ts
+expect_out "8i the web checks run once" "just core types${nl}just core wasm${nl}just web lint" \
+    list apps/web/src/main.tsx packages/platform/src/index.ts eslint.config.mjs package.json pnpm-lock.yaml pnpm-workspace.yaml
 
 run_in() { # folder env-assignment command...
     folder=$1
