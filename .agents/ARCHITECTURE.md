@@ -221,6 +221,7 @@ The rules that keep the design intact. Each names what catches a violation: a co
 | I-13 | Every deploy goes through this stage's CDK roles. The deployer user can do nothing but hand work to them, their rights are exact lists with no wildcard, and every role a stack creates carries the permissions boundary. | `[review]`, later a test of the synthesized template |
 | I-14 | No AWS account id, region or absolute path in code. | `[review]` |
 | I-15 | Every script is POSIX sh and quotes its paths. | `sh -n`, `[review]` |
+| I-16 | Every GitHub Actions workflow is started by hand. | `just check-workflows` |
 
 ## Tooling
 
@@ -343,8 +344,9 @@ role; `permissions-up`, `up`, `permissions-down`, `deploy`) until they are repla
 ### GitHub Actions
 
 Every workflow is started by hand: its one trigger is `workflow_dispatch`, and none runs on a push,
-a pull request, a tag or a schedule. (D-40) `[decided]` A check that fails on any other trigger
-comes with the workflows, and every third-party action is pinned to a commit. (P-17) `[proposed]`
+a pull request, a tag or a schedule. (D-40) `[decided]` `just check-workflows` fails on any other
+trigger, and on a third-party action not pinned to a full commit SHA. It runs in `just ci` and in
+the pre-commit hook. (P-17, I-16) `[proposed]`
 
 - **validate**, started on any branch, runs the tests and builds what a deploy builds, so the
   owner can look before deploying. (D-41) `[decided]` That is `just ci`, the Lambda zip and

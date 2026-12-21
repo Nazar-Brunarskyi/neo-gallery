@@ -159,7 +159,7 @@ Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12
 
 **Agreed.** The owner chose that every workflow is started by hand and none runs on a push, a pull request, a tag or a schedule. The rest is the author's: the mechanics, which follow from GitHub, and the check and the pinning of actions, which are P-17. Every workflow has one trigger, `workflow_dispatch`: the owner opens Actions, picks the workflow, picks the branch and presses "Run workflow". GitHub shows that button only for a workflow file that is on `main`. Because nothing runs on a pull request, GitHub cannot refuse a merge for failing checks; the checks before a merge stay where they were: the pre-commit hook and `just ci` on the machine, and `validate` (D-41) when the owner starts it. The check of P-17 and an invariant I-16, "Every GitHub Actions workflow is started by hand", are added with it.
 
-**Done.** Nothing yet.
+**Done.** 2026-12-21: `scripts/check-workflows.sh` behind `just check-workflows` fails on any trigger but `workflow_dispatch`; its tests are under `scripts/tests/`, it runs in `just ci` and in the pre-commit script, and invariant I-16 records it.
 
 **Changed.** Nothing yet.
 
@@ -193,7 +193,7 @@ Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12
 
 **Agreed.** `scripts/check-workflows.sh`, behind a recipe `just check-workflows`, fails when a file under `.github/workflows/` names any trigger other than `workflow_dispatch`. It joins `just ci` and the pre-commit hook, and has tests under `scripts/tests/`. A new invariant records it: "I-16: Every GitHub Actions workflow is started by hand." The script, the recipe and the invariant are added with it. Every third-party action in a workflow is pinned to a commit. The self-hosted runner of D-44, when it is built, is registered to this repository alone and used by one workflow; it is safe in a public repository only because no workflow can be started by a pull request.
 
-**Done.** Nothing yet.
+**Done.** 2026-12-21: the script `scripts/check-workflows.sh` behind `just check-workflows` was built with its tests under `scripts/tests/`, in `just ci` and in the pre-commit script; it also fails on an action not pinned to a full commit SHA. Invariant I-16 was added.
 
 **Changed.** Nothing yet.
 

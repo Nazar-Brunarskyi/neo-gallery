@@ -16,7 +16,7 @@ Read `AGENTS.md`, then `.agents/rules/infra.md` and `.agents/rules/tooling.md`, 
 - `infrastructure/aws/app`: the CDK app with two stacks, service and storage.
 - `infrastructure/aws/permissions`: what the temporary deployer may do.
 - `infrastructure/aws/scripts`: sh scripts behind `just aws ...`.
-- Every `justfile`, `scripts/`, `.githooks/`, `dependencies`.
+- Every `justfile`, `scripts/`, `.githooks/`, `dependencies`, `.github/`.
 
 ## You own
 

@@ -5,6 +5,7 @@ paths:
   - ".githooks/**"
   - "infrastructure/aws/scripts/**"
   - "dependencies"
+  - ".github/**"
 ---
 
 # Commands, scripts and tools
@@ -19,6 +20,8 @@ paths:
 - **A comment above every recipe.** `[check: just --list --list-submodules]` It becomes the description.
 - **More than a few lines, or any branching, is a script.** `[review]` Call it as `sh path/to/script.sh`, never by bare path.
 - **A tool a recipe needs is a row in `dependencies`,** added in the same change. `[check: sh scripts/deps.sh check all]`
+- **Every workflow is started by hand.** `[check: just check-workflows]` (I-16) Its one trigger is `workflow_dispatch`.
+- **Pin every third-party action.** `[check: just check-workflows]` On a `uses:` line the text after `@` is 40 hexadecimal characters, unless the action is a local path.
 - **Installing tools needs the owner's say-so.** `[review]` Checking does not.
 
 For the step-by-step procedure use the skill [adding-just-recipes](../skills/adding-just-recipes/SKILL.md).

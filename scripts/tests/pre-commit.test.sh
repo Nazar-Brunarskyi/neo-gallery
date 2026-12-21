@@ -36,6 +36,8 @@ expect_out "8b CLAUDE.md" "just check-agents" \
     list CLAUDE.md
 expect_out "8c Cargo.toml" "just core lint" \
     list Cargo.toml
+expect_out "8d a workflow file" "just check-workflows" \
+    list .github/workflows/deploy.yml
 
 run_in() { # folder env-assignment command...
     folder=$1

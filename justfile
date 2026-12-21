@@ -60,6 +60,11 @@ check-agents:
 check-docs:
     sh scripts/check-docs.sh
 
+# check that every GitHub Actions workflow is started by hand only
+[group('check')]
+check-workflows:
+    sh scripts/check-workflows.sh
+
 # run the tests of the sh scripts under scripts/
 [group('check')]
 test-scripts:
@@ -82,4 +87,4 @@ hooks-install:
 
 # what CI runs
 [group('check')]
-ci: lint core::check-wasm test check-agents check-docs
+ci: lint core::check-wasm test check-agents check-docs check-workflows

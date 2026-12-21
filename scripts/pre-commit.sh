@@ -49,6 +49,7 @@ agents=0
 docs=0
 core=0
 server=0
+workflows=0
 : >"$CHECKS"
 while IFS= read -r path || [ -n "$path" ]; do
     [ -n "$path" ] || continue
@@ -72,11 +73,15 @@ while IFS= read -r path || [ -n "$path" ]; do
     case "$path" in
         apps/server/*) server=1 ;;
     esac
+    case "$path" in
+        .github/*) workflows=1 ;;
+    esac
 done <"$PATHS"
 [ "$agents" -eq 0 ] || printf 'just check-agents\n' >>"$CHECKS"
 [ "$docs" -eq 0 ] || printf 'just check-docs\n' >>"$CHECKS"
 [ "$core" -eq 0 ] || printf 'just core lint\n' >>"$CHECKS"
 [ "$server" -eq 0 ] || printf 'just server lint\n' >>"$CHECKS"
+[ "$workflows" -eq 0 ] || printf 'just check-workflows\n' >>"$CHECKS"
 
 if [ "$LIST" -eq 1 ]; then
     cat "$CHECKS"
