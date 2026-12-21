@@ -16,8 +16,8 @@ server in `apps/server` is a walking skeleton that answers `GET /health` and not
 app in `infrastructure/aws/app` exists and describes two stacks, the infrastructure and the server. The
 desktop, web and Android apps are not generated yet; each of those folders has a `README.md` that
 says how it will be created. Four GitHub workflows, Validate, Infrastructure up, Infrastructure
-down and Deploy server, exist. Infrastructure up and down have run against stage `dev`; Validate
-and Deploy server have not run yet. Do not assume code exists: look.
+down and Deploy server, exist, and each has run: Validate, and the other three against stage
+`dev`, where the server was first deployed on 2026-12-21. Do not assume code exists: look.
 
 ## Core rules
 

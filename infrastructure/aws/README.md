@@ -94,5 +94,7 @@ desktop deploy windows` and `just android deploy` (stage 3).
 
 ## Not done yet
 
-- `Infrastructure up` and `Infrastructure down` have run once against stage `dev`, on GitHub's machines, before every workflow moved to the owner's Mac; the first run there failed before any AWS call (D-57). `Validate` and `Deploy server` have not run yet.
-- The deployer of stage `dev` exists, and the infrastructure stack deployed and was deleted with the rights in the template as they are. The server stack has never been deployed, so the execution policy is still a first list that the first server deploys will complete.
+- `Infrastructure up`, `Validate` and `Deploy server` have passed on the owner's Mac (D-57), and the server of stage `dev` answers `GET /health`. `Infrastructure down` has run once, on GitHub's machines, when only the infrastructure stack existed: it has not run on the owner's Mac, and it has never deleted a server stack.
+- `Deploy server` has run once and created the server stack; a run that updates it is untried.
+- No run of `just aws deployer-delete` against the account is recorded.
+- The deployer of stage `dev` exists, and both stacks were created with the rights in the template as they are. The execution policy is still a first list, which the untried steps above may complete.

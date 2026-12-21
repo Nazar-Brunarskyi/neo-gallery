@@ -7,9 +7,11 @@ file; when they disagree with it, this file wins.
 **State (2026-12-21):** the repository is a skeleton. Folders, commands, scripts and empty Rust
 crates exist. The account server answers `GET /health` and nothing else, and the CDK app has
 two stacks, the infrastructure and the server. Four GitHub workflows, Validate, Infrastructure up,
-Infrastructure down and Deploy server, exist. Infrastructure up and down have run once against
-stage `dev`, on GitHub's machines; the first run on the owner's Mac failed (see D-57). Validate
-and Deploy server have not run yet.
+Infrastructure down and Deploy server, exist, and each has run. Infrastructure up, Validate and
+Deploy server passed on the owner's Mac on 2026-12-21, once the project folder had no space in
+its name (see D-57), and left both stacks of stage `dev` deployed, with the server answering
+`GET /health`. Infrastructure down has run once, on GitHub's machines, before the workflows moved
+to the Mac.
 The desktop, web and Android apps are not generated yet.
 
 Every statement that is a choice carries a status:
@@ -538,7 +540,9 @@ None that block the work. Three items are still to be worked out when their turn
 
 1. **The format of the metadata files under `.neo/`**, when albums, tags and search are built (D-22).
 2. **The exact statements of the execution policy and the boundary**, found during the first
-   deploys. The approach is decided (D-25); the access model is D-32 and P-12.
+   deploys. The approach is decided (D-25); the access model is D-32 and P-12. Creating both
+   stacks passed with the first list; deleting the server stack and a deploy that updates a stack
+   are untried.
 3. **HEVC video on clients that cannot play it.** For now it is offered as a download. Transcoding
    is not planned.
 

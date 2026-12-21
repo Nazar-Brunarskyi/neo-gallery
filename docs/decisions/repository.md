@@ -180,7 +180,7 @@ Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12
 
 **Changed.** 2026-12-21: validate runs on the self-hosted runner on the owner's Mac, by the label `neo-validate`, and uses the Mac's tools instead of installing them (D-57, P-25).
 
-**Outcome.** Nothing yet.
+**Outcome.** 2026-12-21: the first run, on `main` at commit 35e0dbb, on the owner's Mac, passed in 61 seconds for the whole job: `just ci`, the Lambda zip and `cdk synth` of both stacks.
 
 ## P-17: A check fails when a workflow has a trigger other than a start by hand
 
@@ -279,7 +279,7 @@ Spec: "React code style: components, hooks and where files live: design", file `
 
 **Agreed.** A component is a view, its logic a holder and hooks; props are typed by `IProps`; every interface is named `I<Name>`; a function takes one argument; a component, a hook and a helper each have a folder of their own; a file sits next to its only user; a file has at most 1000 lines. Which code the rules cover is P-18, so this decision binds no other zone. The owner approved the spec on 2026-12-21 together with the author's calls, which are P-18, P-19 and P-20.
 
-**Done.** `.agents/rules/components.md` and `.agents/rules/code-style.md`, the two rows in `AGENTS.md`, the links in the nested `AGENTS.md` files of `packages/`, `apps/web` and `apps/desktop`, the `ui-engineer` role, and the "Code style" item under "Tooling" in `.agents/ARCHITECTURE.md`. Task 1 of the plan `2026-12-21-react-code-style.md` writes them. 2026-12-21: carried out in commit 7759df5.
+**Done.** `.agents/rules/components.md` and `.agents/rules/code-style.md`, the two rows in `AGENTS.md`, the links in the nested `AGENTS.md` files of `packages/`, `apps/web` and `apps/desktop`, the `ui-engineer` role, and the "Code style" item under "Tooling" in `.agents/ARCHITECTURE.md`. Task 1 of the plan `2026-12-21-react-code-style.md` writes them. 2026-12-21: carried out in commit 7759df5. 2026-12-21: merged into `main` in commit 9add063, with the fix 35e0dbb.
 
 **Changed.** 2026-12-21: an agent that writes or reviews React code reads two more guides. No code changed: there is none yet.
 
@@ -296,7 +296,7 @@ Spec: "React code style: components, hooks and where files live: design", file `
 
 **Agreed.** A screen replaces the source's page and lives in `packages/ui/src/screens/`; the source's `_components/` level is dropped. A view imports only types from `packages/platform`; a holder, a hook and an app's entry file may import anything from it. In `packages/platform` one file may implement several platform calls. The split into view and holder holds from the first component. Tests sit beside what they test; the test runner is not chosen here. Dropped, because the repository has no such thing: Next's file names and server actions, `queries/`, the shadcn exemptions, translations beside the component, import aliases. The source's rules on translations, theme, permissions, git and documentation are not taken.
 
-**Done.** The two rule files. Task 1 of the plan `2026-12-21-react-code-style.md` writes them. 2026-12-21: carried out in commit 7759df5. 2026-12-21: the README of apps/web and of apps/desktop also say that generating the project adds to the code style guide the rule on how a shared component is imported, which this decision left out with the import aliases. 2026-12-21: the final review of the branch found the placement table and the fourth question of `components.md` at odds about a component that several components of one screen use; with the owner's approval, the table, that question, the rule on where a hook lives and the rows `components/` and `hooks/` of the package layout in `code-style.md` now say what the dropped `_components/` level meant: it lives in the nearest component or screen that holds all its users, and only what several screens use goes to `packages/ui/src/`.
+**Done.** The two rule files. Task 1 of the plan `2026-12-21-react-code-style.md` writes them. 2026-12-21: carried out in commit 7759df5. 2026-12-21: the README of apps/web and of apps/desktop also say that generating the project adds to the code style guide the rule on how a shared component is imported, which this decision left out with the import aliases. 2026-12-21: the final review of the branch found the placement table and the fourth question of `components.md` at odds about a component that several components of one screen use; with the owner's approval, the table, that question, the rule on where a hook lives and the rows `components/` and `hooks/` of the package layout in `code-style.md` now say what the dropped `_components/` level meant: it lives in the nearest component or screen that holds all its users, and only what several screens use goes to `packages/ui/src/`. 2026-12-21: merged into `main` in commit 9add063, with the fix 35e0dbb.
 
 **Changed.** 2026-12-21: "a holder, a hook and an app's entry file may import anything from it" is narrowed by D-51, which was decided on `main` while this entry was on its branch: a holder and a hook use the interface's calls and types, and only an app's `src/main.tsx` imports the web or the Tauri implementation.
 
@@ -313,7 +313,7 @@ Spec: "React code style: components, hooks and where files live: design", file `
 
 **Agreed.** The `README.md` of `apps/web` and of `apps/desktop` say that generating the project includes wiring the checks. Two checks are new compared with the source: a view calls no stateful hook, and a view imports no value from `packages/platform`.
 
-**Done.** The table "Checks" in `.agents/rules/code-style.md` and the sentence in the `README.md` of `apps/web` and of `apps/desktop`. Task 1 of the plan `2026-12-21-react-code-style.md` writes them. 2026-12-21: carried out in commit 7759df5.
+**Done.** The table "Checks" in `.agents/rules/code-style.md` and the sentence in the `README.md` of `apps/web` and of `apps/desktop`. Task 1 of the plan `2026-12-21-react-code-style.md` writes them. 2026-12-21: carried out in commit 7759df5. 2026-12-21: merged into `main` in commit 9add063, with the fix 35e0dbb.
 
 **Changed.** Nothing yet.
 
@@ -330,7 +330,7 @@ Spec: "React code style: components, hooks and where files live: design", file `
 
 **Agreed.** It imports nothing from React, from Node, from Tauri or from another workspace package.
 
-**Done.** The section on `packages/shared` in `.agents/rules/code-style.md`. Task 1 of the plan `2026-12-21-react-code-style.md` writes it. The package itself is not created. 2026-12-21: carried out in commit 7759df5.
+**Done.** The section on `packages/shared` in `.agents/rules/code-style.md`. Task 1 of the plan `2026-12-21-react-code-style.md` writes it. The package itself is not created. 2026-12-21: carried out in commit 7759df5. 2026-12-21: merged into `main` in commit 9add063, with the fix 35e0dbb.
 
 **Changed.** Nothing yet.
 
@@ -346,7 +346,7 @@ Status: decided, 2026-12-21
 
 **Agreed.** A component types its parameter, `props: IProps`, and writes out its return type; it is never typed with `React.FC`. A class keeps its methods and its constructor. In a file of several functions the small ones come above the one that uses them, since an arrow is not hoisted. An exemption from the one-argument rule keeps its comment above the `const`. Lint takes the rule over when the first React project is generated (P-19): `func-style` set to `expression`, `no-restricted-syntax` on a function expression outside a class, and `@typescript-eslint/no-restricted-types` on `React.FC`.
 
-**Done.** The section "Arrow functions" in `.agents/rules/code-style.md`, the section "How a component is written" in `.agents/rules/components.md`, the examples of both guides, two rows of "Checks", and the "Code style" item in `.agents/ARCHITECTURE.md`. 2026-12-21: carried out on the branch `worktree-work+react-code-style`, in the commit that records this decision. 2026-12-21: that commit is 8829a9c.
+**Done.** The section "Arrow functions" in `.agents/rules/code-style.md`, the section "How a component is written" in `.agents/rules/components.md`, the examples of both guides, two rows of "Checks", and the "Code style" item in `.agents/ARCHITECTURE.md`. 2026-12-21: carried out on the branch `worktree-work+react-code-style`, in the commit that records this decision. 2026-12-21: that commit is 8829a9c. 2026-12-21: merged into `main` in commit 9add063, with the fix 35e0dbb.
 
 **Changed.** 2026-12-21: an agent writes every new function as an arrow function. No code changed: there is none yet. 2026-12-21: numbered D-46 on its branch and renumbered D-58 when the branch was merged into `main`, where D-46 was already taken.
 

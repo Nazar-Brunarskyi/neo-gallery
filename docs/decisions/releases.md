@@ -130,7 +130,11 @@ Status: decided, 2026-12-21
 
 2026-12-21: the registration again to `neo-gallery`, asked for above, is done: `neo-mac` is registered to `Nazar-Brunarskyi/neo-gallery` with the labels `neo-macos-release`, `neo-deploy` and `neo-validate`, and GitHub shows it online while it runs.
 
+2026-12-21: the project folder is renamed `NeO_Gallery`, so no part of the runner's path has a space. As far as the files in `github-runner/` show, the runner was not registered again for it: its registration files are older than the rename.
+
 **Outcome.** 2026-12-21: a folder whose own name has no space is not enough: the path of the repository on the owner's Mac has one, and the first workflow run on the runner failed on it (D-57).
+
+2026-12-21: with the folder renamed, Infrastructure up, Validate and Deploy server passed on the runner (D-57).
 
 ## P-21: The self-hosted runner is neo-mac, with the one label neo-macos-release, and gets its tokens through gh
 

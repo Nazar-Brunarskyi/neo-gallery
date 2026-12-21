@@ -16,7 +16,7 @@ Status: decided, 2026-12-19
 
 **Changed.** 2026-12-21: the bucket no longer deploys with the rest: a storage bucket is created by hand (D-33). The database adds a few dollars a month to "about $0" (D-35), because it pauses when idle (P-15).
 
-**Outcome.** Nothing yet.
+**Outcome.** 2026-12-21: the skeleton runs on Lambda in stage `dev`: the function URL of `neo-dev-server` answered `GET /health` with `200` and `neo-server 0.1.0`, in about 0.15 seconds.
 
 ## D-10: The Lambda is a zip built with cargo lambda, not a container
 
@@ -32,7 +32,7 @@ Status: decided, 2026-12-19
 
 **Changed.** 2026-12-21: `cargo-lambda` is installed through uv as one ready binary pinned to 1.9.2 on every system, because the brew formula builds from source and did not build on the owner's machine; the workflows install the same PyPI package at the same version through pip, into a Python the workflow sets up. The build needs `zig`, which is now a tool of the group `infra` too, as is `uv`. The winget ids of `zig` and `uv` are not checked on Windows yet.
 
-**Outcome.** Nothing yet.
+**Outcome.** 2026-12-21: the zip that `cargo lambda` built on the owner's Mac was deployed as the Lambda `neo-dev-server` by the first run of Deploy server, and it answers `GET /health`.
 
 ## D-11: Infrastructure is code, written with AWS CDK in TypeScript and deployable to any account
 
@@ -148,6 +148,8 @@ Status: decided, 2026-12-20
 
 **Outcome.** 2026-12-21: the first deploy of the infrastructure stack of stage `dev`, by the workflow Infrastructure up, passed with the rights in the template as they were, and Infrastructure down deleted the stack; no right had to be added. The server stack has not been deployed yet, so its rights are untried.
 
+2026-12-21: the first deploy of the server stack, by the workflow Deploy server, passed as well: the Lambda, its two permissions and its function URL were created with the rights as they were, and no right had to be added. Still untried: deleting the server stack, and a deploy that updates a stack that exists.
+
 ## D-32: Deploys run in GitHub Actions as a permanent deployer user that the admin creates once
 
 Status: decided, 2026-12-21
@@ -168,6 +170,8 @@ Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12
 2026-12-21: `deployer-up` is renamed `deployer-create` and `deployer-down` is renamed `deployer-delete`, and `up` runs only in GitHub Actions (D-48); `up` no longer runs `cdk deploy --all`, and `down` no longer asks the admin to confirm (P-22).
 
 **Outcome.** 2026-12-21: the first runs as the deployer, Infrastructure up and Infrastructure down, worked on the first try.
+
+2026-12-21: the deployer also deploys from the owner's Mac: Infrastructure up and Deploy server ran as the deployer on the self-hosted runner (D-57), with the keys from the environment `aws`, and both passed.
 
 ## D-35: The database is Aurora Serverless v2 PostgreSQL, not DynamoDB
 
@@ -203,7 +207,7 @@ Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12
 
 2026-12-21: the deploy role's CloudFormation actions name the two stacks `neo-<stage>-infra` and `neo-<stage>-server` exactly, in place of `neo-<stage>-service` (D-49). The recipes are `deployer-create`, `deployer-rotate`, `deployer-delete`, `up` and `down` (D-48).
 
-**Outcome.** Nothing yet.
+**Outcome.** 2026-12-21: both stacks of stage `dev` were created through the stage's CDK roles with the first list of rights: the role `neo-dev-server`, which the execution policy lets a stack create only with the boundary, its log group, the Lambda and its function URL. No right was added (D-25).
 
 ## P-13: The deployer's keys live in the GitHub environment aws, usable from main only
 
@@ -222,7 +226,7 @@ Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12
 
 2026-12-21: three workflows read the environment `aws`, not one: `infrastructure-up.yml`, `infrastructure-down.yml` and `deploy-server.yml` replace `deploy.yml` (D-48, P-22). Each gives the keys to the one step that runs its recipe.
 
-**Outcome.** Nothing yet.
+**Outcome.** 2026-12-21: the three AWS workflows have run from `main` in the environment `aws`. In the log of Deploy server the step that runs `just server deploy` got the keys, masked, and the region and the stage from the environment's variables; the account id in the stack's ARN is masked too, by the optional secret `AWS_ACCOUNT_ID`.
 
 ## P-14: The first deploy is a skeleton behind a public function URL, and just aws up also runs from the owner's machine
 
@@ -241,7 +245,7 @@ Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12
 
 **Changed.** 2026-12-21: `just aws up` no longer runs on the owner's machine: it runs as the deployer in GitHub Actions only, and refuses to run without the deployer's keys or with a profile (D-48). The one stack `neo-<stage>-service` becomes two, `neo-<stage>-infra` and `neo-<stage>-server` (D-49), and the workflow `deploy` becomes three (P-22). The skeleton itself, the Lambda with `GET /health` behind a public function URL, stays.
 
-**Outcome.** Nothing yet.
+**Outcome.** 2026-12-21: the skeleton is deployed in stage `dev`. Deploy server, started by hand, created the stack `neo-dev-server`, and its function URL, looked up from the admin's machine with a read-only call, answers `GET /health` with `200` and `neo-server 0.1.0`, and another path with `404`. Of what *Agreed* calls done, one part is untried: removing the deployer after `down` and finding nothing of the project left in the account.
 
 ## P-15: The database pauses to zero and is private in a VPC, and the Lambda reaches AWS STS over IPv6, with an STS endpoint as the fallback
 
@@ -279,6 +283,8 @@ Spec: "Deploy commands: the deployer, the infrastructure and one deploy per app:
 
 **Outcome.** 2026-12-21: the first runs of `just aws up` and `just aws down`, in their workflows on GitHub's machines, deployed and deleted only the infrastructure stack, as the deployer and with no profile.
 
+2026-12-21: the first run of `just server deploy`, in the workflow Deploy server on the owner's Mac, deployed only the server stack, as the deployer and with no profile; `just aws up` ran there as well and deployed only the infrastructure stack.
+
 ## D-49: The server is a CDK stack of its own, apart from the infrastructure stack
 
 Status: decided, 2026-12-21
@@ -295,6 +301,8 @@ Spec: "Deploy commands: the deployer, the infrastructure and one deploy per app:
 **Changed.** Nothing yet.
 
 **Outcome.** 2026-12-21: the infrastructure stack `neo-dev-infra` was deployed and deleted on its own, with no server stack: Infrastructure down found `neo-dev-server` not deployed and went on to the infrastructure stack.
+
+2026-12-21: the server stack `neo-dev-server` was deployed on its own, after the infrastructure stack and by another workflow: the Lambda, its two permissions and its function URL, in 24 seconds of `cdk deploy`, against the "about a minute per deploy" the decision counted on. That was a first deploy; one that updates the stack is untried.
 
 ## P-22: The names, the workflows and the rules of the three levels
 
@@ -315,6 +323,8 @@ Spec: "Deploy commands: the deployer, the infrastructure and one deploy per app:
 
 **Outcome.** 2026-12-21: `cdk destroy` treats a stack that is not deployed as success: the first run of Infrastructure down printed `neo-dev-server: not deployed, nothing to destroy`, then deleted `neo-dev-infra`. The architecture file and the skill `deploying-aws-infra` no longer call this to be confirmed.
 
+2026-12-21: call (j) held on the first deploy of the server stack: `cdk deploy --exclusively` deployed that stack alone, and the Lambda was created with the role `neo-dev-server`, found by its fixed name. Call (h) was not needed, because no right was missing. `down` has not yet deleted a server stack that exists.
+
 ## D-55: Deploy server runs on the self-hosted runner on the owner's Mac
 
 Status: decided, 2026-12-21
@@ -329,7 +339,7 @@ Status: decided, 2026-12-21
 
 **Changed.** 2026-12-21: Infrastructure up, Infrastructure down and Validate run on the runner as well (D-57), which supersedes the part of this decision that kept Infrastructure up and down on `ubuntu-latest`.
 
-**Outcome.** Nothing yet.
+**Outcome.** 2026-12-21: the first run of Deploy server on the runner passed in 33 seconds for the whole job. `cargo` found the server already built and finished in 0.1 seconds, because Validate had built the zip in the same checkout two minutes earlier, and no tool was installed: the reason of the decision held.
 
 ## P-24: Deploy server reaches the runner by the label neo-deploy, keeps its checkout, and the runner starts without the admin's profile
 
@@ -347,7 +357,7 @@ Status: proposed, 2026-12-21
 
 **Changed.** 2026-12-21: Infrastructure up and down ask for `neo-deploy` too, and Validate for a third label, `neo-validate` (P-25).
 
-**Outcome.** Nothing yet.
+**Outcome.** 2026-12-21: Deploy server reached `neo-mac` by the label `neo-deploy`, the kept checkout gave it the finished build, and its deploy step got the region and the stage from the GitHub environment.
 
 ## D-57: Every workflow runs on the self-hosted runner on the owner's Mac
 
@@ -365,6 +375,8 @@ Status: decided, 2026-12-21
 
 **Outcome.** 2026-12-21: the first run on the runner, Infrastructure up on commit 9b79378, failed at its first `run` step with exit code 126, before any AWS call. The runner lives in `github-runner/` inside the folder `NeO Gallery`, so the path of the script a step runs has a space, and bash got it as two words (`/Users/.../NeO: is a directory`). No workflow can pass on the runner until that is fixed.
 
+2026-12-21: after the project folder was renamed `NeO_Gallery` (D-47), the next runs on the runner passed, all on commit 35e0dbb: Infrastructure up in 51 seconds, Validate in 61 and Deploy server in 33, each for the whole job. Infrastructure down has not run on the runner yet.
+
 ## P-25: The AWS workflows ask for neo-deploy and Validate for neo-validate
 
 Status: proposed, 2026-12-21
@@ -381,4 +393,4 @@ Status: proposed, 2026-12-21
 
 **Changed.** Nothing yet.
 
-**Outcome.** Nothing yet.
+**Outcome.** 2026-12-21: Validate reached the runner by `neo-validate`, and Infrastructure up and Deploy server by `neo-deploy`; in each the step that checks the Mac's tools passed.
