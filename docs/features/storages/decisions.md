@@ -49,3 +49,37 @@ Status: proposed, 2026-12-19
 **Changed.** Nothing yet.
 
 **Outcome.** Nothing yet.
+
+## D-33: A storage bucket is created by hand, and the repository holds the permission files and a guide
+
+Status: decided, 2026-12-21
+Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12-21-delivery-deploys-and-releases.md`, kept out of git by D-31
+
+**Before.** The architecture file at e5bd7f1 described a "Storage stack, deployed once per storage, in any AWS account. `[proposed]`" (P-03), holding the S3 bucket for the files, a CORS configuration that lets the web version reach the bucket directly, a role for temporary access through which the server issues one-hour keys, and a limited policy for direct connection, so that long-lived keys can see that bucket only. "For personal use both stacks live in one account."
+
+**Decision.** The owner decided on 2026-12-21 that a storage bucket is created by hand. The repository holds the permission files to copy and a setup guide, and the guide is written together with the owner, from the owner's screenshots. The alternative was the storage stack of P-03, deployed by the CDK app once per storage. The owner's reason is not recorded.
+
+**Agreed.** There is no storage stack in the CDK app; it has one stack, the service. The work is stage 2, with a spec of its own, and needs the key-issuing role of the account feature and a session with the owner. As the spec sketches it, `infrastructure/aws/storage/` holds `bucket-policy.json`, which lets the server's key-issuing role into this bucket and nothing else; `cors.json`, which lets the web version reach the bucket; a policy for the long-lived keys of a direct connection, limited to this bucket; and `README.md`, the guide, step by step with screenshots. A storage may sit in another AWS account than the service.
+
+**Done.** Nothing yet.
+
+**Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.
+
+## D-34: Everything is built for AWS S3 first; Cloudflare R2 through an account comes after
+
+Status: decided, 2026-12-21
+Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12-21-delivery-deploys-and-releases.md`, kept out of git by D-31
+
+**Before.** The architecture file at e5bd7f1 said: "Temporary keys are issued by AWS STS, so the account connection works with AWS S3. A direct connection works with any S3-compatible storage. `[proposed]`" Nothing named Cloudflare R2.
+
+**Decision.** The owner decided on 2026-12-21 that everything is built for AWS S3 first, and that Cloudflare R2 through an account comes after S3 is complete. The alternatives and the reason are not recorded.
+
+**Agreed.** R2 keeps working through a direct connection, as any S3-compatible storage does. R2 through an account needs a second way to issue one-hour keys, Cloudflare's API instead of AWS STS, so the key issuer in the server is written behind one interface, where a second one can be added later. The architecture file lists R2 through an account under "Deferred".
+
+**Done.** Nothing yet.
+
+**Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.

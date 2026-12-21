@@ -5,7 +5,8 @@ How NeO Gallery is built, as it stands now. The history of why, decision by deci
 file; when they disagree with it, this file wins.
 
 **State (2026-12-19):** the repository is a skeleton. Folders, commands, scripts and empty Rust
-crates exist. The desktop, web and Android apps and the CDK app are not generated yet.
+crates exist. The desktop, web and Android apps, the CDK app and the GitHub workflows are not
+generated yet.
 
 Every statement that is a choice carries a status:
 
@@ -37,8 +38,8 @@ and view them. It runs as a desktop app (macOS, Windows), an Android app and a w
 | Viewing | Opening one photo or video and showing it in the app. |
 | Thumbnail | A small image shown in a file list instead of the file name. |
 | Bucket layout | Where folders, thumbnails and metadata live inside a bucket. |
-| Admin | The owner of an AWS account, signed in through AWS SSO. |
-| Deployer | A role that exists only while a deploy runs. |
+| Admin | The owner of an AWS account, signed in through AWS SSO on their own machine. Sets up each stage's deployer once. |
+| Deployer | The IAM user `neo-<stage>-deployer` that deploys from GitHub Actions. It can only hand work to the stage's CDK roles. |
 | Stage | The name of one deployment, for example `dev`. |
 
 "Preview" is ambiguous in this project and is not used: say *viewing* or *thumbnail*.
@@ -132,18 +133,20 @@ All `[decided]` unless marked.
 │   ├── ui/               React screens shared by desktop and web
 │   └── platform/         "what the platform can do" interface, with Tauri and web implementations
 ├── infrastructure/aws/
-│   ├── permissions/      the deployer's permission set (CloudFormation)
-│   ├── app/              CDK app: service stack and storage stack
+│   ├── permissions/      the deployer user, the stage's CDK bootstrap, the execution policy and the boundary (CloudFormation)
+│   ├── app/              CDK app: the service stack
 │   └── scripts/          sh scripts behind `just aws ...`
 ├── scripts/              repo-wide scripts: deps.sh, check-agents.sh, check-docs.sh, pre-commit.sh, graph-rebuild.sh, tests/
 ├── dependencies          the tools the project needs, by group and system
 ├── docs/                 feature catalog, decision history; specs and plans, out of git
+├── .github/workflows/    GitHub Actions workflows, each started by hand
 ├── .githooks/            tracked git hooks; each calls a script in scripts/
 ├── .agents/              this file, rules, skills and roles for coding agents
 └── justfile              the single entry point for every command
 ```
 
-A package cannot be named `core`: that is the name of Rust's built-in library.
+A package cannot be named `core`: that is the name of Rust's built-in library. The infrastructure
+folder is `infrastructure/`, not `infra/`. (D-39) `[decided]`
 
 ### The core (`crates/core`) `[proposed]`
 
@@ -186,8 +189,15 @@ Locally it runs as a plain program from the same code. It is packaged as a zip b
 `cargo lambda`, not as a container: faster cold start, no Docker on the developer's machine, no
 image registry in AWS.
 
-AWS was chosen over Vercel at equal cost (about $0 a month for one user) because the server, the
-database, sign-in and the bucket then deploy together and need no third-party service.
+AWS was chosen over Vercel at equal cost because the server, the database, sign-in and the
+storage then live in one cloud and need no third-party service. What it costs is under "AWS".
+
+**Database.** Accounts and the storages attached to them are kept in PostgreSQL on Aurora
+Serverless v2, which pauses to zero when idle; not DynamoDB. (D-35) `[decided]` It is private in a
+VPC: the Lambda joins the VPC and reaches AWS STS over IPv6 through an egress-only gateway, with an
+STS VPC endpoint as the fallback. No NAT gateway and no public address. (P-15) `[proposed]` The
+first request after a pause waits up to about 15 seconds, so the Lambda's timeout and the clients'
+sign-in allow for it. None of it is built yet: it comes with the account feature.
 
 ## Invariants
 
@@ -208,7 +218,7 @@ The rules that keep the design intact. Each names what catches a violation: a co
 | I-10 | Apps do not depend on each other. Shared code lives in `crates/` and `packages/`. | `[review]` |
 | I-11 | Shared UI runs in Chrome 109 and Firefox ESR 115. | `[review]`, later a lint |
 | I-12 | Long-lived keys never reach a browser. Keys that come from an account are temporary and leave the device on sign-out. | `[review]` |
-| I-13 | Deploy rights exist only while a deploy runs, and deploys run as the deployer, never as the admin. | `just aws deploy` |
+| I-13 | Every deploy goes through this stage's CDK roles. The deployer user can do nothing but hand work to them, their rights are exact lists with no wildcard, and every role a stack creates carries the permissions boundary. | `[review]`, later a test of the synthesized template |
 | I-14 | No AWS account id, region or absolute path in code. | `[review]` |
 | I-15 | Every script is POSIX sh and quotes its paths. | `sh -n`, `[review]` |
 
@@ -225,7 +235,9 @@ The rules that keep the design intact. Each names what catches a violation: a co
 - **Shell.** Every recipe and script is POSIX sh. `[decided]` On Windows it runs in Git Bash. `[proposed]`
 - **Desktop builds.** `just desktop build` builds for the system it runs on: the macOS app on macOS, the Windows app on Windows.
 - **Language.** Code, comments, commit messages and all documentation are in English. `[decided]`
-- **Signing.** None for now: only the owner installs the apps. Revisit before giving an app to anyone else. `[decided]`
+- **Signing.** No operating-system signing of the desktop app for now: only the owner installs the
+  apps. Revisit before giving an app to anyone else. (D-24) `[decided]` When releases are built,
+  Android gets one permanent signing key (D-38) and the Tauri updater a key of its own (D-37). `[decided]`
 - **Tools.** The `dependencies` file is a table: group, command, package on macOS, package on
   Windows. `scripts/deps.sh` checks or installs a group. `[decided]` for one file, `[proposed]` for its format.
 - **Commit harness.** The review of the staged change is the skill `committing-changes`: the change
@@ -253,54 +265,133 @@ The rules that keep the design intact. Each names what catches a violation: a co
 
 ## AWS
 
-The CDK app describes two stacks. The account and region come from an AWS CLI profile named in
-`.env`, which is not committed. `[decided]`
+The CDK app describes one stack, the service; a storage bucket is made by hand, not by a stack.
+The account and region come from an AWS CLI profile named in `.env`, which is not committed.
+`[decided]` In GitHub Actions they come from the deployer's keys and the variable `AWS_REGION` of
+the GitHub environment `aws`. (P-13) `[proposed]`
 
-**Service stack**, deployed once. `[proposed]`
+**Service stack** `neo-<stage>-service`, deployed once per stage. `[proposed]` (P-04)
 
-| Part | Purpose |
-|---|---|
-| Lambda | the account server |
-| DynamoDB | accounts and the storages attached to them |
-| Cognito | sign-in; one user for now, registration closed |
-| S3 + CloudFront | hosting of the web version |
+| Part | Purpose | When |
+|---|---|---|
+| Lambda `neo-<stage>-server`, a zip, with a public function URL and its own log group | the account server | stage 1: a skeleton that answers `GET /health` with its version (P-14) `[proposed]` |
+| Aurora Serverless v2, PostgreSQL, private in a VPC | accounts and the storages attached to them | with the account feature (D-35) `[decided]`, (P-15) `[proposed]` |
+| Cognito | sign-in; one user for now, registration closed | with the account feature (P-04) `[proposed]` |
+| S3 + CloudFront | hosting of the web version | with the web version (P-02, P-04) `[proposed]` |
 
-**Storage stack**, deployed once per storage, in any AWS account. `[proposed]`
+**Storages.** A storage bucket is created by hand, in any AWS account. The repository will hold
+the permission files to copy and a setup guide, written with the owner from the owner's
+screenshots. (D-33) `[decided]` None of it is written yet. Everything is built for AWS S3 first;
+R2 through an account is deferred. (D-34) `[decided]`
 
-| Part | Purpose |
-|---|---|
-| S3 bucket | the files |
-| CORS configuration | lets the web version reach the bucket directly |
-| Role for temporary access | the server issues one-hour keys through it |
-| Limited policy for direct connection | long-lived keys can see this bucket only |
+### Access: an admin, a deployer user and the stage's CDK roles
 
-For personal use both stacks live in one account.
-
-### Access: an admin and a temporary deployer `[decided]`
+Deploys run in GitHub Actions as the deployer. The admin signs in through the
+browser on their own machine and runs one script, which creates the deployer user and shows its
+keys once; the owner pastes them into GitHub. The deployer may do only what the stacks need.
+(D-32) `[decided]`
 
 | Level | What it is | When it exists |
 |---|---|---|
-| Admin | the account owner, signed in through AWS SSO with MFA | always |
-| Deployer | a role with the exact rights the stacks need | only between `permissions-up` and `permissions-down` |
+| Admin | the account owner, signed in through AWS SSO with MFA, on their machine | always |
+| Deployer | an IAM user `neo-<stage>-deployer` with one access key | from `deployer-up` until `deployer-down` |
+| CDK roles | three roles of this stage's bootstrap: deploy, file upload, and the one CloudFormation works as | from `deployer-up` |
 
-```
-just aws login              # the admin signs in through the AWS CLI
-just aws permissions-up     # the admin creates the deployer role
-just aws up                 # the deployer deploys the stacks
-just aws permissions-down   # the admin deletes the deployer role
-just aws deploy             # all three; the rights are removed even if the deploy fails
-just aws down               # destroy the stacks
-```
-
-The deployer's permission set is a separate CloudFormation template applied with the AWS CLI.
-`[proposed]` The deployer itself only hands work to the roles created by `cdk bootstrap`; what the
-stacks may create is limited by the execution policy given to that bootstrap, which is not written yet.
+The deployer can do nothing but hand work to the CDK roles: its whole policy is to assume this
+stage's deploy role and file-upload role, by their exact names, and to read this stage's bootstrap
+version parameter. The bootstrap is the project's own template, cut down from the stock CDK one,
+one per stage: the asset bucket for the Lambda zip, the deploy role (CloudFormation actions on the
+stacks `neo-<stage>-*` only), the file-upload role (writes to that bucket only), the role
+CloudFormation works as, and the version parameter. It has no lookup role, no image role and no
+container registry. What a stack may create is the execution policy `neo-<stage>-cdk-execution`,
+attached to the role CloudFormation works as. Every role a stack creates carries the permissions
+boundary `neo-<stage>-boundary`. The execution policy denies removing a boundary from a role and
+denies changing or deleting the boundary and the execution policy themselves, and it lets a role
+be passed only to Lambda and only when the role is named `neo-<stage>-*`. Every resource the
+project creates is named `neo-<stage>-...`. (P-12) `[proposed]`
 
 Permissions are exact from the first deploy: every action is listed and scoped, with no wildcards.
-The first deploys will fail until the list is complete, and each failure adds one action. `[decided]`
+The first deploys will fail until the list is complete, and each failure adds one action to the
+template, after which `deployer-up` and `up` run again. (D-25) `[decided]`
 
-**Cost.** The service fits inside AWS's permanent free limits. The one real cost is storing the
-photos: about $0.023 per GB a month, roughly $2.30 for 100 GB.
+The deployer's keys are secrets of the GitHub environment `aws`, which only the branch `main` may
+use; the environment also holds the variables `AWS_REGION` and `NEO_STAGE`. (P-13) `[proposed]` A
+key is printed to the terminal once and written nowhere else: not to a file, a stack output, a log
+or git. (P-12) `[proposed]`
+
+```
+just aws login             # the admin signs in through the browser
+just aws whoami            # show which AWS identity the scripts would use
+just aws deployer-up       # the admin: policies, bootstrap and user; a new key is printed once
+just aws deployer-rotate   # the admin: a new key, printed once; the old one goes once the new one is in GitHub
+just aws deployer-down     # the admin, asks first: refuses while the service stack exists
+just aws up                # the deployer in Actions, or the admin locally: cdk deploy --all
+just aws down              # the admin, asks first: cdk destroy --all
+```
+
+The recipe names and what each does are the author's (P-12) `[proposed]`; that `up` also runs
+from the owner's machine is P-14 `[proposed]`. `deployer-up` is safe to run again: a second run
+updates the policies and prints no key. `up` needs no profile when `AWS_ACCESS_KEY_ID` is set, so
+the same script runs in Actions and locally.
+
+The scripts in `infrastructure/aws/scripts` still carry out the superseded flow of D-12
+(`permissions-up`, `up`, `permissions-down`, `deploy`) until they are replaced, and the
+`deployer-*` recipes do not exist yet.
+
+### GitHub Actions
+
+Every workflow is started by hand: its one trigger is `workflow_dispatch`, and none runs on a push,
+a pull request, a tag or a schedule. Every third-party action is pinned to a commit. (D-40)
+`[decided]` A check that fails on any other trigger comes with the workflows. (P-17) `[proposed]`
+
+- **validate**, started on any branch, runs `just ci`, builds the Lambda zip and runs `cdk synth`.
+  It uses no secret and changes nothing. (D-41) `[decided]`
+- **deploy**, in the environment `aws`, so from `main` only, builds the Lambda zip and runs
+  `just aws up`. It does not run `validate` first. (D-32) `[decided]`
+
+Because nothing runs on a pull request, GitHub cannot refuse a merge for failing checks. The checks
+before a merge are the pre-commit hook, `just ci` on the machine, and `validate` when the owner
+starts it.
+
+**Cost.** About $0 a month until the database exists. The database then adds a few dollars a
+month, because it pauses when idle; about $44 a month if it never paused (D-35). The one other real
+cost is storing the photos: about $0.023 per GB a month, roughly $2.30 for 100 GB.
+
+## Releases
+
+Planned: nothing here is built yet. It needs the desktop and Android apps, and gets a spec of its own.
+
+The repository is public, and its GitHub Releases carry the apps. (D-36) `[decided]` Each app has
+its own version and its own release workflow, started by hand like every workflow, which releases
+that app from the commit it is run on. (D-42) `[decided]`
+
+| Workflow | Runs on | Publishes |
+|---|---|---|
+| `release-android.yml` | a GitHub runner | the APK |
+| `release-desktop-windows.yml` | a GitHub Windows runner | the Windows installer |
+| `release-desktop-macos.yml` | the owner's own Mac, registered as a self-hosted runner (D-44) `[decided]` | the macOS bundle |
+
+The web version has no release: it changes when it is deployed.
+
+- **Names.** A release is named by its date and time in the Ukrainian format, not by a number such
+  as `v1.2`. (D-43) `[decided]` The workflow makes the tag itself when it starts,
+  `<app>-DD.MM.YYYY-HH.MM` in Kyiv time, for example `android-21.12.2026-14.30`, shown as
+  "Android 21.12.2026 14:30". The version inside the app is a number from the same moment that
+  sorts by time. Nobody types a tag or a version, and none is stored in the repository. (P-16) `[proposed]`
+- **Update feed.** One release with the fixed tag `update-feed` holds one file per app and
+  platform: `android.json`, `desktop-windows-x86_64.json`, `desktop-darwin-aarch64.json`. A release
+  workflow publishes its dated release, then replaces its own file there. (P-16) `[proposed]`
+- **Desktop.** The Tauri updater checks on start, asks, downloads, verifies the updater signature,
+  installs and restarts. It reads the file of its own platform. (D-37) `[decided]`
+- **Android.** As the owner's NeO app does: the app checks the feed when it is opened and every six
+  hours in the background, shows that an update exists, and on "Update" downloads the APK, checks
+  its SHA-256 against the feed and hands it to the system installer, which keeps the app's data.
+  The first install is by hand, from the release page. (D-38) `[decided]`
+- **Keys.** The desktop app stays unsigned for the operating system (D-24). The Tauri updater has
+  a key of its own, and the APK is signed with one permanent key of NeO Gallery's own, because a phone
+  refuses an update signed with another key; the workflow refuses such an APK. (D-37, D-38) `[decided]`
+- **Self-hosted runner.** Registered to this repository alone and used by one workflow. It is safe
+  in a public repository only because no workflow can be started by a pull request. (D-44, D-40) `[decided]`
 
 ## The web version on Windows 7
 
@@ -325,8 +416,8 @@ The full record of each one is in [docs/](../docs/README.md), next to the featur
 None that block the work. Three items are still to be worked out when their turn comes:
 
 1. **The format of the metadata files under `.neo/`**, when albums, tags and search are built (D-22).
-2. **The exact list of deployer permissions** and the execution policy for `cdk bootstrap`. The
-   approach is decided (D-25); the list itself is written during the first deploy.
+2. **The exact statements of the execution policy and the boundary**, found during the first
+   deploys. The approach is decided (D-25), and so is the access model (D-32, P-12).
 3. **HEVC video on clients that cannot play it.** For now it is offered as a download. Transcoding
    is not planned.
 
@@ -334,3 +425,7 @@ None that block the work. Three items are still to be worked out when their turn
 
 - **Thumbnail speed on the Windows 7 machine.** Deferred by the owner on 2026-12-19. Build as if
   there is no problem: no measurement, no off switch. Revisit when the web version runs on that machine.
+- **Cloudflare R2 through an account.** Deferred by the owner on 2026-12-21: everything is built for
+  AWS S3 first, and R2 through an account comes after S3 is complete. Meanwhile R2 works through a
+  direct connection, as any S3-compatible storage does, and the server's key issuer is written
+  behind one interface, so that a second issuer on Cloudflare's API can be added. (D-34) `[decided]`

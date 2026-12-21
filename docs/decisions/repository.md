@@ -113,3 +113,88 @@ Status: decided, 2026-12-20
 **Changed.** Nothing yet.
 
 **Outcome.** Nothing yet.
+
+## D-36: The repository is public, and its GitHub Releases carry the apps
+
+Status: decided, 2026-12-21
+Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12-21-delivery-deploys-and-releases.md`, kept out of git by D-31
+
+**Before.** The repository `Nazar-Brunarskyi/neo-gallery` on GitHub was private. The architecture file at e5bd7f1 said nothing about where the apps are published; under "Tooling" it said "**Signing.** None for now: only the owner installs the apps."
+
+**Decision.** The owner decided on 2026-12-21 that the repository becomes public and that releases are published in it. Three approaches were weighed for where releases live. A is this repository, made public: one place, and GitHub Actions minutes are free, but the code and its history are public. B is a separate public repository that holds only releases: the code stays private, at the price of two repositories and a token between them. C is a token inside the app that reads a private repository: the token gives read access to the code to anyone with the binary, and it expires. The owner chose A.
+
+**Agreed.** The switch is the first task of the work, because the GitHub environment `aws` (P-13) and free Actions minutes both depend on it. Before the switch, the history is checked again over every branch and tag that exists on GitHub: no key, no `.env`, no personal address or path. Once public, the history stays public. The apps and their update files are published as GitHub Releases of this repository; how is recorded in [the release decisions](releases.md) (D-37, D-38, D-42, D-43, D-44, P-16).
+
+**Done.** 2026-12-21: the history of every branch and tag on GitHub was checked and held no key, no `.env` and no personal address or path, and the repository was made public; `gh repo view` confirmed it.
+
+**Changed.** 2026-12-21: the code and its whole history are public, including the commits that `refs/pull/1/head` still keeps (see *Outcome* of D-31 in [the process decisions](process.md)).
+
+**Outcome.** Nothing yet.
+
+## D-39: The folder infra/ is named infrastructure/
+
+Status: decided, 2026-12-21
+Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12-21-delivery-deploys-and-releases.md`, kept out of git by D-31
+
+**Before.** The infrastructure lived in `infra/aws/`. The architecture file at e5bd7f1 showed `infra/aws/` under "Components", with `permissions/`, `app/` and `scripts/`, and named the zone `aws` (`infra/aws/`) under "Tooling".
+
+**Decision.** The owner decided on 2026-12-21 that the folder `infra/` is renamed `infrastructure/`. The alternatives and the reason are not recorded.
+
+**Agreed.** Only the folder changes. The zone is still called `aws` and the recipes are still `just aws ...`. The names `infra` that are not the folder stay: the tool group `infra` in `dependencies`, the rule file `infra.md`, the skill `deploying-aws-infra` and the role `infra-engineer`. The decision entries written before the rename keep the old path `infra/` in their text, because *Before*, *Decision* and *Agreed* are never edited. The rename is its own commit, the first of the work, so that every later diff is readable.
+
+**Done.** 2026-12-21: commit df92689 moved the folder with `git mv` and replaced the path in the root `justfile`, `pnpm-workspace.yaml`, `.env.example`, `README.md`, `AGENTS.md`, `.agents/ARCHITECTURE.md`, the rules `infra.md`, `server.md` and `tooling.md`, the skills `adding-just-recipes` and `deploying-aws-infra`, the role `infra-engineer`, and the files `AGENTS.md`, `scripts/common.sh` and `scripts/permissions-up.sh` inside the folder.
+
+**Changed.** 2026-12-21: the infrastructure lives in `infrastructure/aws/`; the zone and its recipes keep the name `aws`.
+
+**Outcome.** Nothing yet.
+
+## D-40: Every GitHub Actions workflow is started by hand
+
+Status: decided, 2026-12-21
+Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12-21-delivery-deploys-and-releases.md`, kept out of git by D-31
+
+**Before.** The repository had no `.github/` folder and no workflow. The architecture file at e5bd7f1 put the checks on the owner's machine: under "Tooling", the `pre-commit` hook runs `scripts/pre-commit.sh`, and the tests run in the commit procedure and in `just ci`.
+
+**Decision.** The owner decided on 2026-12-21 that every workflow is started by hand: none runs on a push, a pull request, a tag or a schedule. The alternatives and the reason are not recorded. The check that enforces it is the author's call P-17.
+
+**Agreed.** Every workflow has one trigger, `workflow_dispatch`: the owner opens Actions, picks the workflow, picks the branch and presses "Run workflow". GitHub shows that button only for a workflow file that is on `main`. Every third-party action is pinned to a full commit. Because nothing runs on a pull request, GitHub cannot refuse a merge for failing checks; the checks before a merge stay where they were: the pre-commit hook and `just ci` on the machine, and `validate` (D-41) when the owner starts it. The check of P-17 and an invariant I-16, "Every GitHub Actions workflow is started by hand", are added with it.
+
+**Done.** Nothing yet.
+
+**Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.
+
+## D-41: A workflow validate, started by hand on any branch, runs the tests and builds what a deploy builds
+
+Status: decided, 2026-12-21
+Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12-21-delivery-deploys-and-releases.md`, kept out of git by D-31
+
+**Before.** The repository had no workflow. The architecture file at e5bd7f1 left every check to the owner's machine: the pre-commit hook, and `just ci`.
+
+**Decision.** The owner decided on 2026-12-21 that a workflow `validate`, started by hand on any branch, runs all the tests and builds everything a deploy or a release would build, so that the owner can look before deploying. The alternatives are not recorded.
+
+**Agreed.** `.github/workflows/validate.yml` runs on the branch the owner picked. It installs the tools, runs `just ci`, builds the Lambda zip and runs `cdk synth`. It uses no secret and changes nothing anywhere. As the apps appear, it builds them too. There are no Docker images to build, because the Lambda is a zip (D-10). The deploy workflow does not run `validate` first; the owner runs it when they want to look before deploying. How the workflows install tools is left to the builder.
+
+**Done.** Nothing yet.
+
+**Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.
+
+## P-17: A check fails when a workflow has a trigger other than a start by hand
+
+Status: proposed, 2026-12-21
+Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12-21-delivery-deploys-and-releases.md`, kept out of git by D-31
+
+**Before.** The repository had no workflow and no check of workflow files. The commit hook ran `sh -n`, `check-agents`, `check-docs` and the lint of the touched zones.
+
+**Decision.** A call of the author, which the owner may overturn: a check fails when a workflow file has any trigger other than a start by hand, and it runs in `just ci` and in the pre-commit hook. D-40 is then enforced, not remembered. It is also what makes a self-hosted runner safe in a public repository (D-44): a pull request from a fork can never start a run. No other approach is recorded.
+
+**Agreed.** `scripts/check-workflows.sh`, behind a recipe `just check-workflows`, fails when a file under `.github/workflows/` names any trigger other than `workflow_dispatch`. It joins `just ci` and the pre-commit hook, and has tests under `scripts/tests/`. A new invariant records it: "I-16: Every GitHub Actions workflow is started by hand." The script, the recipe and the invariant are added with it.
+
+**Done.** Nothing yet.
+
+**Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.

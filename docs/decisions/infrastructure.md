@@ -52,7 +52,7 @@ Status: decided, 2026-12-19
 
 ## D-12: Deploys use a permanent admin and a temporary deployer
 
-Status: decided, 2026-12-19
+Status: superseded by D-32, 2026-12-21 (decided 2026-12-19)
 
 **Before.** Nothing was built; this is part of the first design.
 
@@ -62,7 +62,7 @@ Status: decided, 2026-12-19
 
 **Done.** Commit e391999 added the permission template `infra/aws/permissions/deployer.yaml` and the scripts behind the `just aws` recipes.
 
-**Changed.** Nothing yet.
+**Changed.** 2026-12-21: superseded by D-32. Deploys run in GitHub Actions as a permanent deployer user that the admin creates once; the temporary role, `permissions-up`, `permissions-down` and `deploy` are to be removed. Until they are, the scripts in `infrastructure/aws/scripts` still carry out this flow.
 
 **Outcome.** Nothing yet.
 
@@ -110,7 +110,7 @@ Status: proposed, 2026-12-19
 
 **Done.** Nothing yet.
 
-**Changed.** Nothing yet.
+**Changed.** 2026-12-21: the storage stack is replaced by D-33. A storage bucket is created by hand, and the repository holds the permission files to copy and a guide; the CDK app has one stack, the service.
 
 **Outcome.** Nothing yet.
 
@@ -126,7 +126,7 @@ Status: proposed, 2026-12-19
 
 **Done.** Nothing yet.
 
-**Changed.** Nothing yet.
+**Changed.** 2026-12-21: DynamoDB is replaced by D-35. The database is PostgreSQL on Aurora Serverless v2, which pauses to zero; the service then costs about $0 a month until the database exists, and a few dollars a month after. The rest of the stack stays proposed.
 
 **Outcome.** Nothing yet.
 
@@ -143,5 +143,107 @@ Status: decided, 2026-12-20
 **Done.** Commit 217fcdc added the paragraph to the architecture file, changed the infrastructure rule to "No wildcard, ever, including for the first deploy", and reworded open question 5.
 
 **Changed.** The approach is decided; only the list is left open.
+
+**Outcome.** Nothing yet.
+
+## D-32: Deploys run in GitHub Actions as a permanent deployer user that the admin creates once
+
+Status: decided, 2026-12-21
+Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12-21-delivery-deploys-and-releases.md`, kept out of git by D-31
+
+**Before.** The architecture file at e5bd7f1, under "Access: an admin and a temporary deployer `[decided]`", had two levels: the admin, "the account owner, signed in through AWS SSO with MFA", and the deployer, "a role with the exact rights the stacks need", which existed "only between `permissions-up` and `permissions-down`". The flow was `just aws login`, `permissions-up`, `up`, `permissions-down`, and `just aws deploy` ran all three and removed the rights "even if the deploy fails" (D-12). Invariant I-13 read "Deploy rights exist only while a deploy runs, and deploys run as the deployer, never as the admin." Every deploy needed the admin's machine. Permissions were to be exact from the first deploy, with no wildcards (D-25).
+
+**Decision.** The owner decided on 2026-12-21 that deploys run in GitHub Actions; that the admin signs in through the browser on their machine and runs one script, which creates a deployer user, not a role, and shows its keys, and the owner pastes them into GitHub; and that the deployer may do only what the stacks need, so D-25 stays. Three approaches were weighed for how GitHub Actions gets rights in AWS. A is a permanent IAM user whose access key is stored as a GitHub secret: simple to understand and to set up by hand, but a long-lived secret exists and must be rotated by hand. B is GitHub OIDC, a role that trusts only this repository: no secret to store or rotate, but one more concept, and its trust policy must be exact. C is the temporary role of D-12, created before each deploy, which needs the admin's machine for every deploy, the very thing the owner wants to stop. The owner chose A. The reason is the owner's aim: to set the project up once from their own machine and after that never need that machine to ship. The permissions boundary and the GitHub environment limit what a leaked key can do; both are the author's calls (P-12, P-13). This supersedes D-12.
+
+**Agreed.** Of what follows, the owner chose the three points above. The rest is the author's design in sections 2, 3 and 5 of the spec, including the recipe names and what each recipe does; it stays proposed, as P-12, P-13 and P-14, which the owner may overturn. There are three levels of access: the admin, always; the deployer, an IAM user `neo-<stage>-deployer` with one access key, from `deployer-up` until `deployer-down`; and the three CDK roles of the stage's bootstrap, from `deployer-up` (P-12). The deployer has no console password. The access key is not created in a template, because a key that CloudFormation creates can be read from the stack. The recipes: `just aws login` and `just aws whoami` stay as they are; `deployer-up` (the admin) applies the templates, and when the user has no access key it creates one and prints it once, with the names of the GitHub secrets to paste it into; `deployer-rotate` (the admin) creates a new key, prints it once, and deletes the old one after the owner confirms that the new one is in GitHub; `deployer-down` (the admin, asks to confirm) refuses while the service stack exists and says to run `down` first, and otherwise deletes the user's keys, empties the asset bucket, and removes the user, the bootstrap and the policies in the order IAM allows; `up` runs `cdk deploy --all` and passes extra arguments to `cdk`; `down` (the admin, asks to confirm) runs `cdk destroy --all`. `permissions-up`, `permissions-down`, `deploy` and the function `assume_deployer` in `common.sh` are removed. `deployer-up` is safe to run again: a second run updates the policies and prints no key. A key is printed to the terminal and nowhere else: not to a file, a stack output, the log of a workflow or git. When a deploy fails for a missing right, the action goes into the template, then `deployer-up` runs, then `up` runs again (D-25). The workflow `deploy.yml` runs in the GitHub environment `aws`, builds the Lambda zip and runs `just aws up`; it does not run `validate` first. The script does not write the keys into GitHub; the owner pastes them. GitHub OIDC is not used. Invariant I-13 becomes: "Every deploy goes through this stage's CDK roles. The deployer user can do nothing but hand work to them, their rights are exact lists with no wildcard, and every role a stack creates carries the permissions boundary."
+
+**Done.** The spec stages the work by two calls of the author, which the owner may overturn. The work is done in four stages: stage 1 is this decision with the public repository, the rename, the decisions, the deployer user, the CDK app with a skeleton stack and the two workflows; stage 2 is the bucket made by hand; stage 3 is the releases; stage 4 is the rest of the service stack. Stages 2 to 4 each get a spec of their own, because they need code that does not exist yet. Stage 1 is done in two parts: built and checked without AWS on a `work/` branch, then run against the real account in a session with the owner, because the owner asked to go through the AWS and GitHub setup together and the permission list can only be finished against a real account (D-25). The plan "Delivery, Stage 1: Deploys from GitHub Actions", `2026-12-21-delivery-deploys-and-releases.md`, kept out of git by D-31, carries out stage 1. Nothing is built yet.
+
+**Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.
+
+## D-35: The database is Aurora Serverless v2 PostgreSQL that pauses to zero, not DynamoDB
+
+Status: decided, 2026-12-21
+Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12-21-delivery-deploys-and-releases.md`, kept out of git by D-31
+
+**Before.** The architecture file at e5bd7f1 listed in the service stack, as `[proposed]` (P-04), "DynamoDB | accounts and the storages attached to them". The section "The account server" said "AWS was chosen over Vercel at equal cost (about $0 a month for one user)", and the cost paragraph under "AWS" said "The service fits inside AWS's permanent free limits."
+
+**Decision.** The owner decided on 2026-12-21 that the database of the account server is PostgreSQL on Aurora Serverless v2, not DynamoDB. The alternative was DynamoDB, as proposed in P-04. The owner's reason is not recorded.
+
+**Agreed.** The database has a minimum of 0 ACU and pauses by itself when idle. It is built in stage 4, with the account feature; where it sits in the network is the author's call P-15. The prices are for us-east-1 and are confirmed for the owner's region when stage 4 is designed: $0.12 per ACU-hour, with a minimum of 0.5 ACU while awake, so each wake costs about half a cent; storage costs cents. That makes a few dollars a month when the database pauses, and about $44 a month if it never does. The first request after a pause waits up to about 15 seconds, so the Lambda's timeout and the clients' sign-in must allow for it. The claim "about $0 a month" in the architecture file becomes "about $0 until the database exists, then a few dollars".
+
+**Done.** Nothing yet.
+
+**Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.
+
+## P-12: The deployer hands work to the stage's own CDK roles, every role carries a permissions boundary, and resources are named neo-<stage>-
+
+Status: proposed, 2026-12-21
+Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12-21-delivery-deploys-and-releases.md`, kept out of git by D-31
+
+**Before.** The architecture file at e5bd7f1 said: "The deployer's permission set is a separate CloudFormation template applied with the AWS CLI. `[proposed]` The deployer itself only hands work to the roles created by `cdk bootstrap`; what the stacks may create is limited by the execution policy given to that bootstrap, which is not written yet." Its open question 2 was "The exact list of deployer permissions and the execution policy for `cdk bootstrap`". Nothing fixed how resources are named, and nothing limited the roles a stack could create.
+
+**Decision.** Five calls of the author, which the owner may overturn. The deployer user can do one thing: hand work to two CDK roles, the one that deploys and the one that uploads files; what the stacks may create is the execution policy. This is how CDK deploys anyway, and it keeps one list of rights for a deploy from GitHub and a deploy from the owner's machine. Every role a stack creates must carry a permissions boundary, because the deployer's keys sit in GitHub, and without a boundary whoever holds them can create a role with any rights. Every resource a stack creates is named `neo-<stage>-...`, so that rights can be scoped by name instead of `*`. The CDK roles come from the project's own bootstrap template, cut down from the stock one, not from a plain `cdk bootstrap`, because the stock roles break D-25: the stock deploy role has CloudFormation actions on every stack, and the stock lookup role can read the whole account, photo buckets included. Each stage has its own bootstrap, named for the stage, because `.env.example` promises several deployments in one account, and a shared bootstrap would let one stage's `deployer-up` replace another's execution policy. No other approach is recorded.
+
+**Agreed.** The deployer user's whole policy is to assume this stage's deploy role and file-upload role, by their exact names, and to read this stage's bootstrap version parameter. The bootstrap holds only what a deploy of these stacks uses: the asset bucket for the Lambda zip; the deploy role, whose CloudFormation actions are scoped to the stacks `neo-<stage>-*`; the file-upload role, which may write to that asset bucket only; the role CloudFormation works as, which carries the execution policy; and the version parameter. It has no lookup role, no image role and no container registry, because the stacks look nothing up in the account and build no images. The CDK app is told the names of these roles and of the bucket. The execution policy is a customer-managed policy, `neo-<stage>-cdk-execution`, attached to the role CloudFormation works as. For stage 1 it lists exactly what the skeleton needs: the Lambda function and its URL, its log group, its execution role, and reading the asset bucket. Every statement names its actions and scopes its resources to `neo-<stage>-*` names; where AWS offers no resource scope for an action, the statement says so in a comment and holds that action alone. Creating or changing a role is allowed only when the role carries the boundary `neo-<stage>-boundary`. The boundary lists what the service's own roles may ever do; in stage 1 that is writing logs. For the boundary to hold, the execution policy also denies removing a boundary from a role, denies changing or deleting the boundary policy and the execution policy themselves, and allows passing a role only to Lambda, and only a role named `neo-<stage>-*`. A test of the synthesized template asserts that every resource that can carry a name has one starting `neo-<stage>-`, and that every role has the boundary. Left to the builder: whether the user, the policies and the bootstrap are one template or two, whether the bootstrap is applied with `cdk bootstrap --template` or with the AWS CLI, the names of the bootstrap's roles and bucket, and any limit they impose on the length of a stage name. The exact statements of the execution policy and the boundary are found by deploying (D-25). The recipes that carry this out, `deployer-up`, `deployer-rotate`, `deployer-down`, `up` and `down` as D-32 lists them, and the rule that a key is printed once and written nowhere else, are part of this call.
+
+**Done.** Nothing yet.
+
+**Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.
+
+## P-13: The deployer's keys live in the GitHub environment aws, usable from main only
+
+Status: proposed, 2026-12-21
+Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12-21-delivery-deploys-and-releases.md`, kept out of git by D-31
+
+**Before.** The architecture file at e5bd7f1 said: "The account and region come from an AWS CLI profile named in `.env`, which is not committed. `[decided]`" Nothing ran in GitHub, and no key was stored there.
+
+**Decision.** A call of the author, which the owner may overturn: the deployer's keys are stored in a GitHub environment named `aws` that only the branch `main` may use. The repository is public, so a workflow on another branch or a fork must not reach the keys. Plain repository secrets are not used, because they would give up that limit. No other approach is recorded.
+
+**Agreed.** The owner sets the environment once, under Settings, Environments, `aws`: the secrets `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, both printed by `deployer-up`; the variable `AWS_REGION`, the same as in `.env`; and the variable `NEO_STAGE`, the same as in `.env`, which may be left out, and the scripts then use `dev`. Neither variable is a secret. The region says where in AWS the resources live; the keys do not carry it, and I-14 keeps it out of the code. The stage is part of every resource name and of the names of the CDK roles, so the workflow must use the stage that `deployer-up` was run with. The environment allows only the branch `main`. On GitHub's free plan an environment exists only in a public repository, which is one reason the repository is made public before the keys are pasted (D-36).
+
+**Done.** Nothing yet.
+
+**Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.
+
+## P-14: The first deploy is a skeleton behind a public function URL, and just aws up also runs from the owner's machine
+
+Status: proposed, 2026-12-21
+Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12-21-delivery-deploys-and-releases.md`, kept out of git by D-31
+
+**Before.** Nothing was deployed, and the CDK app did not exist. The architecture file at e5bd7f1 described a service stack of a Lambda, DynamoDB, Cognito and S3 with CloudFront, all `[proposed]` (P-04), and `just aws up` as the step in which "the deployer deploys the stacks" between `permissions-up` and `permissions-down`. `apps/server` was a stub.
+
+**Decision.** Three calls of the author, which the owner may overturn. Three approaches were weighed for what stage 1 deploys. A is a walking skeleton, the Lambda with `GET /health`: a little server code before the account feature exists, and in return the path is proved end to end and the permission list starts from a real deploy. B deploys nothing yet: the scripts and workflows are written and deployed once the server exists, so they stay untested against a real account, as they were. C is the whole service stack with a database and sign-in, which costs money and designs the account feature inside an infrastructure change. A was chosen, because the exact permission list is found by failing deploys (D-25), and a real, tiny deploy finds the first part of the list and proves the whole path from a click in GitHub to AWS. `just aws up` stays usable on the owner's machine, because finding the permission list by failing deploys is far quicker locally than through Actions, and it goes through the same bootstrap roles, so the rights are the same. The function URL is public, with no AWS authentication, because clients will call the account server from anywhere and prove who they are with a sign-in token, and `GET /health` shows only the version.
+
+**Agreed.** The CDK app in `infrastructure/aws/app/` is a TypeScript CDK app in the pnpm workspace with one stack, `neo-<stage>-service`. It holds the Lambda `neo-<stage>-server`, built for arm64 from the zip that `just server build` makes; a function URL for it; and its log group, declared as a resource of its own with a retention period, so that CDK adds no helper function for it. The account and the region come from the environment, never from code (I-14). `apps/server` answers `GET /health` with `200` and the version; it runs as a Lambda and, from the same code, as a plain local program (`just server dev`). The zone `aws` gains `lint`, `test` and `build` (`cdk synth`) and joins the root `lint` and `test`; the tests synthesize with a placeholder in place of the Lambda zip, so `lint`, `test` and the pre-commit hook need neither `cargo lambda` nor a built server. `up` needs no profile when `AWS_ACCESS_KEY_ID` is set, so the same script runs in Actions and locally. Stage 1 has no database, no sign-in, no web hosting and no second stage such as `prod`. It is done when the Deploy workflow, started by hand, deploys the skeleton, the function URL answers `GET /health`, and `deployer-down` after `down` leaves nothing of the project in the account. The log retention period and the HTTP crate of the server are left to the builder.
+
+**Done.** Nothing yet.
+
+**Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.
+
+## P-15: The database is private in a VPC, and the Lambda reaches AWS STS over IPv6, with an STS endpoint as the fallback
+
+Status: proposed, 2026-12-21
+Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12-21-delivery-deploys-and-releases.md`, kept out of git by D-31
+
+**Before.** The architecture file at e5bd7f1 described no VPC and no network for the service: its database was DynamoDB (P-04), which needs none.
+
+**Decision.** A call of the author, which the owner may overturn, recorded now because it sets the cost; it is built in stage 4. Four approaches were weighed for where the database sits. A is a public address with the Lambda outside the VPC: the simplest, but AWS documents that a connection attempt with invalid credentials still resumes a paused instance, so internet scanners would keep it awake, at about $44 a month instead of a few dollars. B keeps the database private in a VPC, with the Lambda in the VPC reaching AWS STS over IPv6 through an egress-only gateway: no extra monthly cost, and the combination is documented piece by piece but was not tested here. C is the same with an STS VPC endpoint instead of IPv6: about $7.50 a month, and certain to work. D keeps the database private with the Lambda outside the VPC, querying through the RDS Data API: no VPC work, but the server cannot use an ordinary PostgreSQL client, and running it locally needs a second code path. B was chosen, with C as the fallback if B does not work in the chosen region. A NAT gateway was not chosen: it costs about $33 a month.
+
+**Agreed.** No NAT gateway and no public address for the database. The Lambda joins the VPC.
+
+**Done.** Nothing yet.
+
+**Changed.** Nothing yet.
 
 **Outcome.** Nothing yet.

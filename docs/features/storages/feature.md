@@ -28,4 +28,4 @@ The comparison table is in [Storages](../../../.agents/ARCHITECTURE.md#storages)
 
 ## Decisions
 
-Recorded in [decisions.md](decisions.md): D-06, D-07, P-07.
+Recorded in [decisions.md](decisions.md): D-06, D-07, P-07, D-33, D-34.
