@@ -214,3 +214,48 @@ Status: decided, 2026-12-21
 **Changed.** Nothing yet.
 
 **Outcome.** Nothing yet.
+
+## D-50: The server's tests sit in their own file beside the code, and each feature is a module of its own
+
+Status: decided, 2026-12-21
+Spec: Server code layout: a folder per feature, tests in their own file beside the code (2026-12-21-server-test-files.md)
+
+**Before.** The account server had one file of routes, `apps/server/src/app.rs`, with its four tests in an inline `mod tests` block at the bottom. There was no rule on where tests or features go.
+
+**Decision.** The owner decided on 2026-12-21 that the tests of a Rust file are in a separate file named `<name>_test.rs`, in the same folder as the file they test, and that a feature of the server, such as sign-in, is a folder of its own (`src/auth/`) with its tests inside it. The options not taken are tests inline at the bottom of the file, tests in a separate `tests/` folder, and the name `auth.test.rs`. The reason is that everything of a feature, its tests included, is in one place.
+
+**Agreed.** The scope is `apps/server` only. The mechanics are the author's calls, recorded as P-23.
+
+**Done.** 2026-12-21: `/health` moved to `health.rs`, its tests to `health_test.rs` and `app_test.rs`, and the shared request helper to `testing.rs`, in commit 4872f64. The rule is in `.agents/rules/server.md`. Built in a linked worktree by subagents, as the owner asked.
+
+**Changed.** Every server feature is added as a module with its test files beside it.
+
+**Outcome.** Nothing yet.
+
+## P-23: How the server's test files and feature modules are written
+
+Status: proposed, 2026-12-21
+Spec: Server code layout: a folder per feature, tests in their own file beside the code (2026-12-21-server-test-files.md)
+
+**Before.** D-50 fixed where tests and features go, not how they are written. The server had no test file and no feature module.
+
+**Decision.** The author's calls, which the owner may overturn:
+
+- (a) A test file is declared at the end of the file it tests as `#[cfg(test)] #[path = "<name>_test.rs"] mod tests;`. `#[path]` makes the test module a child of the tested module, so it sees private items with `use super::*`; a sibling module would see only `pub(crate)` items. `#[cfg(test)]` keeps it out of the Lambda package.
+- (b) The name `auth.test.rs` is not used. A dot is not allowed in a module name, so it would work only through `#[path]` and would read as a mistake.
+- (c) A feature with one file stays one file, `src/<name>.rs`, and becomes a folder when it gets a second file. The folder's root is `mod.rs`, not `<name>.rs` beside the folder. `mod.rs` keeps everything of the feature inside its folder, which the owner asked for.
+- (d) `mod.rs` holds only module declarations and `pub fn router()`. The HTTP tests of the feature's routes go in `router_test.rs`, because a file named `mod_test.rs` says nothing.
+- (e) Each feature exposes `pub fn router() -> Router`, and `src/app.rs` only joins the routers. One place then shows every route, and each feature owns its own.
+- (f) Helpers that several test files share live in `src/testing.rs`, declared `#[cfg(test)] mod testing;` in `main.rs`. The request helper `call` moves there, so it is not copied into each test file.
+- (g) There is no `src/lib.rs` and no `tests/` folder. Tests inside the crate reach `app()` directly, and a `tests/` folder would need a `lib.rs` and is what the owner chose against.
+- (h) The rule covers `apps/server` only. `crates/` is another zone with its own role, and its crates are empty stubs, so a rule for them now would describe nothing.
+- (i) The rule is tagged `[review]`, with no automated check now. A check for an inline `mod tests {` block can be added later as a `just` recipe, when there is more than one file to check.
+- (j) The names inside a feature folder (handlers, service, repository, extractors) are not fixed now. They are designed with sign-in, the first feature that has them.
+
+**Agreed.** The owner approved the design with these calls and may overturn any of them.
+
+**Done.** 2026-12-21: `/health` was the first feature moved to this layout, in commit 4872f64.
+
+**Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.
