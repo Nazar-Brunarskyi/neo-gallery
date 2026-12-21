@@ -44,7 +44,8 @@ These apply to every task. Rules for one area are in the guides below.
 - Anything that changes a real AWS account: `just aws deployer-create`, `deployer-rotate`,
   `deployer-delete`, `up`, `down`, `just server deploy`, and any `aws` or `cdk` command that is not read-only.
 - Installing tools on the machine (`just deps-install`).
-- Registering or removing the self-hosted GitHub runner (`just runner-setup`, `just runner-remove`).
+- Registering, starting or removing the self-hosted GitHub runner (`just runner-setup`,
+  `just runner-start`, `just runner-remove`): while it runs, its jobs run as the owner's macOS user.
 - Committing, unless an approved plan lists the commit; a listed commit's fix commits are covered.
 - Pushing, always.
 - Merging a `work/` branch into `main`.
