@@ -18,9 +18,9 @@ version's hosting), the server and the web version; the web stack has not been d
 web version in `apps/web` exists: a Vite + React site that mounts the shared random number screen over the
 WebAssembly core. The desktop app in `apps/desktop` exists: a Tauri 2 app for macOS (Apple silicon)
 whose Rust side, `src-tauri` (crate `neo-desktop`), holds the core and exposes one command, over the same React screen. The Android app is not generated yet; its folder has a
-`README.md` that says how it will be created. Five GitHub workflows, Validate, Infrastructure up, Infrastructure
-down, Deploy server and Deploy web, exist. The first four have run: Validate, and the other three against stage
-`dev`, where the server was first deployed on 2026-12-21; Deploy web has not run yet. Do not assume code exists: look.
+`README.md` that says how it will be created. Six GitHub workflows, Validate, Infrastructure up, Infrastructure
+down, Deploy server, Deploy web and Release desktop macOS, exist. The first four have run: Validate, and the other three against stage
+`dev`, where the server was first deployed on 2026-12-21; Deploy web and Release desktop macOS have not run yet. Do not assume code exists: look.
 
 ## Core rules
 
@@ -82,6 +82,7 @@ just web dev              # run the web version locally; needs the two recipes a
 just web lint             # ESLint and tsc over apps/web and packages/
 just desktop dev          # run the desktop app; needs just core types first, and just server dev for the number
 just desktop build        # the macOS bundle, the .app and the .dmg, under target/aarch64-apple-darwin/release/bundle
+just desktop deploy macos # GitHub Actions only: publish the built .dmg as a dated GitHub Release
 just desktop lint         # ESLint and tsc over apps/desktop and packages/, then clippy on src-tauri
 just desktop test         # the tests of apps/desktop and packages/, and cargo test on src-tauri
 just web test             # the tests of apps/web and packages/

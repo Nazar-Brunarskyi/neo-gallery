@@ -524,7 +524,9 @@ other real cost is storing the photos: about $0.023 per GB a month, roughly $2.3
 
 ## Releases
 
-Planned: nothing here is built yet but the self-hosted runner. The rest needs the desktop and Android apps, and gets a spec of its own.
+Built so far: the self-hosted runner, `scripts/release.sh` and the workflow `release-desktop-macos.yml`
+(P-30) `[proposed]`; it has not run yet. The Windows and Android releases and the update feed are
+not built. The release workflows only publish; the apps do not update themselves yet. (D-65) `[decided]`
 
 The repository is public, and its GitHub Releases carry the apps. (D-36) `[decided]` Each app has
 its own version and its own release workflow (D-42), started by hand like every workflow (D-40).
@@ -538,6 +540,15 @@ its own version and its own release workflow (D-42), started by hand like every 
 | `release-desktop-macos.yml` | a self-hosted runner (D-44) `[decided]`: the owner's own Mac (D-47) `[decided]` | the macOS bundle |
 
 The web version has no release: it changes when it is deployed. (P-16) `[proposed]`
+
+`release-desktop-macos.yml` ("Release desktop macOS") runs on the label `neo-macos-release` in the
+GitHub environment `desktop-release`, which holds no secret yet and only limits the run to `main`;
+the Android release will use the environment `android-release` for its signing secrets. (P-30)
+`[proposed]` The workflow builds the app for Apple silicon without the token, with `CI=true` because
+the `.dmg` step cannot reach a Finder session on the runner, then `just desktop deploy macos`
+publishes the `.dmg` through `scripts/release.sh` with the workflow's own token. The version inside
+the app is `NEO_VERSION` (`YYYY.MDD.HMM`, UTC), which `apps/desktop/scripts/build.sh` refuses when it
+is not three numbers. (P-30) `[proposed]`
 
 - **Names.** A release is named by its date and time in the Ukrainian format, not by a number such
   as `v1.2`. (D-43) `[decided]` The workflow makes the tag itself when it starts,

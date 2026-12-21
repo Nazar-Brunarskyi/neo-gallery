@@ -8,6 +8,10 @@ dev: _types
 build: _types
     sh scripts/build.sh
 
+# GitHub Actions only: publish the built .dmg as a dated release (`just desktop build` first; only macos)
+deploy target: (_macos-only target) (_release-check target)
+    sh scripts/publish.sh
+
 # run the tests of the app, of the two packages it uses and of src-tauri
 test: _generated
     pnpm --filter @neo/desktop --filter @neo/platform --filter @neo/ui test
@@ -18,6 +22,16 @@ lint: _generated
     pnpm exec eslint . "../../packages"
     pnpm --filter @neo/desktop --filter @neo/platform --filter @neo/ui typecheck
     cargo clippy -p neo-desktop -- -D warnings
+
+# stop with a message unless the release target is macos
+[private]
+_macos-only target:
+    @case "{{ target }}" in macos) ;; windows) echo "The Windows release is not built yet."; exit 1 ;; *) echo "Unknown target '{{ target }}'; only macos is built."; exit 1 ;; esac
+
+# stop before building when this is not a release run or the release's inputs are missing
+[private]
+_release-check target:
+    sh "../../scripts/release.sh" desktop-macos --check
 
 # stop with a message when the core's generated TypeScript types are missing
 [private]

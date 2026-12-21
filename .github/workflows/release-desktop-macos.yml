@@ -1,0 +1,64 @@
+# Builds the macOS desktop app and publishes it as a dated GitHub Release (P-30). Started by hand
+# only (D-40); the app is released from the commit the run is started on. It does not run Validate
+# first; run that when you want to look. The repository variable NEO_SERVER_URL must hold the
+# server's address: the output ServerUrl of Deploy server.
+#
+# It runs on the self-hosted runner on the owner's Mac, by its label neo-macos-release (D-61, P-30),
+# so the run waits in the queue until the owner starts the runner with `just runner-start`. The
+# environment desktop-release only limits the run to main for now; it holds no secret yet.
+name: Release desktop macOS
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: release-desktop-macos
+
+jobs:
+  release:
+    runs-on: neo-macos-release
+    environment: desktop-release
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # Nothing after the checkout uses git credentials, so none are left on the runner.
+        # clean: false keeps target/ and node_modules/ from the last run; that is the build cache.
+        with:
+          persist-credentials: false
+          clean: false
+
+      # The Mac's own tools are not installed here: they come from `just deps-install` and are only
+      # checked.
+      - name: Check the tools
+        run: just deps-check base
+
+      - name: Install JavaScript dependencies
+        run: just install
+
+      # The app shows this moment at the bottom, and the tag, the title and the version inside the
+      # app are made from it, so it is fixed once, before the build.
+      - name: Fix the build moment
+        run: sh scripts/build-moment.sh >> "$GITHUB_ENV"
+
+      # The Rust and site builds run here, without the token, so no build script or plugin can read
+      # it. The server's address and the version go into the app. CI=true makes the .dmg step skip
+      # the Finder window arrangement: without a Finder session that can answer (the case on this
+      # runner) it fails with an AppleEvent timeout.
+      - name: Build the app
+        run: |
+          just core types
+          just desktop build
+        env:
+          CI: "true"
+          NEO_SERVER_URL: ${{ vars.NEO_SERVER_URL }}
+
+      # Only this step gets the token. The recipe never builds, so no build script sees the token:
+      # it checks the token and the server's address again, publishes the .dmg built above, and
+      # makes the tag and the release in one call, from the commit this run is on.
+      - name: Publish the release
+        run: just desktop deploy macos
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEO_SERVER_URL: ${{ vars.NEO_SERVER_URL }}

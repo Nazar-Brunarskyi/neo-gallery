@@ -39,6 +39,13 @@ jobs:
       - name: Build the web version
         run: just build-web
 
+      # CI=true makes the .dmg step skip the Finder window arrangement. Without a Finder session
+      # that can answer (the case on the self-hosted runner) it fails with an AppleEvent timeout.
+      - name: Build the desktop app
+        run: just core types && just desktop build
+        env:
+          CI: "true"
+
       - name: Build the Lambda zip
         run: just server build
 

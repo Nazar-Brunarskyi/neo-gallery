@@ -32,5 +32,6 @@ no WebAssembly (D-51).
   `target/aarch64-apple-darwin/release/bundle/`. Set `NEO_SERVER_URL` and `NEO_BUILD_MOMENT` to bake them in.
   The `.dmg` step asks Finder to arrange the window; without a Finder session that can answer it
   fails with an AppleEvent timeout, and `CI=true just desktop build` skips that step.
+- `just desktop deploy macos`: GitHub Actions only. Publishes the built `.dmg`, copied to `NeO-Gallery-<stamp>-macos-arm64.dmg`, as a dated GitHub Release through `scripts/release.sh` (P-30); it never builds, so run `just desktop build` first. `windows` stops with "The Windows release is not built yet." The workflow "Release desktop macOS" runs both in the environment `desktop-release`. `NEO_VERSION` must be three numbers separated by dots; `build.sh` refuses anything else.
 - `just desktop lint`: ESLint over this app and `packages/`, `tsc --noEmit` for the app and both packages, then `cargo clippy -p neo-desktop`.
 - `just desktop test`: the tests of the app and of both packages, then `cargo test -p neo-desktop`.
