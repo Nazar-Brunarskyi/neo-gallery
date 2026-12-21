@@ -21,12 +21,18 @@ case "$now" in
         ;;
 esac
 
-# Prints the instant formatted by date: BSD takes -r <seconds>, GNU takes -d @<seconds>.
+# Prints the instant formatted by date: BSD takes -r <seconds>, GNU takes -d @<seconds>. One probe
+# decides which, with -d so that GNU date never reads a file named like the seconds.
+if date -d @0 +%s >/dev/null 2>&1; then
+    gnu=yes
+else
+    gnu=no
+fi
 format() { # zone format
-    if TZ=$1 date -r "$now" "$2" >/dev/null 2>&1; then
-        TZ=$1 date -r "$now" "$2"
-    else
+    if [ "$gnu" = yes ]; then
         TZ=$1 date -d "@$now" "$2"
+    else
+        TZ=$1 date -r "$now" "$2"
     fi
 }
 
