@@ -144,7 +144,7 @@ All `[decided]` unless marked.
 │   └── eslint/           the project's own ESLint plugin, with its tests: `just test-lint-rules`
 ├── infrastructure/aws/
 │   ├── permissions/      deployer.yaml: the deployer user, the cut-down CDK bootstrap and the policies (CloudFormation)
-│   ├── app/              CDK app: the infrastructure stack and the server stack
+│   ├── app/              CDK app: the infrastructure stack, the server stack and the web stack
 │   └── scripts/          sh scripts behind `just aws ...`
 ├── .github/workflows/    validate.yml, infrastructure-up.yml, infrastructure-down.yml and deploy-server.yml, all started by hand only
 ├── scripts/              repo-wide scripts: deps.sh, check-agents.sh, check-docs.sh, check-workflows.sh, pre-commit.sh, graph-rebuild.sh, runner.sh, tests/
@@ -421,8 +421,8 @@ their ARN, so the execution policy's CloudFront statement covers every distribut
 account, under a comment of its own, narrowed by a stage tag where AWS allows it. (D-66) `[decided]`
 AWS allows it for a distribution: creating, tagging, reading, updating and deleting one require
 its tag `neo-stage` to be the stage. An origin access control has no tags, so its actions are
-not narrowed. The statements are split by that, each under a comment `# no resource scope:
-CloudFront`. (D-66) `[decided]`
+not narrowed. (D-66) `[decided]` The rights are five statements, split by the condition each
+action takes, each under a comment `# no resource scope: CloudFront`. (P-12) `[proposed]`
 
 The deployer's keys are secrets of the GitHub environment `aws`, which only the branch `main` may
 use; the environment also holds the variables `AWS_REGION` and `NEO_STAGE`. (P-13) `[proposed]` A
@@ -455,10 +455,10 @@ Each thing that ships will have its own deploy command: `just web deploy` (stage
 deploy macos`, `just desktop deploy windows` and `just android deploy` (stage 3, the release
 workflows of D-42). They are recorded and not built, because those apps do not exist yet. (D-48,
 P-22) `[decided]`/`[proposed]` The web's script exists: `deploy-web.sh` refuses, before any AWS
-call, without the deployer's keys, with a profile, or when `NEO_SERVER_URL` does not start with
-`https://`; with `--check` it checks only those and exits, so that a recipe can refuse before it
-builds; then it needs `apps/web/dist/index.html` and runs `cdk deploy --exclusively` of the web
-stack. (D-62) `[decided]`
+call, without the deployer's keys or with a profile, and deploys the web stack alone with `cdk
+deploy --exclusively`. (D-62) `[decided]` It also refuses when `NEO_SERVER_URL` does not start with
+`https://` or `apps/web/dist/index.html` is missing, and with `--check` it checks the keys and
+`NEO_SERVER_URL` only and exits, so that a recipe can refuse before it builds. (P-22) `[proposed]`
 
 ### GitHub Actions
 

@@ -100,6 +100,89 @@ bare_star_resources() {
     ' "$1"
 }
 
+# Prints the policy document of the resource <name> as minified JSON, the way IAM measures it:
+# ${Stage} at its longest (20 characters), a 12-digit account, a 14-character region, the
+# partition aws. Reads the subset of YAML the template uses: block maps and lists, plain or
+# quoted scalars, !Sub, !Ref Stage and ${AssetBucket.Arn}: <file> <name>
+policy_json() {
+    awk -v target="$2" '
+        function indent(s) { match(s, /^ */); return RLENGTH }
+        function esc(v) { gsub(/\\/, "\\\\", v); gsub(/"/, "\\\"", v); return v }
+        function scalar(v,    q) {
+            q = sprintf("%c", 39)
+            sub(/[ ]+#.*$/, "", v)
+            sub(/^[ ]+/, "", v)
+            sub(/[ ]+$/, "", v)
+            if (v ~ /^!Ref[ ]+Stage$/) v = stage
+            sub(/^!Sub[ ]+/, "", v)
+            if (v ~ ("^" q ".*" q "$") || v ~ /^".*"$/) v = substr(v, 2, length(v) - 2)
+            gsub(/\$\{Stage\}/, stage, v)
+            gsub(/\$\{AWS::AccountId\}/, account, v)
+            gsub(/\$\{AWS::Region\}/, region, v)
+            gsub(/\$\{AWS::Partition\}/, "aws", v)
+            gsub(/\$\{AssetBucket\.Arn\}/, "arn:aws:s3:::neo-" stage "-cdk-assets-" account "-" region, v)
+            return "\"" esc(v) "\""
+        }
+        # A block of lines at indent <ind>, from line i; leaves the next line in pos.
+        function block(i, ind,    out, key, rest, first, isList) {
+            isList = (L[i] ~ /^- /)
+            out = isList ? "[" : "{"
+            first = 1
+            while (i <= n && I[i] == ind && ((L[i] ~ /^- /) == isList)) {
+                if (!first) out = out ","
+                first = 0
+                if (isList) {
+                    rest = substr(L[i], 3)
+                    if (rest ~ /^[A-Za-z0-9:\/_.-]+:( |$)/) {
+                        L[i] = rest
+                        I[i] = ind + 2
+                        out = out block(i, ind + 2)
+                        i = pos
+                    } else {
+                        out = out scalar(rest)
+                        i++
+                    }
+                    continue
+                }
+                key = L[i]
+                sub(/:( .*)?$/, "", key)
+                rest = substr(L[i], length(key) + 2)
+                sub(/^[ ]+/, "", rest)
+                sub(/^#.*$/, "", rest)
+                if (rest == "") {
+                    out = out "\"" esc(key) "\":" block(i + 1, I[i + 1])
+                    i = pos
+                } else {
+                    out = out "\"" esc(key) "\":" scalar(rest)
+                    i++
+                }
+            }
+            pos = i
+            return out (isList ? "]" : "}")
+        }
+        BEGIN {
+            stage = "abcdefghijabcdefghij"
+            account = "123456789012"
+            region = "ap-southeast-4"
+        }
+        {
+            if ($0 ~ /^ *#/ || $0 ~ /^ *$/) next
+            if (state == 0 && $0 ~ ("^  " target ":$")) { state = 1; next }
+            if (state == 1 && $0 ~ /^ *PolicyDocument:/) { state = 2; top = indent($0); next }
+            if (state == 2) {
+                if (indent($0) <= top) { state = 3; next }
+                n++
+                I[n] = indent($0)
+                L[n] = substr($0, I[n] + 1)
+            }
+        }
+        END {
+            if (n == 0) exit 1
+            print block(1, I[1])
+        }
+    ' "$1"
+}
+
 # Passes when the command prints nothing: <label> <command...>
 expect_silent() {
     label=$1
@@ -176,6 +259,43 @@ EOF2
 expect_out "2d the check finds a bare star outside the CloudFront statement" "4: arn:\${AWS::Partition}:lambda:\${AWS::Region}:\${AWS::AccountId}:function:*
 9: arn:aws:s3:::*
 18: arn:\${AWS::Partition}:iam::\${AWS::AccountId}:role/*" bare_star_resources "$bad"
+
+# IAM refuses a managed policy over 6144 characters, whitespace not counted. Measured at the
+# longest stage, so that a stage that passes here never fails in AWS.
+cat >"$bad" <<'EOF2'
+Resources:
+  Small:
+    Properties:
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          # a comment
+          - Sid: One
+            Effect: Allow
+            Action:
+              - s3:GetObject
+            Resource: !Sub ${AssetBucket.Arn}/*
+            Condition:
+              StringEquals:
+                aws:RequestTag/neo-stage: !Ref Stage
+          - Effect: Deny
+            Action: iam:GetRole
+            Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/neo-${Stage}-x
+  Next:
+    Type: X
+EOF2
+expect_out "9 the policy is read as IAM reads it" \
+    '{"Version":"2012-10-17","Statement":[{"Sid":"One","Effect":"Allow","Action":["s3:GetObject"],"Resource":"arn:aws:s3:::neo-abcdefghijabcdefghij-cdk-assets-123456789012-ap-southeast-4/*","Condition":{"StringEquals":{"aws:RequestTag/neo-stage":"abcdefghijabcdefghij"}}},{"Effect":"Deny","Action":"iam:GetRole","Resource":"arn:aws:iam::123456789012:role/neo-abcdefghijabcdefghij-x"}]}' \
+    policy_json "$bad" Small
+for policy in ExecutionPolicy Boundary; do
+    if json=$(policy_json "$TEMPLATE" "$policy"); then
+        size=$(printf '%s' "$json" | tr -d ' \t\n' | wc -c | tr -d ' ')
+        echo "aws-permissions.test.sh: $policy is $size of 6144 characters at a 20-character stage"
+        if [ "$size" -le 6144 ]; then pass; else fail_case "9b $policy fits in 6144 characters" "it has $size"; fi
+    else
+        fail_case "9b $policy could be read from the template"
+    fi
+done
 
 if grep -qF "AWS::IAM::AccessKey" "$TEMPLATE"; then
     fail_case "3 the template creates no access key"
