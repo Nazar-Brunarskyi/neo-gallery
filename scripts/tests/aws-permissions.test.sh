@@ -143,4 +143,17 @@ else
     pass
 fi
 
+# The change set is the one up.sh names for the stage, so a stage cannot touch the change
+# sets of another.
+if grep -qF 'changeSet/neo-${Stage}-deploy/*' "$TEMPLATE"; then
+    pass
+else
+    fail_case "7 the change set is changeSet/neo-\${Stage}-deploy/*"
+fi
+if grep -nF 'changeSet/cdk-deploy-change-set' "$TEMPLATE" >"$TEST_TMP/cs"; then
+    fail_case "7b the default change set name of cdk deploy does not appear" "$(head -n 1 "$TEST_TMP/cs")"
+else
+    pass
+fi
+
 finish

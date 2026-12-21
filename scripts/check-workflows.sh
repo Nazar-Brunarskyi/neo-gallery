@@ -1,14 +1,30 @@
 #!/bin/sh
-# Checks that every GitHub Actions workflow is started by hand and nothing else.
+# Checks that every GitHub Actions workflow is started by hand and nothing else,
+# and that every third-party action is pinned. A form the check does not know
+# fails; it never passes.
 #
-# The accepted form is exactly this: a line "on:" at column 0 with nothing after
-# it, and under it, among the lines indented by exactly two spaces up to the next
-# line at column 0, only "workflow_dispatch:". Blank and comment lines are
-# skipped; deeper lines (the inputs) are not read. Any other form fails, also one
-# the check does not know.
+# Workflows are every .yml and .yaml file in .github/workflows, also one whose
+# name starts with a dot; other files there are ignored. In a workflow:
+#   - a line at column 0 is a plain, unquoted key with no space before its colon,
+#     one of name, run-name, on, permissions, env, defaults, concurrency, jobs,
+#     and each key appears at most once. A line "---" is allowed only before the
+#     first key: a second YAML document fails. No line is indented before it.
+#   - "on:" stands alone on its line, and under it, among the lines indented by
+#     exactly two spaces up to the next line at column 0, only "workflow_dispatch:"
+#     with nothing after its colon. Blank and comment lines are skipped; deeper
+#     lines (the inputs) are not read for triggers.
 #
-# The same check pins every third-party action: on a "uses:" line the text after
-# "@" must be 40 hexadecimal characters. A local action (./path) is exempt.
+# The pinning rule applies to the workflows and to every action.yml and
+# action.yaml under .github/actions, on every line but a comment line:
+#   - "uses" as a key is written "uses: <ref>", alone or after "- ". Any other
+#     form of it fails: flow style ({ uses: ... }), a quoted key, a space before
+#     the colon, another case. A line of a run script that contains "uses:"
+#     fails too; reword it.
+#   - <ref>, after removing a trailing " # comment" and surrounding quotes,
+#     matches owner/repo[/path]@<40 lowercase hexadecimal characters>, with no
+#     other "@" and no "#". A local action (./path) is exempt.
+#   - an explicit key ("? "), an alias as a key ("*name :") and a double-quoted
+#     key with an escape fail, because they can spell "uses" in another way.
 #
 # Usage: sh scripts/check-workflows.sh [root]
 #   root  the folder to check; defaults to the repository root
@@ -26,25 +42,83 @@ trap 'rm -rf "$work"' EXIT
 problems="$work/problems"
 : >"$problems"
 
-count=0
-for file in .github/workflows/*.yml .github/workflows/*.yaml; do
-    [ -f "$file" ] || continue
-    count=$((count + 1))
-    awk -v file="$file" '
+# Checks one file: <kind> <file>, where kind is "workflow" or "action".
+check_file() {
+    awk -v kind="$1" -v file="$2" '
+        BEGIN {
+            split("name run-name on permissions env defaults concurrency jobs", k, " ")
+            for (i in k) allowed[k[i]] = 1
+        }
         { sub(/\r$/, "") }
         function report(msg) { printf "%s:%d: %s\n", file, NR, msg }
-        /^on:[ \t]*(#.*)?$/ { found = 1; inblock = 1; next }
-        /^on:/ {
-            found = 1; inblock = 0
-            report("\"on:\" must be a block with only workflow_dispatch: under it")
+
+        # The pinning rule: every line but a comment line.
+        !/^[ \t]*#/ {
+            lc = tolower($0)
+            if ($0 ~ /^[ \t]*(- +)?uses:([ \t]|$)/) {
+                ref = $0
+                sub(/^[ \t]*(- +)?uses:[ \t]*/, "", ref)
+                sub(/[ \t]+#.*$/, "", ref)
+                sub(/[ \t]+$/, "", ref)
+                if (length(ref) >= 2 && (ref ~ /^".*"$/ || ref ~ /^\047.*\047$/))
+                    ref = substr(ref, 2, length(ref) - 2)
+                if (ref !~ /^\.\//) {
+                    sha = substr(ref, index(ref, "@") + 1)
+                    if (ref !~ /^[^@#]+@[0-9a-f]+$/ || length(sha) != 40)
+                        report("action \"" ref "\" is not pinned to a 40-character commit SHA")
+                }
+            } else if (lc ~ /(^|[^a-z0-9_.-])uses["\047]?[ \t]*:/) {
+                report("write \"uses: <ref>\" as a plain key, alone or after \"- \"; this form is not allowed")
+            }
+            if ($0 ~ /^[ \t]*(- +)?\?([ \t]|$)/ || $0 ~ /[{,[][ \t]*\?([ \t]|$)/)
+                report("an explicit key (\"? \") is not allowed")
+            if ($0 ~ /^[ \t]*(- +)?\*[^ \t]*[ \t]*:/ || $0 ~ /[{,][ \t]*\*[^ \t]*[ \t]*:/)
+                report("an alias as a key is not allowed")
+            if ($0 ~ /"[^"]*\\[^"]*"[ \t]*:/)
+                report("a double-quoted key with an escape is not allowed")
+        }
+
+        kind != "workflow" { next }
+
+        # The trigger rule, for workflows only.
+        /^[ \t]*(#.*)?$/ { next }
+        /^[^ \t]/ {
+            inblock = 0
+            if ($0 ~ /^---[ \t]*(#.*)?$/) {
+                if (content) report("a second YAML document (---) is not allowed")
+                next
+            }
+            content = 1
+            if ($0 !~ /^[A-Za-z_][A-Za-z0-9_-]*:([ \t]|$)/) {
+                report("a line at column 0 must be a plain key such as \"jobs:\"; this form is not allowed")
+                next
+            }
+            key = $0
+            sub(/:.*$/, "", key)
+            if (!(key in allowed)) {
+                report("top-level key \"" key "\" is not one this check knows")
+                next
+            }
+            if (key in seen) {
+                report("top-level key \"" key "\" appears more than once")
+                next
+            }
+            seen[key] = 1
+            if (key == "on") {
+                found = 1
+                if ($0 ~ /^on:[ \t]*(#.*)?$/) inblock = 1
+                else report("\"on:\" must be a block with only workflow_dispatch: under it")
+            }
             next
         }
-        /^[ \t]*(#.*)?$/ { next }
-        /^[^ \t#]/ { inblock = 0 }
+        !content {
+            report("an indented line before the first top-level key is not allowed")
+            next
+        }
         inblock && /^  [^ \t#]/ {
-            key = $0
-            sub(/^  /, "", key)
+            key = substr($0, 3)
             if (key ~ /^workflow_dispatch:[ \t]*(#.*)?$/) wd = 1
+            else if (key ~ /^workflow_dispatch[ \t]*:/) report("write workflow_dispatch: alone on its line")
             else {
                 sub(/:.*$/, "", key)
                 report("trigger \"" key "\" is not allowed; only workflow_dispatch")
@@ -52,26 +126,33 @@ for file in .github/workflows/*.yml .github/workflows/*.yaml; do
             next
         }
         inblock && /^(   |  \t)/ { next }
-        inblock && /^[ \t]/ { report("under \"on:\" use exactly two spaces of indent"); next }
-        /^[ \t]*-?[ \t]*uses:/ {
-            ref = $0
-            sub(/^[ \t]*-?[ \t]*uses:[ \t]*/, "", ref)
-            sub(/[ \t]+#.*$/, "", ref)
-            sub(/[ \t]+$/, "", ref)
-            gsub(/["\047]/, "", ref)
-            if (ref ~ /^\.\//) next
-            n = split(ref, parts, "@")
-            sha = parts[n]
-            if (n < 2 || length(sha) != 40 || sha !~ /^[0-9a-fA-F]+$/) {
-                report("action \"" ref "\" is not pinned to a 40-character commit SHA")
-            }
-        }
+        inblock { report("under \"on:\" use exactly two spaces of indent") }
+
         END {
+            if (kind != "workflow") exit
             if (found && !wd) printf "%s: \"on:\" has no workflow_dispatch: indented by exactly two spaces\n", file
             if (!found) printf "%s: no '\''on:'\'' block in the accepted form (on: alone on its line, workflow_dispatch: under it)\n", file
         }
-    ' "$file" >>"$problems"
+    ' "$2" >>"$problems"
+}
+
+count=0
+for file in .github/workflows/* .github/workflows/.*; do
+    case "$file" in
+        *.yml | *.yaml) ;;
+        *) continue ;;
+    esac
+    [ -f "$file" ] || continue
+    count=$((count + 1))
+    check_file workflow "$file"
 done
+
+if [ -d .github/actions ]; then
+    find .github/actions -type f \( -name action.yml -o -name action.yaml \) >"$work/actions"
+    while IFS= read -r file; do
+        check_file action "$file"
+    done <"$work/actions"
+fi
 
 if [ -s "$problems" ]; then
     cat "$problems" >&2

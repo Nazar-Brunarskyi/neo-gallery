@@ -11,8 +11,12 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # Nothing after the checkout uses git credentials, so none are left on the runner.
+        with:
+          persist-credentials: false
 
       # The toolchain, its components and the wasm32 target come from rust-toolchain.toml.
       # The Lambda is built for arm64, so that target is added here too.

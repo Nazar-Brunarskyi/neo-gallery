@@ -41,7 +41,17 @@ if detail=$(aws cloudformation describe-stack-resource \
     status=${detail#*"$tab"}
     case "$status" in
         CREATE_FAILED | DELETE_COMPLETE) echo "The asset bucket was never made or is already gone." ;;
-        *) aws s3 rm "s3://$bucket" --recursive ;;
+        *)
+            # Empty only the stage's own asset bucket, never a bucket an odd answer names.
+            case "$bucket" in
+                "neo-$STAGE-cdk-assets-"?*) ;;
+                *)
+                    echo "The asset bucket of $DEPLOYER_STACK is '$bucket', not neo-$STAGE-cdk-assets-<account>-<region>. Nothing was removed." >&2
+                    exit 1
+                    ;;
+            esac
+            aws s3 rm "s3://$bucket" --recursive
+            ;;
     esac
 else
     case "$detail" in

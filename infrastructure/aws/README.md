@@ -21,12 +21,23 @@ Settings, Environments, `aws`, once per repository:
 | Deployment branches | environment rule | only `main` |
 | `AWS_ACCESS_KEY_ID` | secret | printed once by `just aws deployer-up` |
 | `AWS_SECRET_ACCESS_KEY` | secret | printed once by `just aws deployer-up` |
+| `AWS_ACCOUNT_ID` | secret, optional | the 12-digit account id, so that GitHub hides it in the public log of a run; `just aws whoami` shows it, the number in the ARN |
 | `AWS_REGION` | variable | the region, the same as in `.env` |
 | `NEO_STAGE` | variable, optional | the stage `deployer-up` was run with; `dev` when left out |
 
 Set the branch rule before pasting the keys: until it is set, a run started from any branch can read them.
 
 `Validate` uses none of these. Both workflows are started by hand in Actions.
+
+The logs of a run in a public repository are public, and GitHub hides only the values of secrets in
+them. A deploy prints the account id in stack ARNs and in every "not authorized" error, so set
+`AWS_ACCOUNT_ID` too; nothing reads it, and the deploy works the same without it.
+
+Settings, Actions, General, once per repository: under "Approval for running fork pull request
+workflows from contributors", choose "Require approval for all external contributors". For a pull
+request from a fork, GitHub runs the workflow files of the pull request itself, not the ones on
+`main`, so the hand-start rule of this repository cannot stop that run; with this setting it waits
+for the owner's approval.
 
 ## Deployment order
 
@@ -39,8 +50,9 @@ just aws deployer-up        # the user, the CDK bootstrap and the policies; prin
 
 The owner pastes the key's id and secret into GitHub: Settings, Environments, `aws`. They are shown
 once and stored nowhere. If the first `deployer-up` fails, run `just aws deployer-down`, then
-`just aws deployer-up` again. Every deploy after that is the Deploy workflow, started by hand, or `just aws up`
-from the owner's machine.
+`just aws deployer-up` again. Every deploy after that is the Deploy workflow, started by hand, or
+`just server build` then `just aws up` from the owner's machine: the stack is made from the build in
+`target/lambda/neo-server`, and without a fresh one `up` deploys whatever older build is there.
 
 When a deploy fails for a missing right, add that action on that resource to
 `permissions/deployer.yaml`, run `just aws deployer-up`, then `just aws up` again.
@@ -48,7 +60,7 @@ When a deploy fails for a missing right, add that action on that resource to
 | Command | What it does |
 |---|---|
 | `just aws deployer-rotate` | a new key, printed once; the old one is deleted after you answer `yes`. Run again with two keys, it creates nothing and deletes the older one on `yes`, or the newer one on `lost` (never saved) |
-| `just aws down` | destroys the stacks of the stage; asks first |
+| `just aws down` | destroys the stacks of the stage; asks first. Run `just server build` first: the stack is made from that build's folder, and without it the CDK app stops |
 | `just aws deployer-down` | removes the user, its keys, the bootstrap and the policies; asks first, and refuses while the service stack exists |
 
 ## What is here

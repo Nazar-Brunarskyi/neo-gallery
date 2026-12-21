@@ -30,7 +30,7 @@ Status: decided, 2026-12-19
 
 **Done.** Commit e391999 added `cargo-lambda` to the `dependencies` file.
 
-**Changed.** 2026-12-21: `cargo-lambda` is installed through uv as one ready binary pinned to 1.9.2, on every system and the same way the workflows will install it, because the brew formula builds from source and did not build on the owner's machine. The build needs `zig`, which is now a tool of the group `infra` too, as is `uv`. The winget ids of `zig` and `uv` are not checked on Windows yet.
+**Changed.** 2026-12-21: `cargo-lambda` is installed through uv as one ready binary pinned to 1.9.2 on every system, because the brew formula builds from source and did not build on the owner's machine; the workflows install the same PyPI package at the same version through pip, into a Python the workflow sets up. The build needs `zig`, which is now a tool of the group `infra` too, as is `uv`. The winget ids of `zig` and `uv` are not checked on Windows yet.
 
 **Outcome.** Nothing yet.
 
@@ -62,7 +62,7 @@ Status: superseded by D-32, 2026-12-21 (decided 2026-12-19)
 
 **Done.** Commit e391999 added the permission template `infra/aws/permissions/deployer.yaml` and the scripts behind the `just aws` recipes.
 
-**Changed.** 2026-12-21: superseded by D-32. Deploys run in GitHub Actions as a permanent deployer user that the admin creates once; the temporary role, `permissions-up`, `permissions-down` and `deploy` are to be removed. Until they are, the scripts in `infrastructure/aws/scripts` still carry out this flow.
+**Changed.** 2026-12-21: superseded by D-32. Deploys run in GitHub Actions as a permanent deployer user that the admin creates once; the temporary role, `permissions-up`, `permissions-down` and `deploy` are to be removed. Until they are, the scripts in `infrastructure/aws/scripts` still carry out this flow. 2026-12-21: commit 4e37edf replaced the template and the scripts; the flow of D-12 is no longer in the repository.
 
 **Outcome.** Nothing yet.
 

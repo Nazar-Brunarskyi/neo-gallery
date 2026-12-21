@@ -51,8 +51,10 @@ GitHub, Actions, Deploy, Run workflow
 ## Steps for a deploy from this machine
 
 1. `just aws whoami`. Tell the owner which account and identity you are about to use.
-2. `just aws up`.
-3. Report what was deployed.
+2. `just server build`, because the stack is made from its output in `target/lambda/neo-server`:
+   without it, `up` deploys whatever older build is there.
+3. `just aws up`.
+4. Report what was deployed.
 
 ## When a deploy fails for a missing permission
 
@@ -89,8 +91,9 @@ half-made stack that has no user or no asset bucket.
 
 ## Removing a stage
 
-`just aws down` first, then `just aws deployer-down`. `deployer-down` refuses while the service
-stack exists.
+`just server build`, then `just aws down`, then `just aws deployer-down`. `down` reads the CDK app,
+which stops when `target/lambda/neo-server` holds no build, because the stack is made from that
+folder. `deployer-down` refuses while the service stack exists.
 
 ## Never
 

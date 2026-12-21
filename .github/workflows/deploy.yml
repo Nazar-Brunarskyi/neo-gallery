@@ -14,8 +14,12 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     environment: aws
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # Nothing after the checkout uses git credentials, so none are left on the runner.
+        with:
+          persist-credentials: false
 
       # The toolchain, its components and the wasm32 target come from rust-toolchain.toml.
       # The Lambda is built for arm64, so that target is added here too.
@@ -54,6 +58,11 @@ jobs:
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          # Nothing reads this variable, and its name is one no AWS tool reads. The log of a public
+          # repository is public, and a deploy prints the account id in ARNs; naming the optional
+          # secret AWS_ACCOUNT_ID here makes GitHub hide its value in this step's log. Without the
+          # secret the deploy works the same.
+          NEO_HIDE_IN_LOG_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
           AWS_REGION: ${{ vars.AWS_REGION }}
           NEO_STAGE: ${{ vars.NEO_STAGE || 'dev' }}
           # The scripts check their tools with scripts/deps.sh, which does not support Linux. The

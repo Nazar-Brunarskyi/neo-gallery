@@ -79,7 +79,7 @@ Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12
 
 **Decision.** The owner decided on 2026-12-21 that the macOS desktop release will run on a self-hosted runner. It is not built now; it is recorded in the documentation. The alternatives and the reason are not recorded.
 
-**Agreed.** The owner chose only that the macOS release will use a self-hosted runner and that it is not built now. The rest is the author's, which the owner may overturn: the runner is the owner's own Mac (P-16), used by the one workflow `release-desktop-macos.yml` (D-42); when it is built, it is registered to this repository alone, and it is safe in a public repository only because no workflow can be started by a pull request (P-17).
+**Agreed.** The owner chose only that the macOS release will use a self-hosted runner and that it is not built now. The rest is the author's, which the owner may overturn: the runner is the owner's own Mac (P-16), used by the one workflow `release-desktop-macos.yml` (D-42); when it is built, it is registered to this repository alone. The hand-start rule (P-17) does not make it safe in a public repository, because a pull request from a fork can bring its own workflow file; before the runner is added, it must be closed to pull requests from forks, and how is an open question for stage 3.
 
 **Done.** Nothing yet.
 

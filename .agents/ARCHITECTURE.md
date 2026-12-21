@@ -5,7 +5,8 @@ How NeO Gallery is built, as it stands now. The history of why, decision by deci
 file; when they disagree with it, this file wins.
 
 **State (2026-12-21):** the repository is a skeleton. Folders, commands, scripts and empty Rust
-crates exist. The two GitHub workflows, Validate and Deploy, exist and have not run yet.
+crates exist. The account server answers `GET /health` and nothing else, and the CDK app has one
+stack, the service stack. The two GitHub workflows, Validate and Deploy, exist and have not run yet.
 The desktop, web and Android apps are not generated yet.
 
 Every statement that is a choice carries a status:
@@ -221,7 +222,7 @@ The rules that keep the design intact. Each names what catches a violation: a co
 | I-10 | Apps do not depend on each other. Shared code lives in `crates/` and `packages/`. | `[review]` |
 | I-11 | Shared UI runs in Chrome 109 and Firefox ESR 115. | `[review]`, later a lint |
 | I-12 | Long-lived keys never reach a browser. Keys that come from an account are temporary and leave the device on sign-out. | `[review]` |
-| I-13 | Every deploy goes through this stage's CDK roles. The deployer user can do nothing but hand work to them, their rights are exact lists with no wildcard, and every role a stack creates carries the permissions boundary. | `[review]`, later a test of the synthesized template |
+| I-13 | Every deploy goes through this stage's CDK roles. The deployer user can do nothing but hand work to them, their rights are exact lists with no wildcard, and every role a stack creates carries the permissions boundary. | `just test-scripts` (`scripts/tests/aws-scripts.test.sh`, `aws-permissions.test.sh`), the CDK app's test of the synthesized template (`just aws test`), `[review]` |
 | I-14 | No AWS account id, region or absolute path in code. | `[review]` |
 | I-15 | Every script is POSIX sh and quotes its paths. | `sh -n`, `[review]` |
 | I-16 | Every GitHub Actions workflow is started by hand. | `just check-workflows` |
@@ -348,6 +349,13 @@ a pull request, a tag or a schedule. (D-40) `[decided]` `just check-workflows` f
 trigger, and on a third-party action not pinned to a full commit SHA. It runs in `just ci` and in
 the pre-commit hook. (P-17, I-16) `[proposed]`
 
+That rule covers the workflow files of this repository only. For a pull request from a fork, GitHub
+runs the workflow files of the pull request itself: a fork that adds its own file gets a run in this
+repository, with a read-only token and no secrets, and by default only a first-time contributor
+needs the owner's approval. `just check-workflows` cannot see that file. The owner therefore sets
+the repository setting Settings, Actions, General, "Approval for running fork pull request
+workflows from contributors" to "Require approval for all external contributors". (P-17) `[proposed]`
+
 - **validate**, started on any branch, runs the tests and builds what a deploy builds, so the
   owner can look before deploying. (D-41) `[decided]` That is `just ci`, the Lambda zip and
   `cdk synth`; it uses no secret and changes nothing, and `deploy` does not run it first. (P-14)
@@ -356,9 +364,9 @@ the pre-commit hook. (P-17, I-16) `[proposed]`
   Lambda zip and runs `just aws up`. (P-14) `[proposed]` It runs in the environment `aws`, so from
   `main` only. (P-13) `[proposed]`
 
-Because nothing runs on a pull request, GitHub cannot refuse a merge for failing checks. The checks
-before a merge are the pre-commit hook, `just ci` on the machine, and `validate` when the owner
-starts it.
+Because no workflow of this repository runs on a pull request, GitHub cannot refuse a merge for
+failing checks. The checks before a merge are the pre-commit hook, `just ci` on the machine, and
+`validate` when the owner starts it.
 
 **Cost.** About $0 a month until the database exists. The database then adds a few dollars a
 month, because it pauses when idle; about $44 a month if it never paused (D-35, P-15). The one
@@ -402,8 +410,10 @@ The web version has no release: it changes when it is deployed. (P-16) `[propose
   because a phone refuses an update signed with another key; the workflow refuses an APK signed
   with any other. (P-16) `[proposed]`
 - **Self-hosted runner.** The macOS release will run on one; it is not built now. (D-44)
-  `[decided]` It is registered to this repository alone and used by one workflow, and it is safe
-  in a public repository only because no workflow can be started by a pull request. (P-17) `[proposed]`
+  `[decided]` It is registered to this repository alone and used by one workflow. The hand-start
+  rule does not make it safe in a public repository: a pull request from a fork can bring its own
+  workflow file, and a run of that file could ask for the runner. Before the runner is added, it
+  must be closed to pull requests from forks; how is an open question. (P-17) `[proposed]`
 
 ## The web version on Windows 7
 
@@ -425,13 +435,16 @@ The full record of each one is in [docs/](../docs/README.md), next to the featur
 
 ## Open questions
 
-None that block the work. Three items are still to be worked out when their turn comes:
+None that block the work. Four items are still to be worked out when their turn comes:
 
 1. **The format of the metadata files under `.neo/`**, when albums, tags and search are built (D-22).
 2. **The exact statements of the execution policy and the boundary**, found during the first
    deploys. The approach is decided (D-25); the access model is D-32 and P-12.
 3. **HEVC video on clients that cannot play it.** For now it is offered as a download. Transcoding
    is not planned.
+4. **How the self-hosted runner of D-44 is closed to pull requests from forks**, before it is
+   added: a question for stage 3 of the delivery work, the releases (D-32). The approval setting
+   of P-17 leaves it to a click; the runner needs a rule that does not.
 
 ## Deferred
 

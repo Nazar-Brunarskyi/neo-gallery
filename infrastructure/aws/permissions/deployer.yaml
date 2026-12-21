@@ -155,8 +155,9 @@ Resources:
                 Resource:
                   # The star is the stack id, which CloudFormation picks.
                   - !Sub arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/neo-${Stage}-service/*
-                  # The name cdk deploy gives its change set; the star is the change set id.
-                  - !Sub arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:changeSet/cdk-deploy-change-set/*
+                  # The name `just aws up` gives its change set (--change-set-name in up.sh),
+                  # one per stage; the star is the change set id.
+                  - !Sub arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:changeSet/neo-${Stage}-deploy/*
               - Sid: PassTheExecutionRoleToCloudFormation
                 Effect: Allow
                 Action: iam:PassRole

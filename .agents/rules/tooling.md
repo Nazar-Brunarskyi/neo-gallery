@@ -20,8 +20,13 @@ paths:
 - **A comment above every recipe.** `[check: just --list --list-submodules]` It becomes the description.
 - **More than a few lines, or any branching, is a script.** `[review]` Call it as `sh path/to/script.sh`, never by bare path.
 - **A tool a recipe needs is a row in `dependencies`,** added in the same change. `[check: sh scripts/deps.sh check all]`
-- **Every workflow is started by hand.** `[check: just check-workflows]` (I-16) Its one trigger is `workflow_dispatch`.
-- **Pin every third-party action.** `[check: just check-workflows]` On a `uses:` line the text after `@` is 40 hexadecimal characters, unless the action is a local path.
+- **Every workflow is started by hand.** `[check: just check-workflows]` (I-16) Its one trigger is `workflow_dispatch`,
+  written as `on:` alone on its line with `workflow_dispatch:` alone under it. Top-level keys are plain, unquoted
+  and each appears once; a file is one YAML document. A form the check does not know fails.
+- **Pin every third-party action.** `[check: just check-workflows]` In a workflow and in an `action.yml` under
+  `.github/actions/`, write `uses: <ref>` as a plain key (alone or after `- `), with the 40 lowercase hexadecimal
+  characters of a commit after the one `@`, unless the action is a local path. Flow style, a quoted key or a space
+  before the colon fails.
 - **Installing tools needs the owner's say-so.** `[review]` Checking does not.
 
 For the step-by-step procedure use the skill [adding-just-recipes](../skills/adding-just-recipes/SKILL.md).

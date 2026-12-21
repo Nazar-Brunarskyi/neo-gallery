@@ -28,7 +28,7 @@ fixture() {
     printf '%s' "$SECRET" >"$root/fake/answer"
     : >"$root/fake/keys"
     : >"$root/fake/stacks"
-    printf 'neo-test-cdk-assets-bucket\tCREATE_COMPLETE\n' >"$root/fake/bucket"
+    printf 'neo-dev-cdk-assets-fake\tCREATE_COMPLETE\n' >"$root/fake/bucket"
 
     cat >"$root/fake/bin/aws" <<'EOF2'
 #!/bin/sh
@@ -235,8 +235,19 @@ assert "6d no stack is deleted" [ "$(calls "$root" "cloudformation delete-stack"
 printf 'neo-dev-deployer\n' >"$root/fake/stacks"
 expect_ok "6e deployer-down once the service stack is gone" run "$root" deployer-down.sh AWS_PROFILE=admin
 assert "6f every key is deleted" logged "$root" "iam delete-access-key --user-name neo-dev-deployer --access-key-id AKIAOLDKEY"
-assert "6g the bucket is emptied" logged "$root" "s3 rm s3://neo-test-cdk-assets-bucket --recursive"
+assert "6g the bucket is emptied" logged "$root" "s3 rm s3://neo-dev-cdk-assets-fake --recursive"
 assert "6h the stack is deleted" logged "$root" "cloudformation delete-stack --stack-name neo-dev-deployer"
+
+# 15: deployer-down empties only a bucket whose name is the stage's asset bucket.
+for name in "neo-prod-cdk-assets-fake" "someone-elses-bucket" ""; do
+    root=$(fixture)
+    printf 'neo-dev-deployer\n' >"$root/fake/stacks"
+    printf '%s\tCREATE_COMPLETE\n' "$name" >"$root/fake/bucket"
+    expect_fail "15 deployer-down with the bucket '$name'" "neo-dev-cdk-assets-" \
+        run "$root" deployer-down.sh AWS_PROFILE=admin
+    assert "15b no s3 rm for '$name'" [ "$(calls "$root" "s3 rm")" -eq 0 ]
+    assert "15c no stack is deleted for '$name'" [ "$(calls "$root" "cloudformation delete-stack")" -eq 0 ]
+done
 
 # 12: a sign-in error that says "does not exist" is not a missing stack.
 root=$(fixture)
@@ -263,7 +274,7 @@ assert "13d the stack is deleted" logged "$root" "cloudformation delete-stack --
 assert "13e it waits for the deletion" logged "$root" "cloudformation wait stack-delete-complete --stack-name neo-dev-deployer"
 root=$(fixture)
 printf 'neo-dev-deployer\n' >"$root/fake/stacks"
-printf 'neo-test-cdk-assets-bucket\tDELETE_COMPLETE\n' >"$root/fake/bucket"
+printf 'neo-dev-cdk-assets-fake\tDELETE_COMPLETE\n' >"$root/fake/bucket"
 expect_ok "13f deployer-down when the bucket was rolled back" run "$root" deployer-down.sh AWS_PROFILE=admin
 assert "13g the deleted bucket is not emptied" [ "$(calls "$root" "s3 rm")" -eq 0 ]
 assert "13h the stack is deleted" logged "$root" "cloudformation delete-stack --stack-name neo-dev-deployer"
@@ -284,7 +295,12 @@ assert "14b create-access-key is not called" [ "$(calls "$root" "iam create-acce
 root=$(fixture)
 echo '{}' >"$root/infrastructure/aws/app/cdk.json"
 expect_ok "7 up with keys and no profile" run "$root" up.sh AWS_ACCESS_KEY_ID=AKIATEST AWS_SECRET_ACCESS_KEY=fake-secret
-assert "7b it reaches cdk deploy --all, in app/" grep -qF "exec cdk deploy --all --require-approval never | in app" "$root/fake/pnpm.log"
+assert "7b it reaches cdk deploy --all, in app/" grep -qF "exec cdk deploy --all --require-approval never" "$root/fake/pnpm.log"
+assert "7c the change set is named for the stage" grep -qF -- "--change-set-name neo-dev-deploy | in app" "$root/fake/pnpm.log"
+root=$(fixture)
+echo '{}' >"$root/infrastructure/aws/app/cdk.json"
+expect_ok "7d up for the stage prod" run "$root" up.sh AWS_PROFILE=admin NEO_STAGE=prod
+assert "7e the change set of prod is neo-prod-deploy" grep -qF -- "--change-set-name neo-prod-deploy | in app" "$root/fake/pnpm.log"
 expect_fail "8 up with neither a profile nor keys" "AWS_PROFILE" run "$root" up.sh
 assert "8b the message names AWS_ACCESS_KEY_ID too" err_has "AWS_ACCESS_KEY_ID"
 root=$(fixture)
