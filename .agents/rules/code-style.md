@@ -189,9 +189,10 @@ packages/ui/src/
   interface in `packages/platform`. At the root of `src/` sit only `index.ts` and the subpath
   entries its `package.json` exports. An app's `src/main.tsx` is the one exception.
 - **`packages/ui/src/shadcn/` holds what the shadcn CLI writes** (`ui/` for components, `lib/`
-  for `cn`), in its own style, and nothing written by hand. `[review]` The folder is named `ui/`,
-  not `components/`, because a `components/` folder is private to its owner (components.md). Files
-  inside it import each other by relative paths, which needs no alias in an app.
+  for `cn`), in its own style. `[review]` The folder is named `ui/`, not `components/`, because a
+  `components/` folder is private to its owner (components.md). Files inside it import each other
+  by relative paths, which needs no alias in an app; after `add`, a path the CLI writes as an alias
+  is made relative by hand, and that is the only edit by hand.
 - **A shared component is imported by the package name.** `[review]` An app and `packages/platform`
   import `@neo/ui` and its subpath entries (`@neo/ui/styles.css`, `@neo/ui/tailwind-preset`), and
   `@neo/platform` and its entries; never a path into another package's `src/` and never a relative

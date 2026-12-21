@@ -21,9 +21,10 @@ Firefox ESR 115.
 `src/shadcn/` holds what the shadcn CLI writes (`shadcn@2.3.0`, the last release that writes
 Tailwind v3 and HSL colours): the `new-york` style, in the CLI's own layout and style. It is exempt
 from ESLint and from the code style rules; everything else in `src/` follows them. Add a component
-with `pnpm dlx shadcn@2.3.0 add <name>` in this folder. The CLI's `components` folder is `ui/`
-here, because a folder named `components/` is private to its owner (components.md). Imports
-inside `src/shadcn/` are relative.
+with `pnpm dlx shadcn@2.3.0 add <name>`, run in `packages/ui`. The CLI's `components` folder is
+`ui/` here, because a folder named `components/` is private to its owner (components.md). Imports
+inside `src/shadcn/` are relative: after `add`, change any import the CLI wrote as an alias, such as
+`src/shadcn/lib/utils`, to a relative path (`../lib/utils`).
 
 ## Commands
 
