@@ -34,8 +34,8 @@ permission.
 | `just aws deployer-create` | admin | machine | applies the template; if the user has no key, creates one and prints it once |
 | `just aws deployer-rotate` | admin | machine | creates a new key, prints it once, deletes the old one after the owner answers `yes`; with two keys, creates nothing and deletes the older one on `yes` or the newer one on `lost` |
 | `just aws deployer-delete` | admin, asks first | machine | refuses while `neo-<stage>-infra` or `neo-<stage>-server` exists and says to run "Infrastructure down"; otherwise deletes the keys, empties the asset bucket and removes the stack |
-| `just aws up` | the deployer | Actions: "Infrastructure up" | `cdk deploy --exclusively` of the infrastructure stack |
-| `just aws down` | the deployer | Actions: "Infrastructure down" | `cdk destroy` of the server stack, then the infrastructure stack, and stops at the first failure; whether CDK treats an already-gone stack as success is to be confirmed against the account |
+| `just aws up` | the deployer | Actions: "Infrastructure up", on the owner's Mac (runner label `neo-deploy`) | `cdk deploy --exclusively` of the infrastructure stack |
+| `just aws down` | the deployer | Actions: "Infrastructure down", on the owner's Mac (runner label `neo-deploy`) | `cdk destroy` of the server stack, then the infrastructure stack, and stops at the first failure; whether CDK treats an already-gone stack as success is to be confirmed against the account |
 | `just server deploy` | the deployer | Actions: "Deploy server", on the owner's Mac (runner label `neo-deploy`) | `just server build`, then `cdk deploy --exclusively` of the server stack |
 
 `up`, `down` and `server deploy` stop before any AWS call when the deployer's keys are not set or a
@@ -55,12 +55,12 @@ just aws deployer-create  creates the user and the policies, bootstraps CDK, pri
                           the owner pastes both into GitHub: Settings, Environments, aws
 ```
 
-Then in GitHub, Actions, each started by hand on `main`:
+Then start `just runner-start` on the owner's Mac and keep it running: every workflow runs on that
+runner (D-57). Then in GitHub, Actions, each started by hand on `main`:
 
 ```
 Infrastructure up         the role and the logs of the server
-Deploy server             the Lambda and its address; again after every change to the server;
-                          needs just runner-start running on the owner's Mac
+Deploy server             the Lambda and its address; again after every change to the server
 Infrastructure down       type the stage name: everything of the stage is deleted
 ```
 

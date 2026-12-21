@@ -178,7 +178,7 @@ Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12
 
 **Done.** 2026-12-21: `.github/workflows/validate.yml` runs `just install`, `just ci`, `just server build` and `just aws build` on `ubuntu-latest`, with no secret and no environment. It has not run yet.
 
-**Changed.** Nothing yet.
+**Changed.** 2026-12-21: validate runs on the self-hosted runner on the owner's Mac, by the label `neo-validate`, and uses the Mac's tools instead of installing them (D-57, P-25).
 
 **Outcome.** Nothing yet.
 

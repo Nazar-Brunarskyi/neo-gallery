@@ -124,6 +124,8 @@ Status: decided, 2026-12-21
 
 2026-12-21: `scripts/runner.sh` named the repository `Nazar-Brunarskyi/neo`, another repository of the owner's, so `neo-mac` was registered there and no workflow of NeO Gallery could reach it. It now names `Nazar-Brunarskyi/neo-gallery`; the runner is to be removed with `just runner-remove` and registered again with `just runner-setup`, which also gives it both labels.
 
+2026-12-21: every workflow of the repository runs on the runner (D-57); it has a third label, `neo-validate`.
+
 **Outcome.** Nothing yet.
 
 ## P-21: The self-hosted runner is neo-mac, with the one label neo-macos-release, and gets its tokens through gh
@@ -141,5 +143,7 @@ Status: proposed, 2026-12-21
 **Changed.** 2026-12-21: the runner `neo-mac` with the label `neo-macos-release` was built and registered to the repository (D-47).
 
 2026-12-21: the runner has a second label, `neo-deploy`, for Deploy server (P-24); the release keeps `neo-macos-release`.
+
+2026-12-21: the runner has a third label, `neo-validate`, for Validate (P-25).
 
 **Outcome.** Nothing yet.

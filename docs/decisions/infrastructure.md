@@ -323,7 +323,7 @@ Status: decided, 2026-12-21
 
 **Done.** 2026-12-21: `.github/workflows/deploy-server.yml` asks for the label `neo-deploy`, checks the Mac's tools instead of installing them, and keeps the checkout between runs; `scripts/runner.sh` registers the label and clears the admin's profile, region and stage on start (P-24). Not run yet.
 
-**Changed.** Nothing yet.
+**Changed.** 2026-12-21: Infrastructure up, Infrastructure down and Validate run on the runner as well (D-57), which supersedes the part of this decision that kept Infrastructure up and down on `ubuntu-latest`.
 
 **Outcome.** Nothing yet.
 
@@ -341,6 +341,39 @@ Status: proposed, 2026-12-21
 
 2026-12-21: start also clears `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `AWS_SESSION_TOKEN`, so no key a shell exported reaches a job; with `clean: false` the checkout also keeps whatever earlier runs left in ignored folders, which the trust of D-55 covers.
 
+**Changed.** 2026-12-21: Infrastructure up and down ask for `neo-deploy` too, and Validate for a third label, `neo-validate` (P-25).
+
+**Outcome.** Nothing yet.
+
+## D-57: Every workflow runs on the self-hosted runner on the owner's Mac
+
+Status: decided, 2026-12-21
+
+**Before.** Deploy server ran on the self-hosted runner on the owner's Mac (D-55). Validate, Infrastructure up and Infrastructure down ran on `ubuntu-latest`, and each run installed its tools: Node, Python, just, and for Validate Rust and cargo-lambda too.
+
+**Decision.** The owner decided on 2026-12-21 that every GitHub Actions workflow of the repository runs on the self-hosted runner, at once. The reason: one machine with the tools and the build already in place, and nothing installed per run. The cost: no workflow runs while `just runner-start` is not running; a run waits in the queue until then. This supersedes the part of D-55 that kept Infrastructure up and Infrastructure down on GitHub's machines. The author's calls are P-25. No other approach is recorded.
+
+**Agreed.** The owner approved the design with the risk of D-55 extended to every workflow: a job runs as the owner's macOS user and could read the admin's AWS session in `~/.aws` and the `gh` tokens.
+
+**Done.** 2026-12-21: `validate.yml`, `infrastructure-up.yml` and `infrastructure-down.yml` ask for the runner's labels, check out with `clean: false` and check the Mac's tools with `just deps-check base` and `just deps-check infra`; `scripts/runner.sh` registers the label `neo-validate`, and the runner already registered got it through the GitHub API. Not run yet.
+
 **Changed.** Nothing yet.
 
 **Outcome.** Nothing yet.
+
+## P-25: The AWS workflows ask for neo-deploy and Validate for neo-validate
+
+Status: proposed, 2026-12-21
+
+**Before.** The runner had the labels `neo-macos-release` and `neo-deploy` (P-21, P-24). Only Deploy server asked for it.
+
+**Decision.** The author's calls within D-57, which the owner may overturn. Infrastructure up and Infrastructure down ask for `neo-deploy`, as Deploy server does, because all three run with the deployer's keys. Validate asks for a third label, `neo-validate`, because it deploys nothing. Each of the three checks out with `clean: false` and replaces its install steps with `just deps-check base` and `just deps-check infra`, as Deploy server does (P-24). In Infrastructure down the check of the typed stage stays the first step, before the checkout. The other approach was one label for every workflow; it would make the label say nothing about the job.
+
+**Agreed.** Approved by the owner with D-57: the owner approved the labels `neo-deploy` for the AWS workflows and `neo-validate` for Validate.
+
+**Done.** 2026-12-21: built with D-57.
+
+**Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.
+

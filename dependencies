@@ -18,8 +18,8 @@ android    cargo-ndk      cargo:cargo-ndk                              cargo:car
 
 infra      aws            brew:awscli                                  winget:Amazon.AWSCLI
 infra      zig            brew:zig                                     winget:zig.zig
-# uv installs cargo-lambda: one ready binary on every system. The workflows install the same PyPI package at
-# the same version through pip, into a Python the workflow sets up.
+# uv installs cargo-lambda: one ready binary on every system. The workflows run on the owner's Mac and use
+# the tools installed there (D-57).
 infra      uv             brew:uv                                      winget:astral-sh.uv
 infra      cargo-lambda   uv:cargo-lambda==1.9.2                       uv:cargo-lambda==1.9.2
 

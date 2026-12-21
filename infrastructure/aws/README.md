@@ -54,12 +54,14 @@ just aws deployer-create    # the user, the CDK bootstrap and the policies; prin
 
 The owner pastes the key's id and secret into GitHub: Settings, Environments, `aws`. They are shown
 once and stored nowhere. If the first `deployer-create` fails, run `just aws deployer-delete`, then
-`just aws deployer-create` again. Then, in GitHub, Actions, each started by hand on `main`:
+`just aws deployer-create` again. Every workflow runs on the self-hosted runner on the owner's Mac
+(D-57), so start `just runner-start` and keep it running. Then, in GitHub, Actions, each started
+by hand on `main`:
 
 | Workflow | Runs | What it does |
 |---|---|---|
 | Infrastructure up | `just aws up` | deploys `neo-<stage>-infra`: the server's role and log group |
-| Deploy server | `just server deploy` | builds the Lambda zip and deploys `neo-<stage>-server`: the Lambda and its address; run again after every change to the server. It runs on the self-hosted runner on the owner's Mac (label `neo-deploy`): start `just runner-start` first, or the run waits in the queue |
+| Deploy server | `just server deploy` | builds the Lambda zip and deploys `neo-<stage>-server`: the Lambda and its address; run again after every change to the server |
 | Infrastructure down | `just aws down` | asks for the stage name and stops unless it matches; deletes the server stack, then the infrastructure stack |
 
 The three share one concurrency group, `aws`, so two runs against AWS never overlap. The same group

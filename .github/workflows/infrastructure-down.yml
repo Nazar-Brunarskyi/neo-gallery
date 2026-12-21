@@ -1,5 +1,8 @@
 # Takes the server stack and the infrastructure stack down with the deployer's keys of the
 # environment aws. Started by hand only (D-40). The stage must be typed to confirm.
+#
+# It runs on the self-hosted runner on the owner's Mac, by its label neo-deploy (D-57, P-25), so
+# the run waits in the queue until the owner starts the runner with `just runner-start`.
 name: Infrastructure down
 
 on:
@@ -17,7 +20,7 @@ concurrency: aws
 
 jobs:
   down:
-    runs-on: ubuntu-latest
+    runs-on: neo-deploy
     environment: aws
     timeout-minutes: 30
     steps:
@@ -35,26 +38,16 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         # Nothing after the checkout uses git credentials, so none are left on the runner.
+        # clean: false keeps target/ and node_modules/ from the last run; that is the build cache.
         with:
           persist-credentials: false
+          clean: false
 
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-
-      # pnpm comes at the version of "packageManager" in package.json.
-      - name: Enable pnpm
-        run: corepack enable
-
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.13"
-
-      # Only just is needed: the CDK app brings its own tools, and no Rust is built here. Keep
-      # the version as in the dependencies file. scripts/deps.sh supports macOS and Windows
-      # only, so it is not used.
-      - name: Install just
-        run: pip install rust-just==1.60.0
+      # The tools come from the Mac, installed with `just deps-install`; nothing is installed here.
+      - name: Check the tools
+        run: |
+          just deps-check base
+          just deps-check infra
 
       - name: Install JavaScript dependencies
         run: just install
@@ -72,6 +65,5 @@ jobs:
           NEO_HIDE_IN_LOG_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
           AWS_REGION: ${{ vars.AWS_REGION }}
           NEO_STAGE: ${{ vars.NEO_STAGE || 'dev' }}
-          # The scripts check their tools with scripts/deps.sh, which does not support Linux. The
-          # steps above install every tool the recipe needs; the AWS CLI is on the runner image.
+          # The step "Check the tools" already checked them.
           NEO_DEPS_CHECKED: "1"
