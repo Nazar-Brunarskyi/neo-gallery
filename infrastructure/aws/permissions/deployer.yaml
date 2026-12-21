@@ -3,15 +3,15 @@ Description: >-
   NeO Gallery: the deployer user of one stage and the stage's own CDK bootstrap,
   cut down from the stock one (three roles, an asset bucket, a version parameter),
   with the execution policy and the permissions boundary. Applied by the admin with
-  `just aws deployer-up`, removed with `just aws deployer-down`. It creates no access
-  key: deployer-up creates the key and prints it once.
+  `just aws deployer-create`, removed with `just aws deployer-delete`. It creates no access
+  key: deployer-create creates the key and prints it once.
 
 # Every right is listed and scoped, with no wildcard (D-25). An action that AWS cannot
 # scope to a resource sits alone in its statement under a comment "# no resource scope:".
 # Every name is exact, never neo-<stage>- followed by a star, so the stage dev cannot touch
 # the resources of a stage dev-2. A star remains only for a suffix that cannot be named in
 # advance: the id of a stack or a change set, the objects in the bucket, the log streams.
-# A new stack or resource is added here first, then `deployer-up` runs (D-25). This first
+# A new stack or resource is added here first, then `deployer-create` runs (D-25). This first
 # list is incomplete: a missing right is added the same way.
 
 Parameters:
@@ -317,7 +317,7 @@ Resources:
             Resource: !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:neo-${Stage}-server:*
 
   # The deployer: hands work to the deploy role and the file-upload role, and nothing else.
-  # No console password. Its access key is made by deployer-up, never by this template.
+  # No console password. Its access key is made by deployer-create, never by this template.
   DeployerUser:
     Type: AWS::IAM::User
     Properties:

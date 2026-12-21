@@ -13,10 +13,10 @@ skills and roles. This file is the entry point. The project's documentation live
 
 A skeleton. The Rust crates under `crates/` are empty stubs with no external dependencies. The account
 server in `apps/server` is a walking skeleton that answers `GET /health` and nothing else. The CDK
-app in `infrastructure/aws/app` exists and describes one stack with that skeleton. The desktop, web
-and Android apps are not generated yet; each of those folders has a `README.md` that says how it
-will be created. Two GitHub workflows, Validate and Deploy, exist and have not run yet. Do not assume
-code exists: look.
+app in `infrastructure/aws/app` exists and describes two stacks, the infrastructure and the server. The
+desktop, web and Android apps are not generated yet; each of those folders has a `README.md` that
+says how it will be created. Four GitHub workflows, Validate, Infrastructure up, Infrastructure
+down and Deploy server, exist and have not run yet. Do not assume code exists: look.
 
 ## Core rules
 
@@ -40,8 +40,8 @@ These apply to every task. Rules for one area are in the guides below.
 
 ## Ask the owner first
 
-- Anything that changes a real AWS account: `just aws deployer-up`, `deployer-rotate`,
-  `deployer-down`, `up`, `down`, and any `aws` or `cdk` command that is not read-only.
+- Anything that changes a real AWS account: `just aws deployer-create`, `deployer-rotate`,
+  `deployer-delete`, `up`, `down`, `just server deploy`, and any `aws` or `cdk` command that is not read-only.
 - Installing tools on the machine (`just deps-install`).
 - Committing, unless an approved plan lists the commit; a listed commit's fix commits are covered.
 - Pushing, always.

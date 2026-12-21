@@ -40,6 +40,6 @@ lint:
 test:
     cd app && pnpm exec jest
 
-# synthesize the stacks into app/cdk.out; needs the Lambda zip from `just server build`
+# synthesize both stacks into app/cdk.out; uses the zip from `just server build` when there is one, else the placeholder
 build:
     cd app && pnpm exec cdk synth --quiet
