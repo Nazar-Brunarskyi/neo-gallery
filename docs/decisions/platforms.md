@@ -244,7 +244,7 @@ Spec: "App skeletons: one button through the core on web, desktop and Android, a
 
 **Agreed.** The owner chose shadcn only. How it is used, in its Tailwind v3 form and in a folder of its own in `packages/ui`, is the author's (P-28), which the owner may overturn. The shared UI still runs in Chrome 109 and Firefox ESR 115 (I-11).
 
-**Done.** Nothing yet.
+**Done.** 2026-12-21: `packages/ui` holds the shadcn `Button` and the theme in Tailwind v3 form, used by the random number screen, by Task 9 of the plan `2026-12-21-app-skeletons-and-deploys.md`.
 
 **Changed.** Nothing yet.
 

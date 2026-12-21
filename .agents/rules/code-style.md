@@ -18,6 +18,7 @@ and fixtures included. They do not cover:
 
 - `*.d.ts` files;
 - generated files: `packages/platform/wasm/`, which `just core wasm` builds from the core;
+- `packages/ui/src/shadcn/`, which the shadcn CLI writes in its own layout and style (P-28);
 - the Rust under `apps/desktop/src-tauri` ([bindings.md](bindings.md)) and the CDK app
   ([infra.md](infra.md)).
 
@@ -179,6 +180,7 @@ packages/ui/src/
   interfaces/   index.ts
   types/        index.ts
   constants/    index.ts
+  shadcn/       ui/button.tsx, lib/utils.ts (written by the CLI)
 ```
 
 - **A constant only one file uses stays in that file.** `[review]`
@@ -186,6 +188,15 @@ packages/ui/src/
   thing it needs that the table does not name, such as one per implementation of the platform
   interface in `packages/platform`. At the root of `src/` sit only `index.ts` and the subpath
   entries its `package.json` exports. An app's `src/main.tsx` is the one exception.
+- **`packages/ui/src/shadcn/` holds what the shadcn CLI writes** (`ui/` for components, `lib/`
+  for `cn`), in its own style, and nothing written by hand. `[review]` The folder is named `ui/`,
+  not `components/`, because a `components/` folder is private to its owner (components.md). Files
+  inside it import each other by relative paths, which needs no alias in an app.
+- **A shared component is imported by the package name.** `[review]` An app and `packages/platform`
+  import `@neo/ui` and its subpath entries (`@neo/ui/styles.css`, `@neo/ui/tailwind-preset`), and
+  `@neo/platform` and its entries; never a path into another package's `src/` and never a relative
+  path out of the package. Only `packages/ui` imports from `src/shadcn/`, and a screen's view or
+  holder imports it by a relative path.
 - **A type a package owns stays in that package**, even when others import it. `[review]` The
   types of the platform calls belong to `packages/platform`.
 
