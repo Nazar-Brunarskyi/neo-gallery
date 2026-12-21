@@ -47,3 +47,7 @@ An entry has six parts (before, decision, agreed, done, changed, outcome); how t
 | [D-29](process.md) | Every commit passes the mechanical checks; review findings are fixed in a second commit after the reviewed one. An approved plan authorises its commits. | decided | 2026-12-20 | decisions/process |
 | [D-30](process.md) | A Graphify knowledge graph is kept per clone, outside git, and refreshed by git hooks. | decided | 2026-12-20 | decisions/process |
 | [D-31](process.md) | Specs, plans and the other files the Superpowers plugin writes are kept out of git and out of the history of `main`. | decided | 2026-12-20 | decisions/process |
+| [D-45](repository.md) | The rules for React and for the organisation of files are taken from another project of the owner: views and holders, `IProps`, one component or function per folder, placement by use. | decided | 2026-12-21 | decisions/repository |
+| [P-18](repository.md) | The React code style is two rule files, changed only where the projects differ, for `packages/`, `apps/web` and `apps/desktop/src`. | proposed | 2026-12-21 | decisions/repository |
+| [P-19](repository.md) | The code style is enforced by review until the first React project is generated; generating it wires the lint rules. | proposed | 2026-12-21 | decisions/repository |
+| [P-20](repository.md) | `packages/shared` is created when the first thing two projects use and none owns appears. | proposed | 2026-12-21 | decisions/repository |
