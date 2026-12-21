@@ -1,13 +1,16 @@
 #!/bin/sh
 # Admin removes the stage's deployer user, its keys, the CDK bootstrap and the policies.
-# Refuses while the service stack exists: its roles use the boundary this removes.
-# Also clears a half-made stack left by a failed first deployer-up: no user, or no bucket.
+# Refuses while the server stack or the infrastructure stack exists: their roles use the
+# boundary this removes. Also clears a half-made stack left by a failed first deployer-create:
+# no user, or no bucket.
 . "$(dirname -- "$0")/common.sh"
 
-if stack_exists "$SERVICE_STACK"; then
-    echo "The stack $SERVICE_STACK still exists. Run: just aws down" >&2
-    exit 1
-fi
+for stack in "$SERVER_STACK" "$INFRA_STACK"; do
+    if stack_exists "$stack"; then
+        echo "The stack $stack still exists. Run the workflow Infrastructure down in GitHub Actions first." >&2
+        exit 1
+    fi
+done
 if ! stack_exists "$DEPLOYER_STACK"; then
     echo "The stack $DEPLOYER_STACK does not exist; there is nothing to remove."
     exit 0

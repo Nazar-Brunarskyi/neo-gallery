@@ -8,7 +8,7 @@ keys=$(deployer_keys)
 # shellcheck disable=SC2086
 set -- $keys
 if [ "$#" -eq 0 ]; then
-    echo "The deployer $DEPLOYER_USER has no key to replace. Run: just aws deployer-up" >&2
+    echo "The deployer $DEPLOYER_USER has no key to replace. Run: just aws deployer-create" >&2
     exit 1
 fi
 

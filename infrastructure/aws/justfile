@@ -1,5 +1,5 @@
 # Module `aws`: infrastructure. Every recipe is a thin wrapper over a script in scripts/.
-# Once per account and stage the admin runs login, then deployer-up. Every deploy after
+# Once per account and stage the admin runs login, then deployer-create. Every deploy after
 # that is `up`, from GitHub Actions or from the owner's machine.
 
 # sign in through the AWS CLI
@@ -11,17 +11,17 @@ whoami:
     sh scripts/login.sh --show
 
 # admin: create or update the deployer user and the stage's CDK bootstrap; prints a new key once
-deployer-up:
-    sh scripts/deployer-up.sh
+deployer-create:
+    sh scripts/deployer-create.sh
 
 # admin: give the deployer a new key, printed once; the old one goes once the new one is in GitHub
 deployer-rotate:
     sh scripts/deployer-rotate.sh
 
-# admin: remove the deployer user, its keys and the stage's CDK bootstrap (run down first)
+# admin: remove the deployer user, its keys and the stage's CDK bootstrap (run the workflow Infrastructure down first)
 [confirm("Remove the deployer user, its keys and the CDK bootstrap of this stage?")]
-deployer-down:
-    sh scripts/deployer-down.sh
+deployer-delete:
+    sh scripts/deployer-delete.sh
 
 # deploy the stacks through the stage's CDK roles; extra arguments go to cdk deploy
 [positional-arguments]
