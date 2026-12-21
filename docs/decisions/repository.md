@@ -195,7 +195,7 @@ Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12
 
 **Done.** 2026-12-21: the script `scripts/check-workflows.sh` behind `just check-workflows` was built with its tests under `scripts/tests/`, in `just ci` and in the pre-commit script; it also fails on an action not pinned to a full commit SHA. Invariant I-16 was added. 2026-12-21: the check also reads workflow files whose name starts with a dot and every `action.yml` under `.github/actions/`, and fails on a form it does not know: a quoted or repeated top-level key, a second YAML document, and `uses` written in any form but `uses: <ref>`.
 
-**Changed.** 2026-12-21: the owner set the approval for all external contributors and, beyond it, let only collaborators open a pull request (D-46); the open question about the self-hosted runner is closed by that for now. 2026-12-21: the self-hosted runner is built (D-47); it is online only while the owner runs it.
+**Changed.** 2026-12-21: the owner set the approval for all external contributors and, beyond it, let only collaborators open a pull request (D-46); the open question about the self-hosted runner is closed by that for now. 2026-12-21: the self-hosted runner is built (D-47); it is online only while the owner runs it, and since it exists, keeping it closed to pull requests from forks is a standing condition rather than a step before adding it.
 
 **Outcome.** Nothing yet.
 
