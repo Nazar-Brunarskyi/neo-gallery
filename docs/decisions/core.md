@@ -47,6 +47,8 @@ Spec: "App skeletons: one button through the core on web, desktop and Android, a
 
 **Done.** 2026-12-21: `neo-core` has the trait `HttpClient`, the object `Core` with `random_number`, and `CoreError` with its three kinds, with the cargo feature `ts` that generates the types with `ts-rs`. `neo-wasm` has the class `NeoCore` with `randomNumber`, over `reqwest`, which is the browser's `fetch` on `wasm32`, and `just core types` writes `RandomNumber.ts`, `CoreError.ts` and `CoreErrorKind.ts` into `packages/platform/src/core-types/`. `src-tauri` and `neo-ffi` are not built yet.
 
+2026-12-21: `neo-ffi` has the UniFFI object `NeoCore` with a `suspend` `randomNumber`, the records and the error `CoreException` (cases `Network`, `Server`, `BadAnswer`) in the Kotlin package `com.neogallery.core`, over `reqwest` with rustls and bundled root certificates. The generator binary `uniffi-bindgen` is in the crate. `just core bindings` was not run: `cargo-ndk` and the Android NDK are not installed. `src-tauri` is not built yet.
+
 **Changed.** Nothing yet.
 
 **Outcome.** Nothing yet.

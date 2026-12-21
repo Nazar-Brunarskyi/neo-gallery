@@ -4,4 +4,4 @@ components = ["rustfmt", "clippy"]
 # The core must always build for the browser (see ARCHITECTURE.md, invariant I-4). The account
 # server is built for AWS Lambda on arm64 Linux (`just server build`); rustup adds both targets by
 # itself, so the workflows on the owner's Mac install nothing (D-57, P-25).
-targets = ["wasm32-unknown-unknown", "aarch64-unknown-linux-gnu"]
+targets = ["wasm32-unknown-unknown", "aarch64-unknown-linux-gnu", "aarch64-linux-android", "x86_64-linux-android"]
