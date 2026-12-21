@@ -170,7 +170,7 @@ Status: decided, 2026-12-21
 
 **Decision.** They are generated from the Rust types by one Rust-to-TypeScript generator, which serves both implementations; `wasm-bindgen` makes only the glue for the web's function calls, because it gives no TypeScript type for plain data. Not chosen: writing them by hand in `packages/platform`, because they could drift from Rust; and a generator per implementation, because the same Rust type would then get two TypeScript shapes, for example `null` against `undefined` for a missing value. The reason: both implementations then match the core and each other.
 
-**Agreed.** The interface itself, the signatures of the platform calls, is written in `packages/platform`, which owns it; only the data types are generated. Which generator, for example `ts-rs` or `specta`, is chosen when the first call is built. On the web, `neo-wasm` turns data into JavaScript in the JSON-compatible form, as Tauri's JSON does: with `serde-wasm-bindgen` that is `Serializer::json_compatible()`, so that a missing value is `null` and a map is a plain object, as the generated types say. The owner chose type generation from Rust; the single generator replaced the first wording, a generator per implementation, after review, and the owner confirmed it on 2026-12-21.
+**Agreed.** The interface itself, the signatures of the platform calls, is written in `packages/platform`, which owns it; only the data types are generated. Which generator, for example `ts-rs` or `specta`, is chosen when the first call is built.
 
 **Done.** Nothing yet.
 
@@ -187,6 +187,22 @@ Status: decided, 2026-12-21
 **Decision.** The WebAssembly core runs in the page's main thread, and making thumbnails, the heavy work, runs in a Web Worker so the screen does not stall. Not chosen: the whole core in a Worker from the start, which needs messaging for every call; and everything in the main thread, which stalls the screen while a thumbnail is made. The reason: the simplest arrangement that keeps the screen responsive.
 
 **Agreed.** Network calls stay in the main thread, because they wait without using the processor. More work moves into a Worker only when it is shown to stall the screen. A Worker has no video element, so the frame of a video is taken in the main thread and handed to the Worker. The Worker loads its own copy of the WebAssembly core, which counts against the 2 GB the web version must fit in. The core still decides which thumbnail is made and when (I-8); the Worker is only where its thumbnail code runs.
+
+**Done.** Nothing yet.
+
+**Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.
+
+## D-56: The web passes the core's data to JavaScript in the same JSON form as Tauri
+
+Status: decided, 2026-12-21
+
+**Before.** D-53 said the TypeScript types of the core's data are generated from Rust by one generator for both implementations. Tauri passes a command's result as JSON. How `neo-wasm` turns the same data into JavaScript was not written down.
+
+**Decision.** `neo-wasm` turns the core's data into JavaScript in the same shape as Tauri's JSON: with `serde-wasm-bindgen` that is `Serializer::json_compatible()`. A missing value is then `null` and a map is a plain object on both clients. Not chosen: the serializer's default, which gives `undefined` for a missing value and a JavaScript `Map` for a map, so the one set of generated types would be wrong on the web. The reason: one generated type has to describe what both implementations really return.
+
+**Agreed.** A 64-bit integer, such as a file size or a time, crosses as a JavaScript `number`, and the generator is set to emit `number` for it; a value beyond 2^53 is an error on the web, so the core does not pass one out. A map the core passes out has string keys, because the web refuses any other key where JSON would turn it into a string. Binary data does not go through this path: in this form bytes become an array of numbers, and file bytes already stay off it (D-52, D-54).
 
 **Done.** Nothing yet.
 
