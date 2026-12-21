@@ -63,7 +63,7 @@ Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12
 
 **Done.** Nothing yet.
 
-**Changed.** Nothing yet.
+**Changed.** 2026-12-21: the CDK app now has two stacks, neo-<stage>-infra and neo-<stage>-server (D-49); there is still no storage stack.
 
 **Outcome.** Nothing yet.
 

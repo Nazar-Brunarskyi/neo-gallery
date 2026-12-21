@@ -355,8 +355,9 @@ just server deploy          # the deployer, in Actions: builds the zip, deploys 
 ```
 
 `up`, `down` and `server deploy` stop before any AWS call unless `AWS_ACCESS_KEY_ID` is set, and
-when `AWS_PROFILE` is set, and say that they run in GitHub Actions. `down` succeeds when a stack is
-already gone and says which one it skipped. When `server deploy` fails, it adds a line to run
+when `AWS_PROFILE` is set, and say that they run in GitHub Actions. `down` destroys the server
+stack, then the infrastructure stack, and stops at the first failure; whether CDK treats an
+already-gone stack as success is to be confirmed against the account. When `server deploy` fails, it adds a line to run
 "Infrastructure up" if `neo-<stage>-infra` does not exist yet. `deployer-create` is safe to run
 again: a second run updates the policies and prints no key. The names of the commands and what
 each does are the author's calls (P-22) `[proposed]`; the three levels, and that the commands of

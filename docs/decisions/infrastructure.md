@@ -303,6 +303,8 @@ Spec: "Deploy commands: the deployer, the infrastructure and one deploy per app:
 
 **Done.** 2026-12-21: Tasks 1 to 4 of the plan "Deploy commands", `2026-12-21-deploy-commands.md`, kept out of git by D-31, built calls a to g and j to m, as the commits named under D-48 and D-49 show. Calls h and i are rules for later runs and for apps that do not exist yet. Not recorded: the delete actions of the execution policy that `down` needs are not yet found, because nothing has run against the real account.
 
+2026-12-21: call m is not built yet: down.sh relies on CDK to report an already-gone stack without failing, which is confirmed against the account in part B; if it does not hold, down.sh gains a check.
+
 **Changed.** Nothing yet.
 
 **Outcome.** Nothing yet.

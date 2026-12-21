@@ -35,7 +35,7 @@ permission.
 | `just aws deployer-rotate` | admin | machine | creates a new key, prints it once, deletes the old one after the owner answers `yes`; with two keys, creates nothing and deletes the older one on `yes` or the newer one on `lost` |
 | `just aws deployer-delete` | admin, asks first | machine | refuses while `neo-<stage>-infra` or `neo-<stage>-server` exists and says to run "Infrastructure down"; otherwise deletes the keys, empties the asset bucket and removes the stack |
 | `just aws up` | the deployer | Actions: "Infrastructure up" | `cdk deploy --exclusively` of the infrastructure stack |
-| `just aws down` | the deployer | Actions: "Infrastructure down" | `cdk destroy` of the server stack, then the infrastructure stack; skips a stack that is gone |
+| `just aws down` | the deployer | Actions: "Infrastructure down" | `cdk destroy` of the server stack, then the infrastructure stack, and stops at the first failure; whether CDK treats an already-gone stack as success is to be confirmed against the account |
 | `just server deploy` | the deployer | Actions: "Deploy server" | `just server build`, then `cdk deploy --exclusively` of the server stack |
 
 `up`, `down` and `server deploy` stop before any AWS call when the deployer's keys are not set or a
@@ -69,7 +69,9 @@ replaces the pending one: start the next only when the last has finished.
 ## When a deploy fails for a missing permission
 
 The agent starts the workflow with `gh workflow run` and reads its log with `gh run view`, each run
-with the owner's say-so.
+with the owner's say-so. `gh` must be signed in to the owner's personal GitHub account, which owns
+the repository (for example `GH_TOKEN=$(gh auth token --user <personal account>)`), and `gh` is
+listed in the `runner` group of `dependencies`.
 
 ```
 edit the template in infrastructure/aws/permissions/   add that action on that resource
