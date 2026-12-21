@@ -8,11 +8,12 @@ use http::FetchClient;
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
 
-/// Hands a value to JavaScript as plain objects, not `Map` (D-56).
-fn to_js<T: Serialize>(value: &T) -> JsValue {
+/// Hands a value to JavaScript as plain objects, not `Map` (D-56). A value that cannot be
+/// serialized becomes a string that says why, so JavaScript never sees a silent `null`.
+fn to_js<T: Serialize>(value: &T) -> Result<JsValue, JsValue> {
     value
         .serialize(&serde_wasm_bindgen::Serializer::json_compatible())
-        .unwrap_or(JsValue::NULL)
+        .map_err(|error| JsValue::from_str(&error.to_string()))
 }
 
 /// The core for the browser.
@@ -36,8 +37,8 @@ impl NeoCore {
     #[wasm_bindgen(js_name = randomNumber)]
     pub async fn random_number(&self) -> Result<JsValue, JsValue> {
         match self.core.random_number().await {
-            Ok(number) => Ok(to_js(&number)),
-            Err(error) => Err(to_js(&error)),
+            Ok(number) => to_js(&number),
+            Err(error) => Err(to_js(&error)?),
         }
     }
 }
