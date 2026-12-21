@@ -359,6 +359,8 @@ Status: proposed, 2026-12-21
 
 **Outcome.** 2026-12-21: Deploy server reached `neo-mac` by the label `neo-deploy`, the kept checkout gave it the finished build, and the check of `just server deploy` that refuses a profile passed, so the admin's profile did not reach the job.
 
+2026-12-21: clearing the variables on start is not all that keeps the admin's profile out of a job. `just` loads the nearest `.env` at or above its justfile, and a job's checkout sits inside the project folder, under `github-runner/_work/`. The nearest one there is the runner's own `github-runner/.env`, which holds no AWS setting, so `just` in a job never reaches the admin's `.env` of the project folder. Without the runner's file a job would load the admin's `AWS_PROFILE`, and `up`, `down` and `server deploy` would refuse to run (P-22, call d): that fails safe, but it rests on the layout of the folders, not on this decision.
+
 ## D-57: Every workflow runs on the self-hosted runner on the owner's Mac
 
 Status: decided, 2026-12-21
