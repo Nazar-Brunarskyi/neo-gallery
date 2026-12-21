@@ -117,7 +117,7 @@ Resources:
                   - s3:GetEncryptionConfiguration
                 Resource: !GetAtt AssetBucket.Arn
 
-  # Runs cdk deploy and cdk destroy: CloudFormation on this stage's service stack only.
+  # Runs cdk deploy and cdk destroy: CloudFormation on this stage's two stacks only, infra and server.
   DeployRole:
     Type: AWS::IAM::Role
     Properties:
@@ -154,7 +154,8 @@ Resources:
                   - cloudformation:ListStackResources
                 Resource:
                   # The star is the stack id, which CloudFormation picks.
-                  - !Sub arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/neo-${Stage}-service/*
+                  - !Sub arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/neo-${Stage}-infra/*
+                  - !Sub arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/neo-${Stage}-server/*
                   # The name `just aws up` gives its change set (--change-set-name in up.sh),
                   # one per stage; the star is the change set id.
                   - !Sub arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:changeSet/neo-${Stage}-deploy/*

@@ -37,7 +37,7 @@ down:
 lint:
     cd app && pnpm exec tsc --noEmit
 
-# test the CDK app: synthesize the stack with a placeholder in place of the Lambda zip
+# test the CDK app: synthesize both stacks with the placeholder in place of the Lambda zip
 test:
     cd app && pnpm exec jest
 
