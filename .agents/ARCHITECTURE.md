@@ -39,7 +39,7 @@ and view them. It runs as a desktop app (macOS, Windows), an Android app and a w
 | Viewing | Opening one photo or video and showing it in the app. |
 | Thumbnail | A small image shown in a file list instead of the file name. |
 | Bucket layout | Where folders, thumbnails and metadata live inside a bucket. |
-| Admin | The owner of an AWS account, signed in through AWS SSO on their own machine. Sets up each stage's deployer once. |
+| Admin | The owner of an AWS account, signed in through the browser (`aws login` or AWS SSO) on their own machine. Sets up each stage's deployer once. |
 | Deployer | The IAM user `neo-<stage>-deployer` that deploys from GitHub Actions. It can only hand work to the stage's CDK roles. |
 | Stage | The name of one deployment, for example `dev`. |
 
@@ -298,7 +298,7 @@ pastes them into GitHub. The deployer may do only what the stacks need. (D-32) `
 
 | Level | What it is | When it exists |
 |---|---|---|
-| Admin | the account owner, signed in through AWS SSO with MFA, on their machine | always |
+| Admin | the account owner, signed in through the browser (`aws login` or AWS SSO) with MFA, on their machine | always |
 | Deployer | an IAM user `neo-<stage>-deployer` with one access key | from `deployer-up` until `deployer-down` |
 | CDK roles | three roles of this stage's bootstrap: deploy, file upload, and the one CloudFormation works as | from `deployer-up` |
 

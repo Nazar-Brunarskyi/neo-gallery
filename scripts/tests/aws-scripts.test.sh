@@ -33,8 +33,9 @@ fixture() {
     cat >"$root/fake/bin/aws" <<'EOF2'
 #!/bin/sh
 # Fake aws: logs its arguments, answers from the files next to its folder. A case makes
-# a call fail by writing the error text to describe-error or user-error, and turns on the
-# CLI history with cli-history.
+# a call fail by writing the error text to describe-error or user-error, turns on the
+# CLI history with cli-history, gives the profile an `aws login` session with
+# login-session, and signs the admin out with signed-out.
 dir=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 printf '%s\n' "$*" >>"$dir/aws.log"
 stack=
@@ -65,8 +66,23 @@ case "$1 $2" in
         cat "$dir/bucket"
         ;;
     "configure get")
-        [ -f "$dir/cli-history" ] || exit 1
-        cat "$dir/cli-history"
+        case "$3" in
+            cli_history) file=cli-history ;;
+            login_session) file=login-session ;;
+            *) exit 1 ;;
+        esac
+        [ -f "$dir/$file" ] || exit 1
+        cat "$dir/$file"
+        ;;
+    "login "|"sso login")
+        rm -f "$dir/signed-out"
+        ;;
+    "sts get-caller-identity")
+        if [ -f "$dir/signed-out" ]; then
+            echo "Your session has expired." >&2
+            exit 255
+        fi
+        echo "arn:aws:iam::000000000000:user/admin"
         ;;
     "iam get-user")
         if [ -f "$dir/user-error" ]; then
@@ -319,5 +335,24 @@ assert "9d no aws call" no_aws_call "$root"
 root=$(fixture)
 expect_ok "11 deployer-up for the stage prod" run "$root" deployer-up.sh AWS_PROFILE=admin NEO_STAGE=prod
 assert "11b the stack is neo-prod-deployer" logged "$root" "cloudformation deploy --stack-name neo-prod-deployer "
+
+# 16 to 18: login signs in the way the profile was made, and only when signed out.
+root=$(fixture)
+: >"$root/fake/signed-out"
+echo "arn:aws:signin:test-region-1:000000000000:session/admin" >"$root/fake/login-session"
+expect_ok "16 login with an aws login profile, signed out" run "$root" login.sh AWS_PROFILE=admin
+assert "16b it runs aws login" [ "$(calls "$root" "login")" -eq 1 ]
+assert "16c it does not run aws sso login" [ "$(calls "$root" "sso login")" -eq 0 ]
+root=$(fixture)
+: >"$root/fake/signed-out"
+expect_ok "17 login with an SSO profile, signed out" run "$root" login.sh AWS_PROFILE=admin
+assert "17b it runs aws sso login" [ "$(calls "$root" "sso login")" -eq 1 ]
+assert "17c it does not run aws login" [ "$(calls "$root" "login")" -eq 0 ]
+root=$(fixture)
+echo "arn:aws:signin:test-region-1:000000000000:session/admin" >"$root/fake/login-session"
+expect_ok "18 login when already signed in" run "$root" login.sh AWS_PROFILE=admin
+assert "18b it runs no aws login" [ "$(calls "$root" "login")" -eq 0 ]
+assert "18c it runs no aws sso login" [ "$(calls "$root" "sso login")" -eq 0 ]
+assert "18d it prints the identity" out_has_line "arn:aws:iam::000000000000:user/admin"
 
 finish
