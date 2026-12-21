@@ -239,8 +239,7 @@ runs their tests. Ignored: `*.d.ts`, `dist/`, `packages/platform/wasm/`,
 `packages/platform/src/core-types/`, `packages/ui/src/shadcn/`, `github-runner/`, `graphify-out/`
 and `target/`. Where a rule says `[review]` it stays so, as a backstop for what lint cannot see.
 `eslint-plugin-compat` reads the floor from `browserslist` in the root `package.json`, Chrome 109 and
-Firefox ESR 115, and `eslint-plugin-react-hooks` checks the rules of hooks. `just web lint` runs ESLint over `apps/web` and `packages/`, then `tsc`; `just desktop lint` will do the same
-when the desktop app exists. Prettier formats and
+Firefox ESR 115, and `eslint-plugin-react-hooks` checks the rules of hooks. `just web lint` runs ESLint over `apps/web` and `packages/`, then `tsc`; `just desktop lint` does the same for `apps/desktop`, then runs clippy on `src-tauri`. Prettier formats and
 `eslint-config-prettier` keeps ESLint out of its way.
 
 | Rule | Lint rule that takes it over (wired) |

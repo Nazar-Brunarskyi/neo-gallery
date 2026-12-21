@@ -39,3 +39,6 @@ graphify-out/
 # OS
 .DS_Store
 Thumbs.db
+
+# Tauri writes these when it builds the desktop app
+apps/desktop/src-tauri/gen/

@@ -17,8 +17,6 @@ fn to_js<T: Serialize>(value: &T) -> Result<JsValue, JsValue> {
 }
 
 /// The core for the browser.
-// Same surface for every client: the Tauri command for `randomNumber` arrives with the
-// desktop app (Task 14 of the app skeletons plan), and `neo-ffi` with the Android app.
 #[wasm_bindgen]
 pub struct NeoCore {
     core: neo_core::Core<FetchClient>,

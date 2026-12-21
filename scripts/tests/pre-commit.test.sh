@@ -44,10 +44,16 @@ expect_out "8f the project's ESLint rules" "just test-lint-rules" \
     list tools/eslint/rules/view-no-stateful-hooks.mjs
 expect_out "8g the web app" "just core types${nl}just core wasm${nl}just web lint" \
     list apps/web/src/main.tsx
-expect_out "8h the shared UI" "just core types${nl}just core wasm${nl}just web lint" \
+expect_out "8h the shared UI" "just core types${nl}just core wasm${nl}just web lint${nl}just desktop lint" \
     list packages/ui/src/index.ts
-expect_out "8i the web checks run once" "just core types${nl}just core wasm${nl}just web lint" \
+expect_out "8i the web checks run once" "just core types${nl}just core wasm${nl}just web lint${nl}just desktop lint" \
     list apps/web/src/main.tsx packages/platform/src/index.ts eslint.config.mjs package.json pnpm-lock.yaml pnpm-workspace.yaml
+expect_out "8j the desktop app" "just core types${nl}just core wasm${nl}just desktop lint" \
+    list apps/desktop/src/main.tsx
+expect_out "8k the desktop shell, whose formatting the core lint checks" "just core lint${nl}just core types${nl}just core wasm${nl}just desktop lint" \
+    list apps/desktop/src-tauri/src/lib.rs
+expect_out "8l the shared packages run both lints once" "just core types${nl}just core wasm${nl}just web lint${nl}just desktop lint" \
+    list packages/ui/src/index.ts apps/desktop/src/main.tsx apps/web/src/main.tsx
 
 run_in() { # folder env-assignment command...
     folder=$1

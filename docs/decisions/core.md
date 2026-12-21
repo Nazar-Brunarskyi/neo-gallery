@@ -51,6 +51,8 @@ Spec: "App skeletons: one button through the core on web, desktop and Android, a
 
 2026-12-21: the TLS of `neo-ffi` is rustls with the ring provider and bundled root certificates (`webpki-roots`), set on the client without a process-wide provider. The Android cross-build (`just core bindings`) is not verified yet, because `cargo-ndk` and the NDK are missing.
 
+2026-12-21: `src-tauri` (the crate `neo-desktop`) holds a `Core` over `reqwest` with rustls, the ring provider and bundled root certificates, in Tauri's state, and exposes the command `random_number`, which returns the core's `RandomNumber` or its `CoreError` unchanged, by Task 14 of the plan `2026-12-21-app-skeletons-and-deploys.md`. Its tests run the command against a `Core` with a fake `HttpClient`. The Android app is not built yet.
+
 **Changed.** Nothing yet.
 
 **Outcome.** Nothing yet.

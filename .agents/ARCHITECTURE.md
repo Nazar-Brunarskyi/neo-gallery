@@ -15,7 +15,8 @@ its name (see D-57), and left both stacks of stage `dev` deployed, with the serv
 `GET /health`. Infrastructure down has run once, on GitHub's machines, before the workflows moved
 to the Mac.
 The web version exists, a Vite + React site that mounts the random number screen over the
-WebAssembly core. The desktop and Android apps are not generated yet.
+WebAssembly core. The desktop app exists, a Tauri 2 app for macOS (Apple silicon) that mounts the
+same screen over a Tauri command into the core; the Android app is not generated yet.
 
 Every statement that is a choice carries a status:
 
@@ -129,7 +130,7 @@ All `[decided]` unless marked.
 ```
 /
 ├── apps/
-│   ├── desktop/          React UI + src-tauri (macOS, Windows 10+)
+│   ├── desktop/          React UI + src-tauri (macOS, Windows 10+): package @neo/desktop, crate neo-desktop; macOS only so far
 │   ├── web/              web version (Vite + React): package @neo/web
 │   ├── android/          Kotlin + Jetpack Compose, a standalone Gradle project
 │   └── server/           account server (Rust, AWS Lambda): package neo-server
@@ -295,6 +296,8 @@ The rules that keep the design intact. Each names what catches a violation: a co
   `just lint` and `just test` generate the same two inputs before `web lint` and `web test`.
 - **Shell.** Every recipe and script is POSIX sh. `[decided]` On Windows it runs in Git Bash. `[proposed]`
 - **Desktop builds.** `just desktop build` builds for the system it runs on: the macOS app on macOS, the Windows app on Windows.
+  Only the macOS build exists so far: it is for Apple silicon, an `.app` and a `.dmg` with an ad-hoc signature (D-67), and
+  `apps/desktop/scripts/build.sh` runs it.
 - **Language.** Code, comments, commit messages and all documentation are in English. `[decided]`
 - **Code style.** The rules for React and for the organisation of files are taken from another
   project of the owner: a component is a view, its logic a holder and hooks; props are typed by

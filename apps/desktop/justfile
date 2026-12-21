@@ -1,16 +1,30 @@
-# Module `desktop`: the Tauri app for macOS and Windows 10+.
-# The app is not generated yet: see README.md in this folder.
+# Module `desktop`: the Tauri app for macOS (Apple silicon).
 
-# run the app in development mode
-dev:
+# run the app in development mode (the server's address is NEO_SERVER_URL, default http://127.0.0.1:8787)
+dev: _types
     pnpm tauri dev
 
-# build the app for the system this command runs on
-build:
-    pnpm tauri build
+# build the macOS bundle, the .app and the .dmg, under target/aarch64-apple-darwin/release/bundle
+build: _types
+    sh scripts/build.sh
 
-test:
-    pnpm test
+# run the tests of the app, of the two packages it uses and of src-tauri
+test: _generated
+    pnpm --filter @neo/desktop --filter @neo/platform --filter @neo/ui test
+    cargo test -p neo-desktop
 
-lint:
-    pnpm lint
+# lint the app and the packages, type-check all three, then lint src-tauri
+lint: _generated
+    pnpm exec eslint . "../../packages"
+    pnpm --filter @neo/desktop --filter @neo/platform --filter @neo/ui typecheck
+    cargo clippy -p neo-desktop -- -D warnings
+
+# stop with a message when the core's generated TypeScript types are missing
+[private]
+_types:
+    @test -d "../../packages/platform/src/core-types" || { echo "Run just core types first."; exit 1; }
+
+# stop with a message when the core's generated types or WebAssembly package are missing
+[private]
+_generated: _types
+    @test -d "../../packages/platform/wasm" || { echo "Run just core wasm first."; exit 1; }

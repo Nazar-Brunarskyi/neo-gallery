@@ -261,7 +261,7 @@ Spec: "App skeletons: one button through the core on web, desktop and Android, a
 
 **Agreed.** The owner chose the two identifiers. The rest is the author's, from the plan "App Skeletons and Deploys Implementation Plan", `2026-12-21-app-skeletons-and-deploys.md`, kept out of git by D-31, which the owner may overturn: on Android `com.neogallery.app` is both the `applicationId` and the namespace, and the Kotlin bindings of the core are in the package `com.neogallery.core`; on macOS `com.neogallery.desktop` is the Tauri identifier; the app's name is "NeO Gallery".
 
-**Done.** Nothing yet.
+**Done.** 2026-12-21: the macOS app is identified as `com.neogallery.desktop` in `apps/desktop/src-tauri/tauri.conf.json`, with the product name "NeO Gallery", by Task 14 of the plan `2026-12-21-app-skeletons-and-deploys.md`. The Android identifier is not done yet.
 
 **Changed.** Nothing yet.
 
@@ -278,7 +278,7 @@ Spec: "App skeletons: one button through the core on web, desktop and Android, a
 
 **Agreed.** D-24 stands: the app is not signed with a certificate for the operating system, and the question is revisited before an app is given to anyone else. The first opening of a downloaded bundle needs "Open Anyway" in the system settings. The bundle is built for Apple silicon only (P-30).
 
-**Done.** Nothing yet.
+**Done.** 2026-12-21: `tauri.conf.json` sets the signing identity `-` and the bundle targets `app` and `dmg`; a built `.app` reports `Signature=adhoc` in `codesign`, by Task 14 of the plan `2026-12-21-app-skeletons-and-deploys.md`. The bundle is for Apple silicon only; no certificate and no notarisation.
 
 **Changed.** Nothing yet.
 
@@ -296,6 +296,8 @@ Spec: "App skeletons: one button through the core on web, desktop and Android, a
 **Agreed.** The cross-origin rule is narrowed when sign-in arrives. The moment a client is built reaches the UI as a build-time value, like the address; the line at the bottom of the screen names the client and that moment in Kyiv time, or says that it is a dev build when there is no moment. On desktop `src-tauri` reads `NEO_SERVER_URL` when it is compiled, so the address never passes through the UI; on Android the address and the moment are build-config values. The server stack gains an output with the function URL, so the log of "Deploy server" shows the value for `NEO_SERVER_URL`.
 
 **Done.** 2026-12-21: the web version reads `NEO_SERVER_URL` and `NEO_BUILD_MOMENT` at build time, through `vite.config.ts` (the default address is `http://127.0.0.1:8787`, the default moment is empty), by Task 10 of the plan `2026-12-21-app-skeletons-and-deploys.md`. The desktop and Android parts are not done yet.
+
+2026-12-21: the desktop app reads `NEO_SERVER_URL` in `apps/desktop/src-tauri/build.rs` when the crate is compiled (default `http://127.0.0.1:8787`, re-run when it changes) and `NEO_BUILD_MOMENT` through `apps/desktop/vite.config.ts` (default empty), by Task 14 of the plan `2026-12-21-app-skeletons-and-deploys.md`. The Android part is not done yet.
 
 **Changed.** 2026-12-21: the server sets `Access-Control-Allow-Origin: *` on every response of its router, by a layer in `apps/server/src/app.rs`, not on `GET /random` alone: otherwise a 404, 405 or 5xx reads in a browser as a network error. An error AWS Lambda answers itself, such as a 502, still has no header.
 

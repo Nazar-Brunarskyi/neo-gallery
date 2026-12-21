@@ -1,0 +1,26 @@
+[package]
+name = "neo-desktop"
+description = "The desktop shell of NeO Gallery: forwards the screen's calls to neo-core."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+name = "neo_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+neo-core.workspace = true
+tauri = { version = "2", features = [] }
+# TLS is rustls with the ring provider and the root certificates bundled in the app, as in neo-ffi:
+# no native TLS and no aws-lc.
+reqwest = { workspace = true, features = ["rustls-no-provider"] }
+rustls.workspace = true
+webpki-roots.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+pollster.workspace = true

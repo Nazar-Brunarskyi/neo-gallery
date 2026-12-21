@@ -6,7 +6,7 @@ members = [
     "crates/core-ffi",
     "crates/core-wasm",
     "apps/server",
-    # "apps/desktop/src-tauri",  # add once the Tauri app is generated
+    "apps/desktop/src-tauri",
 ]
 
 [workspace.package]
