@@ -100,7 +100,7 @@ Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12
 
 **Done.** Nothing yet.
 
-**Changed.** Nothing yet.
+**Changed.** 2026-12-21: the runner of the macOS release is no longer only the author's call: the owner decided in D-47 that it is the owner's own Mac, and built it.
 
 **Outcome.** Nothing yet.
 
@@ -114,7 +114,7 @@ Status: decided, 2026-12-21
 
 **Agreed.** The owner approved the design with these calls of the author, which the owner may overturn. One script, `scripts/runner.sh setup|start|remove`, behind the three recipes. Setup runs only on macOS on Apple silicon, downloads the runner 2.338.2 and refuses it unless its SHA-256 matches, and changes nothing when the runner is already registered. The GitHub tokens come from `gh` as the owner's personal account, whichever `gh` account is active, so no token is copied by hand; `gh` is a row of a new group `runner` in `dependencies`. The runner is named `neo-mac` and has one label, `neo-macos-release`, and none of GitHub's default labels, so a job that asks for `self-hosted` does not reach it; the release workflow will ask for `neo-macos-release`. The runner updates itself, because GitHub stops giving jobs to a runner that falls too far behind. `.graphifyignore` and `scripts/check-agents.sh` skip `github-runner/` as well, because the runner keeps its own checkout of the repository there. The limit: while it runs, the runner takes any queued job with its label, including one from an outside contributor's pull request that the owner approved, so the owner approves no such run.
 
-**Done.** 2026-12-21: `scripts/runner.sh` with its tests in `scripts/tests/runner.test.sh`, the recipes `runner-setup`, `runner-start` and `runner-remove` in the root `justfile`, the `runner` group in `dependencies`, and the ignore entries. On the owner's Mac the runner was registered, started and seen online and listening for jobs, stopped by an interrupt as Ctrl+C sends, removed from GitHub, and registered again.
+**Done.** 2026-12-21: `scripts/runner.sh` with its tests in `scripts/tests/runner.test.sh`, the recipes `runner-setup`, `runner-start` and `runner-remove` in the root `justfile`, the `runner` group in `dependencies`, and the ignore entries. On the owner's Mac the runner was registered, started and seen online and listening for jobs, stopped by an interrupt as Ctrl+C sends, removed from GitHub, and registered again. Commit 09dd44a.
 
 **Changed.** The repository has one self-hosted runner, `neo-mac`, offline except while the owner runs `just runner-start`. No workflow uses it yet.
 
