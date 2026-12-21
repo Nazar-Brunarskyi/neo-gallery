@@ -1,6 +1,6 @@
-# Deploys the account server's skeleton with the deployer's keys of the environment aws.
-# Started by hand only (D-40). It does not run Validate first; run that when you want to look.
-name: Deploy
+# Brings the infrastructure stack up (the server's role and log group) with the deployer's keys
+# of the environment aws. Started by hand only (D-40). It does not run Validate first.
+name: Infrastructure up
 
 on:
   workflow_dispatch:
@@ -8,10 +8,10 @@ on:
 permissions:
   contents: read
 
-concurrency: deploy
+concurrency: aws
 
 jobs:
-  deploy:
+  up:
     runs-on: ubuntu-latest
     environment: aws
     timeout-minutes: 30
@@ -20,13 +20,6 @@ jobs:
         # Nothing after the checkout uses git credentials, so none are left on the runner.
         with:
           persist-credentials: false
-
-      # The toolchain, its components and the wasm32 target come from rust-toolchain.toml.
-      # The Lambda is built for arm64, so that target is added here too.
-      - name: Install the Rust toolchain
-        run: |
-          rustup toolchain install
-          rustup target add aarch64-unknown-linux-gnu
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -40,31 +33,28 @@ jobs:
         with:
           python-version: "3.13"
 
-      # just and cargo-lambda go into this Python, not into an isolated tool environment, so
-      # that cargo-lambda finds the zig that its package brings. Keep 1.9.2 as in the
-      # dependencies file. scripts/deps.sh supports macOS and Windows only, so it is not used.
-      - name: Install just and cargo-lambda
-        run: pip install rust-just==1.60.0 cargo-lambda==1.9.2
+      # Only just is needed: the CDK app brings its own tools, and no Rust is built here. Keep
+      # the version as in the dependencies file. scripts/deps.sh supports macOS and Windows
+      # only, so it is not used.
+      - name: Install just
+        run: pip install rust-just==1.60.0
 
       - name: Install JavaScript dependencies
         run: just install
 
-      - name: Build the Lambda zip
-        run: just server build
-
       # Only this step gets the keys, so no other step or action can read them.
-      - name: Deploy
+      - name: Bring the infrastructure up
         run: just aws up
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           # Nothing reads this variable, and its name is one no AWS tool reads. The log of a public
-          # repository is public, and a deploy prints the account id in ARNs; naming the optional
+          # repository is public, and a run prints the account id in ARNs; naming the optional
           # secret AWS_ACCOUNT_ID here makes GitHub hide its value in this step's log. Without the
-          # secret the deploy works the same.
+          # secret the run works the same.
           NEO_HIDE_IN_LOG_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
           AWS_REGION: ${{ vars.AWS_REGION }}
           NEO_STAGE: ${{ vars.NEO_STAGE || 'dev' }}
           # The scripts check their tools with scripts/deps.sh, which does not support Linux. The
-          # steps above install every tool `up` needs; the AWS CLI is on the runner image.
+          # steps above install every tool the recipe needs; the AWS CLI is on the runner image.
           NEO_DEPS_CHECKED: "1"

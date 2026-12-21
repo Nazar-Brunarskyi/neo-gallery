@@ -19,15 +19,15 @@ Settings, Environments, `aws`, once per repository:
 | Setting | Kind | Value |
 |---|---|---|
 | Deployment branches | environment rule | only `main` |
-| `AWS_ACCESS_KEY_ID` | secret | printed once by `just aws deployer-up` |
-| `AWS_SECRET_ACCESS_KEY` | secret | printed once by `just aws deployer-up` |
+| `AWS_ACCESS_KEY_ID` | secret | printed once by `just aws deployer-create` |
+| `AWS_SECRET_ACCESS_KEY` | secret | printed once by `just aws deployer-create` |
 | `AWS_ACCOUNT_ID` | secret, optional | the 12-digit account id, so that GitHub hides it in the public log of a run; `just aws whoami` shows it, the number in the ARN |
 | `AWS_REGION` | variable | the region, the same as in `.env` |
-| `NEO_STAGE` | variable, optional | the stage `deployer-up` was run with; `dev` when left out |
+| `NEO_STAGE` | variable, optional | the stage `deployer-create` was run with; `dev` when left out |
 
 Set the branch rule before pasting the keys: until it is set, a run started from any branch can read them.
 
-`Validate` uses none of these. Both workflows are started by hand in Actions.
+`Validate` uses none of these. All four workflows are started by hand in Actions.
 
 The logs of a run in a public repository are public, and GitHub hides only the values of secrets in
 them. A deploy prints the account id in stack ARNs and in every "not authorized" error, so set
@@ -42,27 +42,45 @@ open such a pull request, and with the second its run would wait for the owner's
 
 ## Deployment order
 
-Once per account and stage, the admin:
+There are three levels. The admin's machine runs only the deployer's commands; the infrastructure
+and the server are deployed as the deployer, in GitHub Actions only.
+
+Once per account and stage, the admin, on their machine:
 
 ```sh
 just aws login              # the browser opens, the admin signs in
-just aws deployer-up        # the user, the CDK bootstrap and the policies; prints one access key once
+just aws deployer-create    # the user, the CDK bootstrap and the policies; prints one access key once
 ```
 
 The owner pastes the key's id and secret into GitHub: Settings, Environments, `aws`. They are shown
-once and stored nowhere. If the first `deployer-up` fails, run `just aws deployer-down`, then
-`just aws deployer-up` again. Every deploy after that is the Deploy workflow, started by hand, or
-`just server build` then `just aws up` from the owner's machine: the stack is made from the build in
-`target/lambda/neo-server`, and without a fresh one `up` deploys whatever older build is there.
+once and stored nowhere. If the first `deployer-create` fails, run `just aws deployer-delete`, then
+`just aws deployer-create` again. Then, in GitHub, Actions, each started by hand on `main`:
+
+| Workflow | Runs | What it does |
+|---|---|---|
+| Infrastructure up | `just aws up` | deploys `neo-<stage>-infra`: the server's role and log group |
+| Deploy server | `just server deploy` | builds the Lambda zip and deploys `neo-<stage>-server`: the Lambda and its address; run again after every change to the server |
+| Infrastructure down | `just aws down` | asks for the stage name and stops unless it matches; deletes the server stack, then the infrastructure stack |
+
+The three share one concurrency group, `aws`, so two runs against AWS never overlap. The same group
+is why a second queued run is lost: GitHub keeps one pending run per group and replaces it with a
+newer one, so start the next workflow only when the last has finished.
+`up`, `down` and `just server deploy` stop at once when the deployer's keys are not set or a profile
+is, so they do not run on the admin's machine.
 
 When a deploy fails for a missing right, add that action on that resource to
-`permissions/deployer.yaml`, run `just aws deployer-up`, then `just aws up` again.
+`permissions/deployer.yaml`, run `just aws deployer-create` on the admin's machine, then start the
+workflow again.
 
-| Command | What it does |
+| Command (the admin's machine) | What it does |
 |---|---|
 | `just aws deployer-rotate` | a new key, printed once; the old one is deleted after you answer `yes`. Run again with two keys, it creates nothing and deletes the older one on `yes`, or the newer one on `lost` (never saved) |
-| `just aws down` | destroys the stacks of the stage; asks first. Run `just server build` first: the stack is made from that build's folder, and without it the CDK app stops |
-| `just aws deployer-down` | removes the user, its keys, the bootstrap and the policies; asks first, and refuses while the service stack exists |
+| `just aws deployer-delete` | removes the user, its keys, the bootstrap and the policies; asks first, and refuses while `neo-<stage>-infra` or `neo-<stage>-server` exists: run "Infrastructure down" first |
+
+To remove a stage: "Infrastructure down", then `just aws deployer-delete`.
+
+Recorded for later, not built: `just web deploy` (stage 4), `just desktop deploy macos`, `just
+desktop deploy windows` and `just android deploy` (stage 3).
 
 ## What is here
 
@@ -70,9 +88,9 @@ When a deploy fails for a missing right, add that action on that resource to
 |---|---|
 | `permissions/` | `deployer.yaml`: the deployer user, the stage's cut-down CDK bootstrap (three roles, the asset bucket, the version parameter), the execution policy and the permissions boundary |
 | `scripts/` | the sh scripts that `just aws ...` calls |
-| `app/` | the CDK app: the service stack, `just aws lint`, `test` and `build` (`cdk synth`) |
+| `app/` | the CDK app: the infrastructure stack and the server stack, `just aws lint`, `test` and `build` (`cdk synth`) |
 
 ## Not done yet
 
-- The workflows `Validate` and `Deploy` (`.github/workflows/`) exist, but neither has run yet.
+- The workflows `Validate`, `Infrastructure up`, `Infrastructure down` and `Deploy server` (`.github/workflows/`) exist, but none has run yet.
 - The scripts and the template pass a syntax check and the tests in `scripts/tests/`, but have never run against a real account. The execution policy is a first list that the first deploys will complete.

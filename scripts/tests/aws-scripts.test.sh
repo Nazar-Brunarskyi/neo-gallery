@@ -114,9 +114,10 @@ EOF2
 
     cat >"$root/fake/bin/pnpm" <<'EOF2'
 #!/bin/sh
-# Fake pnpm: logs its arguments and the folder it runs in.
+# Fake pnpm: logs its arguments and the folder it runs in; fails when fake/pnpm-fail exists.
 dir=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
-printf '%s | in %s\n' "$*" "$(basename -- "$PWD")" >>"$dir/pnpm.log"
+printf '%s | in %s | asset=%s\n' "$*" "$(basename -- "$PWD")" "${NEO_SERVER_ASSET:-}" >>"$dir/pnpm.log"
+[ ! -f "$dir/pnpm-fail" ] || exit 1
 EOF2
 
     chmod +x "$root/fake/bin/aws" "$root/fake/bin/pnpm"
@@ -141,7 +142,7 @@ run() {
         AWS_CONFIG_FILE="$r/home/no-config" AWS_SHARED_CREDENTIALS_FILE="$r/home/no-credentials" \
         AWS_EC2_METADATA_DISABLED=true \
         NEO_DEPS_CHECKED=1 AWS_REGION=test-region-1 "$@" \
-        sh "$r/infrastructure/aws/scripts/$s"
+        sh "$r/infrastructure/aws/scripts/$s" ${SCRIPT_ARGS:-}
 }
 
 # Like run, with <answer> on stdin: <answer> <root> <script> [VAR=value...]
@@ -177,9 +178,9 @@ err_has() { grep -qF -- "$1" "$TEST_TMP/err"; }
 logged() { grep -qsF -- "$2" "$1/fake/aws.log"; }
 no_aws_call() { [ ! -s "$1/fake/aws.log" ]; }
 
-# 1, 2: deployer-up when the user has no key.
+# 1, 2: deployer-create when the user has no key.
 root=$(fixture)
-expect_ok "1 deployer-up, no key" run "$root" deployer-up.sh AWS_PROFILE=admin
+expect_ok "1 deployer-create, no key" run "$root" deployer-create.sh AWS_PROFILE=admin
 assert "1b create-access-key is called once" [ "$(calls "$root" "iam create-access-key")" -eq 1 ]
 assert "1c stdout holds the key id" out_has_line "AWS_ACCESS_KEY_ID=AKIAFAKE1"
 assert "1d stdout holds the secret" out_has_line "AWS_SECRET_ACCESS_KEY=${SECRET}1"
@@ -190,17 +191,17 @@ assert "2 the deploy names the stack" logged "$root" "cloudformation deploy --st
 assert "2b the deploy passes the stage" logged "$root" "Stage=dev"
 assert "2c the deploy allows named IAM resources" logged "$root" "CAPABILITY_NAMED_IAM"
 
-# 4: no file holds the secret, after deployer-up and a rotation answered yes.
+# 4: no file holds the secret, after deployer-create and a rotation answered yes.
 expect_ok "4 deployer-rotate answered yes" answer yes "$root" deployer-rotate.sh AWS_PROFILE=admin
 assert "4b the new secret is printed" out_has_line "AWS_SECRET_ACCESS_KEY=${SECRET}2"
 assert "4c the old key is deleted" logged "$root" "iam delete-access-key --user-name neo-dev-deployer --access-key-id AKIAFAKE1"
 leaks=$(grep -rlF -- "$SECRET" "$root" | grep -vxF "$root/fake/answer" || true)
 assert "4d no file but the answer file holds the secret" [ -z "$leaks" ]
 
-# 3: deployer-up when the user has a key.
+# 3: deployer-create when the user has a key.
 root=$(fixture)
 echo "AKIAOLDKEY" >"$root/fake/keys"
-expect_ok "3 deployer-up, a key exists" run "$root" deployer-up.sh AWS_PROFILE=admin
+expect_ok "3 deployer-create, a key exists" run "$root" deployer-create.sh AWS_PROFILE=admin
 assert "3b create-access-key is not called" [ "$(calls "$root" "iam create-access-key")" -eq 0 ]
 refute "3c no secret is printed" out_has "AWS_SECRET_ACCESS_KEY="
 assert "3d it says how to replace the key" out_has_line \
@@ -239,28 +240,38 @@ else
     pass
 fi
 
-# 6: deployer-down while the service stack exists.
+# 6: deployer-delete while the infrastructure stack or the server stack exists.
 root=$(fixture)
-printf 'neo-dev-service\nneo-dev-deployer\n' >"$root/fake/stacks"
+printf 'neo-dev-infra\nneo-dev-deployer\n' >"$root/fake/stacks"
 echo "AKIAOLDKEY" >"$root/fake/keys"
-expect_fail "6 deployer-down while the service stack exists" "just aws down" \
-    run "$root" deployer-down.sh AWS_PROFILE=admin
+expect_fail "6 deployer-delete while the infrastructure stack exists" "Infrastructure down" \
+    run "$root" deployer-delete.sh AWS_PROFILE=admin
+assert "6a the message names the stack" err_has "neo-dev-infra"
 assert "6b no key is deleted" [ "$(calls "$root" "iam delete-access-key")" -eq 0 ]
-assert "6c the bucket is not emptied" [ "$(calls "$root" "s3 rm")" -eq 0 ]
-assert "6d no stack is deleted" [ "$(calls "$root" "cloudformation delete-stack")" -eq 0 ]
+assert "6d the bucket is not emptied" [ "$(calls "$root" "s3 rm")" -eq 0 ]
+assert "6d2 no stack is deleted" [ "$(calls "$root" "cloudformation delete-stack")" -eq 0 ]
+printf 'neo-dev-server\nneo-dev-deployer\n' >"$root/fake/stacks"
+expect_fail "6c deployer-delete while the server stack exists" "neo-dev-server" \
+    run "$root" deployer-delete.sh AWS_PROFILE=admin
+assert "6c2 the stack is not deleted" [ "$(calls "$root" "cloudformation delete-stack")" -eq 0 ]
+assert "6c3 no key is deleted" [ "$(calls "$root" "iam delete-access-key")" -eq 0 ]
+assert "6c4 the bucket is not emptied" [ "$(calls "$root" "s3 rm")" -eq 0 ]
+printf 'neo-dev-infra\nneo-dev-server\nneo-dev-deployer\n' >"$root/fake/stacks"
+expect_fail "6c5 deployer-delete while both stacks exist names the server stack first" "neo-dev-server" \
+    run "$root" deployer-delete.sh AWS_PROFILE=admin
 printf 'neo-dev-deployer\n' >"$root/fake/stacks"
-expect_ok "6e deployer-down once the service stack is gone" run "$root" deployer-down.sh AWS_PROFILE=admin
+expect_ok "6e deployer-delete once both stacks are gone" run "$root" deployer-delete.sh AWS_PROFILE=admin
 assert "6f every key is deleted" logged "$root" "iam delete-access-key --user-name neo-dev-deployer --access-key-id AKIAOLDKEY"
 assert "6g the bucket is emptied" logged "$root" "s3 rm s3://neo-dev-cdk-assets-fake --recursive"
 assert "6h the stack is deleted" logged "$root" "cloudformation delete-stack --stack-name neo-dev-deployer"
 
-# 15: deployer-down empties only a bucket whose name is the stage's asset bucket.
+# 15: deployer-delete empties only a bucket whose name is the stage's asset bucket.
 for name in "neo-prod-cdk-assets-fake" "someone-elses-bucket" ""; do
     root=$(fixture)
     printf 'neo-dev-deployer\n' >"$root/fake/stacks"
     printf '%s\tCREATE_COMPLETE\n' "$name" >"$root/fake/bucket"
-    expect_fail "15 deployer-down with the bucket '$name'" "neo-dev-cdk-assets-" \
-        run "$root" deployer-down.sh AWS_PROFILE=admin
+    expect_fail "15 deployer-delete with the bucket '$name'" "neo-dev-cdk-assets-" \
+        run "$root" deployer-delete.sh AWS_PROFILE=admin
     assert "15b no s3 rm for '$name'" [ "$(calls "$root" "s3 rm")" -eq 0 ]
     assert "15c no stack is deleted for '$name'" [ "$(calls "$root" "cloudformation delete-stack")" -eq 0 ]
 done
@@ -270,20 +281,20 @@ root=$(fixture)
 printf 'neo-dev-deployer\n' >"$root/fake/stacks"
 echo "AKIAOLDKEY" >"$root/fake/keys"
 echo "Error loading SSO Token: Token for x does not exist" >"$root/fake/describe-error"
-expect_fail "12 deployer-down when the sign-in is missing" "Error loading SSO Token" \
-    run "$root" deployer-down.sh AWS_PROFILE=admin
+expect_fail "12 deployer-delete when the sign-in is missing" "Error loading SSO Token" \
+    run "$root" deployer-delete.sh AWS_PROFILE=admin
 refute "12b it does not say there is nothing to remove" out_has "nothing to remove"
 assert "12c no key is deleted" [ "$(calls "$root" "iam delete-access-key")" -eq 0 ]
 assert "12d the bucket is not emptied" [ "$(calls "$root" "s3 rm")" -eq 0 ]
 assert "12e no stack is deleted" [ "$(calls "$root" "cloudformation delete-stack")" -eq 0 ]
 
-# 13: a half-made stack, left by a failed first deployer-up: no user, no bucket.
+# 13: a half-made stack, left by a failed first deployer-create: no user, no bucket.
 root=$(fixture)
 printf 'neo-dev-deployer\n' >"$root/fake/stacks"
 echo "An error occurred (NoSuchEntity) when calling the GetUser operation: The user with name neo-dev-deployer cannot be found." \
     >"$root/fake/user-error"
 : >"$root/fake/bucket-missing"
-expect_ok "13 deployer-down clears a half-made stack" run "$root" deployer-down.sh AWS_PROFILE=admin
+expect_ok "13 deployer-delete clears a half-made stack" run "$root" deployer-delete.sh AWS_PROFILE=admin
 assert "13b no key is deleted" [ "$(calls "$root" "iam delete-access-key")" -eq 0 ]
 assert "13c the missing bucket is not emptied" [ "$(calls "$root" "s3 rm")" -eq 0 ]
 assert "13d the stack is deleted" logged "$root" "cloudformation delete-stack --stack-name neo-dev-deployer"
@@ -291,49 +302,117 @@ assert "13e it waits for the deletion" logged "$root" "cloudformation wait stack
 root=$(fixture)
 printf 'neo-dev-deployer\n' >"$root/fake/stacks"
 printf 'neo-dev-cdk-assets-fake\tDELETE_COMPLETE\n' >"$root/fake/bucket"
-expect_ok "13f deployer-down when the bucket was rolled back" run "$root" deployer-down.sh AWS_PROFILE=admin
+expect_ok "13f deployer-delete when the bucket was rolled back" run "$root" deployer-delete.sh AWS_PROFILE=admin
 assert "13g the deleted bucket is not emptied" [ "$(calls "$root" "s3 rm")" -eq 0 ]
 assert "13h the stack is deleted" logged "$root" "cloudformation delete-stack --stack-name neo-dev-deployer"
 root=$(fixture)
 printf 'neo-dev-deployer\n' >"$root/fake/stacks"
 echo "An error occurred (AccessDenied) when calling the GetUser operation: not allowed" >"$root/fake/user-error"
-expect_fail "13i any other IAM error stops deployer-down" "AccessDenied" \
-    run "$root" deployer-down.sh AWS_PROFILE=admin
+expect_fail "13i any other IAM error stops deployer-delete" "AccessDenied" \
+    run "$root" deployer-delete.sh AWS_PROFILE=admin
 assert "13j no stack is deleted" [ "$(calls "$root" "cloudformation delete-stack")" -eq 0 ]
 
 # 14: with the AWS CLI history on, the secret would be saved to disk: no key is created.
 root=$(fixture)
 echo "enabled" >"$root/fake/cli-history"
-expect_fail "14 deployer-up with the CLI history on" "history" run "$root" deployer-up.sh AWS_PROFILE=admin
+expect_fail "14 deployer-create with the CLI history on" "history" run "$root" deployer-create.sh AWS_PROFILE=admin
 assert "14b create-access-key is not called" [ "$(calls "$root" "iam create-access-key")" -eq 0 ]
 
-# 7, 8, 10: up.
-root=$(fixture)
-echo '{}' >"$root/infrastructure/aws/app/cdk.json"
-expect_ok "7 up with keys and no profile" run "$root" up.sh AWS_ACCESS_KEY_ID=AKIATEST AWS_SECRET_ACCESS_KEY=fake-secret
-assert "7b it reaches cdk deploy --all, in app/" grep -qF "exec cdk deploy --all --require-approval never" "$root/fake/pnpm.log"
-assert "7c the change set is named for the stage" grep -qF -- "--change-set-name neo-dev-deploy | in app" "$root/fake/pnpm.log"
-root=$(fixture)
-echo '{}' >"$root/infrastructure/aws/app/cdk.json"
-expect_ok "7d up for the stage prod" run "$root" up.sh AWS_PROFILE=admin NEO_STAGE=prod
+# 7, 8, 10, 20 to 27: up, down and the server deploy run only with the deployer's keys.
+K1=AWS_ACCESS_KEY_ID=AKIATEST
+K2=AWS_SECRET_ACCESS_KEY=fake-secret
+app_root() {
+    r=$(fixture)
+    echo '{}' >"$r/infrastructure/aws/app/cdk.json"
+    printf '%s\n' "$r"
+}
+no_calls() { [ ! -e "$1/fake/aws.log" ] && [ ! -e "$1/fake/pnpm.log" ]; }
+root=$(app_root)
+expect_ok "7 up with keys and no profile" run "$root" up.sh "$K1" "$K2"
+assert "7b it reaches cdk deploy of the infrastructure stack, in app/" \
+    grep -qF "exec cdk deploy neo-dev-infra --exclusively --require-approval never" "$root/fake/pnpm.log"
+assert "7c the change set is named for the stage" grep -qF -- "--change-set-name neo-dev-deploy | in app | asset=" "$root/fake/pnpm.log"
+root=$(app_root)
+expect_ok "7d up for the stage prod" run "$root" up.sh "$K1" "$K2" NEO_STAGE=prod
 assert "7e the change set of prod is neo-prod-deploy" grep -qF -- "--change-set-name neo-prod-deploy | in app" "$root/fake/pnpm.log"
 expect_fail "8 up with neither a profile nor keys" "AWS_PROFILE" run "$root" up.sh
 assert "8b the message names AWS_ACCESS_KEY_ID too" err_has "AWS_ACCESS_KEY_ID"
 root=$(fixture)
-expect_fail "10 up without app/cdk.json" "does not exist yet" run "$root" up.sh AWS_PROFILE=admin
+expect_fail "10 up without app/cdk.json" "does not exist yet" run "$root" up.sh "$K1" "$K2"
 assert "10b pnpm is not called" [ ! -f "$root/fake/pnpm.log" ]
+
+root=$(app_root)
+expect_fail "20 up with a profile" "GitHub Actions" run "$root" up.sh AWS_PROFILE=admin
+assert "20b no aws and no pnpm call" no_calls "$root"
+expect_fail "20c up with a profile and keys" "GitHub Actions" run "$root" up.sh AWS_PROFILE=admin "$K1" "$K2"
+assert "20d no aws and no pnpm call" no_calls "$root"
+root=$(app_root)
+expect_fail "21 down with a profile" "GitHub Actions" run "$root" down.sh AWS_PROFILE=admin
+assert "21b no aws and no pnpm call" no_calls "$root"
+expect_fail "21c down with a profile and keys" "GitHub Actions" run "$root" down.sh AWS_PROFILE=admin "$K1" "$K2"
+assert "21d no aws and no pnpm call" no_calls "$root"
+root=$(app_root)
+expect_ok "22 up with keys" run "$root" up.sh "$K1" "$K2"
+assert "22b the exact deploy line" grep -qxF \
+    "exec cdk deploy neo-dev-infra --exclusively --require-approval never --change-set-name neo-dev-deploy | in app | asset=" "$root/fake/pnpm.log"
+assert "22c nothing else is deployed" [ "$(wc -l <"$root/fake/pnpm.log")" -eq 1 ]
+root=$(app_root)
+expect_ok "23 down with keys" run "$root" down.sh "$K1" "$K2"
+assert "23b the server stack is destroyed first" \
+    [ "$(sed -n 1p "$root/fake/pnpm.log")" = "exec cdk destroy neo-dev-server --exclusively --force | in app | asset=" ]
+assert "23c the infrastructure stack second" \
+    [ "$(sed -n 2p "$root/fake/pnpm.log")" = "exec cdk destroy neo-dev-infra --exclusively --force | in app | asset=" ]
+assert "23d nothing else is run" [ "$(wc -l <"$root/fake/pnpm.log")" -eq 2 ]
+root=$(app_root)
+: >"$root/fake/pnpm-fail"
+refute "23e down stops at the first failed destroy" run "$root" down.sh "$K1" "$K2" >/dev/null 2>&1
+assert "23f the infrastructure stack is not destroyed" [ "$(wc -l <"$root/fake/pnpm.log")" -eq 1 ]
+root=$(app_root)
+expect_ok "24 up for the stage prod names neo-prod-infra" run "$root" up.sh "$K1" "$K2" NEO_STAGE=prod
+assert "24b the stack is neo-prod-infra" grep -qF "exec cdk deploy neo-prod-infra --exclusively" "$root/fake/pnpm.log"
+
+root=$(app_root)
+expect_fail "25 deploy-server with a profile" "GitHub Actions" run "$root" deploy-server.sh AWS_PROFILE=admin
+assert "25b no aws and no pnpm call" no_calls "$root"
+root=$(app_root)
+mkdir -p "$root/target/lambda/neo-server"
+: >"$root/target/lambda/neo-server/bootstrap"
+expect_ok "26 deploy-server with keys and the built zip" run "$root" deploy-server.sh "$K1" "$K2"
+assert "26a the exact deploy line" grep -qxF \
+    "exec cdk deploy neo-dev-server --exclusively --require-approval never --change-set-name neo-dev-deploy | in app | asset=$root/target/lambda/neo-server" "$root/fake/pnpm.log"
+refute "26d no hint about Infrastructure up on success" err_has "Infrastructure up"
+root=$(app_root)
+expect_fail "26b deploy-server without the zip" "just server build" run "$root" deploy-server.sh "$K1" "$K2"
+assert "26c pnpm is not called" [ ! -f "$root/fake/pnpm.log" ]
+root=$(app_root)
+mkdir -p "$root/target/lambda/neo-server"
+: >"$root/target/lambda/neo-server/bootstrap"
+: >"$root/fake/pnpm-fail"
+expect_fail "27 deploy-server when the deploy fails" "Infrastructure up" run "$root" deploy-server.sh "$K1" "$K2"
+assert "27b the deploy was tried" [ -f "$root/fake/pnpm.log" ]
+run "$root" deploy-server.sh "$K1" "$K2" >/dev/null 2>&1 && status=0 || status=$?
+assert "27c the exit status is the deploy's" [ "$status" -eq 1 ]
+
+expect_fail "25c deploy-server with a profile and keys" "GitHub Actions" run "$root" deploy-server.sh AWS_PROFILE=admin "$K1" "$K2"
+root=$(app_root)
+SCRIPT_ARGS=--check
+expect_fail "25d deploy-server --check with a profile" "GitHub Actions" run "$root" deploy-server.sh AWS_PROFILE=admin
+assert "25e no aws and no pnpm call" no_calls "$root"
+expect_ok "25f deploy-server --check with keys, no zip" run "$root" deploy-server.sh "$K1" "$K2"
+assert "25g no aws and no pnpm call" no_calls "$root"
+SCRIPT_ARGS=
 
 # 9: a stage name that is not allowed stops before any aws call.
 root=$(fixture)
-expect_fail "9 a stage with a capital letter" "NEO_STAGE" run "$root" deployer-up.sh AWS_PROFILE=admin NEO_STAGE=Prod
+expect_fail "9 a stage with a capital letter" "NEO_STAGE" run "$root" deployer-create.sh AWS_PROFILE=admin NEO_STAGE=Prod
 assert "9b no aws call" no_aws_call "$root"
 expect_fail "9c a stage of 21 characters" "NEO_STAGE" \
-    run "$root" deployer-up.sh AWS_PROFILE=admin NEO_STAGE=abcdefghij0123456789x
+    run "$root" deployer-create.sh AWS_PROFILE=admin NEO_STAGE=abcdefghij0123456789x
 assert "9d no aws call" no_aws_call "$root"
 
 # 11: the stage names the stack.
 root=$(fixture)
-expect_ok "11 deployer-up for the stage prod" run "$root" deployer-up.sh AWS_PROFILE=admin NEO_STAGE=prod
+expect_ok "11 deployer-create for the stage prod" run "$root" deployer-create.sh AWS_PROFILE=admin NEO_STAGE=prod
 assert "11b the stack is neo-prod-deployer" logged "$root" "cloudformation deploy --stack-name neo-prod-deployer "
 
 # 16 to 18: login signs in the way the profile was made, and only when signed out.

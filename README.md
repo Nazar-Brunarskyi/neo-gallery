@@ -8,7 +8,7 @@ What each feature does and the history of every decision are in [docs/](docs/REA
 
 ## Status
 
-A skeleton: the folder structure, commands, scripts and empty Rust crates, an account server that answers `GET /health`, and a CDK app with one stack for it. The desktop, web and Android apps are not generated yet; each of those folders has a `README.md` that says how it will be created.
+A skeleton: the folder structure, commands, scripts and empty Rust crates, an account server that answers `GET /health`, and a CDK app with two stacks for it, the infrastructure and the server. The desktop, web and Android apps are not generated yet; each of those folders has a `README.md` that says how it will be created.
 
 ## Getting started
 

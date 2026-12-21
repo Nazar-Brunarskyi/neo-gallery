@@ -44,7 +44,8 @@ fi
 
 NEO_STAGE=$STAGE
 DEPLOYER_STACK="neo-$STAGE-deployer"
-SERVICE_STACK="neo-$STAGE-service"
+INFRA_STACK="neo-$STAGE-infra"
+SERVER_STACK="neo-$STAGE-server"
 DEPLOYER_USER="neo-$STAGE-deployer"
 AWS_DEFAULT_REGION=$AWS_REGION
 export NEO_STAGE AWS_REGION AWS_DEFAULT_REGION
@@ -55,6 +56,15 @@ if [ -z "${NEO_DEPS_CHECKED:-}" ]; then
     NEO_DEPS_CHECKED=1
     export NEO_DEPS_CHECKED
 fi
+
+# up, down and the server deploy run as the deployer, in GitHub Actions only: the deployer's
+# keys are in the environment and no profile is set. On the owner's machine .env sets a profile.
+require_deployer_keys() {
+    if [ -z "${AWS_ACCESS_KEY_ID:-}" ] || [ -n "${AWS_PROFILE:-}" ]; then
+        echo "This runs as the deployer, in GitHub Actions only (workflows Infrastructure up, Infrastructure down, Deploy server). On your machine use only just aws deployer-create, deployer-rotate and deployer-delete." >&2
+        exit 1
+    fi
+}
 
 # Stop early if the CDK app has not been created yet.
 require_cdk_app() {

@@ -14,7 +14,8 @@ export function names(stage: string) {
   const iam = (name: string) => `arn:\${AWS::Partition}:iam::\${AWS::AccountId}:role/${name}`;
   return {
     stage,
-    service: `${prefix}-service`,
+    infra: `${prefix}-infra`,
+    serverStack: `${prefix}-server`,
     // The Lambda function, its role and its log group share one name.
     server: `${prefix}-server`,
     boundary: `${prefix}-boundary`,

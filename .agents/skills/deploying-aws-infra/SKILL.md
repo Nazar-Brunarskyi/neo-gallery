@@ -14,54 +14,69 @@ deploy role, the file-upload role, the role CloudFormation works as, the asset b
 parameter), the execution policy and the permissions boundary. The admin applies it once; after
 that, deploys run in GitHub Actions with the deployer's key.
 
+There are three levels (D-48): the deployer's commands on the admin's machine; the infrastructure
+stack `neo-<stage>-infra`, which `up` and `down` handle; and the server stack
+`neo-<stage>-server`, which `server deploy` handles. The last two run as the deployer, in
+GitHub Actions only.
+
 ## Before anything
 
-Run these commands only when the owner asked for it in this conversation. They change a real AWS
-account. Writing and checking infrastructure code needs no permission.
+Run these commands, and start these workflows, only when the owner asked for it in this
+conversation. They change a real AWS account. Writing and checking infrastructure code needs no
+permission.
 
 ## Commands
 
-| Command | Who acts | What it does |
-|---|---|---|
-| `just aws login` | admin | signs in through the browser |
-| `just aws whoami` | anyone | shows the identity the scripts would use |
-| `just aws deployer-up` | admin | applies the template; if the user has no key, creates one and prints it once |
-| `just aws deployer-rotate` | admin | creates a new key, prints it once, deletes the old one after the owner answers `yes`; with two keys, creates nothing and deletes the older one on `yes` or the newer one on `lost` |
-| `just aws deployer-down` | admin, asks first | refuses while the service stack exists; otherwise deletes the keys, empties the asset bucket and removes the stack |
-| `just aws up` | the deployer in Actions, or the admin locally | `cdk deploy --all`; extra arguments go to `cdk` |
-| `just aws down` | admin, asks first | `cdk destroy --all` |
+| Command | Who acts | Where | What it does |
+|---|---|---|---|
+| `just aws login` | admin | machine | signs in through the browser |
+| `just aws whoami` | anyone | machine | shows the identity the scripts would use |
+| `just aws deployer-create` | admin | machine | applies the template; if the user has no key, creates one and prints it once |
+| `just aws deployer-rotate` | admin | machine | creates a new key, prints it once, deletes the old one after the owner answers `yes`; with two keys, creates nothing and deletes the older one on `yes` or the newer one on `lost` |
+| `just aws deployer-delete` | admin, asks first | machine | refuses while `neo-<stage>-infra` or `neo-<stage>-server` exists and says to run "Infrastructure down"; otherwise deletes the keys, empties the asset bucket and removes the stack |
+| `just aws up` | the deployer | Actions: "Infrastructure up" | `cdk deploy --exclusively` of the infrastructure stack |
+| `just aws down` | the deployer | Actions: "Infrastructure down" | `cdk destroy` of the server stack, then the infrastructure stack, and stops at the first failure; whether CDK treats an already-gone stack as success is to be confirmed against the account |
+| `just server deploy` | the deployer | Actions: "Deploy server" | `just server build`, then `cdk deploy --exclusively` of the server stack |
+
+`up`, `down` and `server deploy` stop before any AWS call when the deployer's keys are not set or a
+profile is, and say that they run in GitHub Actions. They are not run on the admin's machine.
+
+Recorded for later, not built: `just web deploy` (stage 4), `just desktop deploy macos`, `just
+desktop deploy windows`, `just android deploy` (stage 3).
 
 ## The flow
 
-Once per AWS account and stage:
+Once per AWS account and stage, on the admin's machine:
 
 ```
-just aws login          the browser opens, the owner signs in
-just aws deployer-up    creates the user and the policies, bootstraps CDK, prints one access key:
-                        its id and its secret
-                        the owner pastes both into GitHub: Settings, Environments, aws
+just aws login            the browser opens, the owner signs in
+just aws deployer-create  creates the user and the policies, bootstraps CDK, prints one access key:
+                          its id and its secret
+                          the owner pastes both into GitHub: Settings, Environments, aws
 ```
 
-Every deploy after that:
+Then in GitHub, Actions, each started by hand on `main`:
 
 ```
-GitHub, Actions, Deploy, Run workflow
+Infrastructure up         the role and the logs of the server
+Deploy server             the Lambda and its address; again after every change to the server
+Infrastructure down       type the stage name: everything of the stage is deleted
 ```
 
-## Steps for a deploy from this machine
-
-1. `just aws whoami`. Tell the owner which account and identity you are about to use.
-2. `just server build`, because the stack is made from its output in `target/lambda/neo-server`:
-   without it, `up` deploys whatever older build is there.
-3. `just aws up`.
-4. Report what was deployed.
+The three share the concurrency group `aws`, which keeps only one pending run: GitHub replaces it
+with a newer one, so start the next workflow only when the last has finished.
 
 ## When a deploy fails for a missing permission
 
+The agent starts the workflow with `gh workflow run` and reads its log with `gh run view`, each run
+with the owner's say-so. `gh` must be signed in to the owner's personal GitHub account, which owns
+the repository (for example `GH_TOKEN=$(gh auth token --user <personal account>)`), and `gh` is
+listed in the `runner` group of `dependencies`.
+
 ```
 edit the template in infrastructure/aws/permissions/   add that action on that resource
-just aws deployer-up                                    updates the policy, prints nothing new
-just aws up                                             or run the workflow again
+just aws deployer-create                                updates the policy, prints nothing new
+start the workflow again                                gh workflow run, with the owner's say-so
 ```
 
 1. Read the error for the exact action and resource.
@@ -71,7 +86,9 @@ just aws up                                             or run the workflow agai
    that starts `# no resource scope:`.
 3. `just test-scripts`: the template test refuses any wildcard action.
 4. Record the change with the skill `recording-architecture-decisions`.
-5. With the owner's say-so, `just aws deployer-up`, then `just aws up`.
+5. With the owner's say-so, the admin runs `just aws deployer-create`, then the workflow starts
+   again. The template is applied from the admin's machine, so a missing right needs no commit
+   before the next run; a change to the CDK app does.
 
 ## When a key leaks or is old
 
@@ -81,19 +98,19 @@ it creates nothing, names the older and the newer key, and asks. `yes` (the newe
 deletes the older key; `lost` (the newer key was never saved) deletes the newer key, so that the
 next run can create one again. Never delete a key with a raw `aws` command.
 
-If the AWS CLI history is on (`cli_history = enabled`), `deployer-up` and `deployer-rotate` refuse
+If the AWS CLI history is on (`cli_history = enabled`), `deployer-create` and `deployer-rotate` refuse
 to create a key, because the history file would store the secret. Turn it off first.
 
-## When the first `deployer-up` fails
+## When the first `deployer-create` fails
 
-Run `just aws deployer-down`, then `just aws deployer-up` again. `deployer-down` also clears a
-half-made stack that has no user or no asset bucket.
+Run `just aws deployer-delete`, then `just aws deployer-create` again. `deployer-delete` also
+clears a half-made stack that has no user or no asset bucket.
 
 ## Removing a stage
 
-`just server build`, then `just aws down`, then `just aws deployer-down`. `down` reads the CDK app,
-which stops when `target/lambda/neo-server` holds no build, because the stack is made from that
-folder. `deployer-down` refuses while the service stack exists.
+Start "Infrastructure down" and type the stage name, then run `just aws deployer-delete` on the
+admin's machine. `down` reads the CDK app, which uses a placeholder for the Lambda zip, so it needs
+no server build. `deployer-delete` refuses while either stack exists.
 
 ## Never
 

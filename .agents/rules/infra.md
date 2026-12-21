@@ -8,16 +8,23 @@ paths:
 The CDK app, the deployer's permission set and the scripts behind `just aws ...`.
 
 - **Touch a real AWS account only when the owner asked in this conversation.** `[review]` That
-  covers `deployer-up`, `deployer-rotate`, `deployer-down`, `up`, `down` and any `aws` or `cdk`
-  command that changes something. Writing and checking code is always fine.
+  covers `deployer-create`, `deployer-rotate`, `deployer-delete`, `up`, `down`,
+  `just server deploy`, starting a workflow that runs one of them, and any `aws` or `cdk` command
+  that changes something. Writing and checking code is always fine.
+- **Three levels, three places.** (D-48) `[review]` The deployer's commands (`deployer-create`,
+  `deployer-rotate`, `deployer-delete`) run on the admin's machine and nothing else does. `up`,
+  `down` and `server deploy` run as the deployer, in GitHub Actions only, and refuse to run without
+  the deployer's keys or with a profile. The two stacks are deployed one at a time: every `cdk
+  deploy` carries `--exclusively` and the stack's name, and the server stack holds no role and no
+  log group. (D-49) `[review]` `[check: just test-scripts, just aws test]`
 - **Every deploy goes through the stage's CDK roles.** (I-13) `[review]` The deployer user can
   only assume the deploy role and the file-upload role of its stage; what a stack may create is the
   execution policy, and every role a stack creates carries the permissions boundary.
 - **The deployer's key is printed once and stored nowhere.** `[review]` Not in a file, a stack
-  output, a log or git. The template never creates a key; `deployer-up` and `deployer-rotate` do.
-- **A missing right is added to the template, then `deployer-up`.** (D-25) `[review]` Add that
-  action on that resource in `infrastructure/aws/permissions/deployer.yaml`, run `deployer-up`,
-  then `up` again. No wildcard, ever, including for the first deploy; names are exact, and a star
+  output, a log or git. The template never creates a key; `deployer-create` and `deployer-rotate` do.
+- **A missing right is added to the template, then `deployer-create`.** (D-25) `[review]` Add that
+  action on that resource in `infrastructure/aws/permissions/deployer.yaml`, run `deployer-create`
+  on the admin's machine, then run the workflow again. No wildcard, ever, including for the first deploy; names are exact, and a star
   stands only for a suffix that cannot be named in advance (a stack id, a change-set id, the objects
   in the bucket, the log streams). An action AWS cannot scope sits alone in its statement under a
   comment `# no resource scope:`. `[check: just test-scripts]`

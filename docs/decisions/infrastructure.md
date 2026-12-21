@@ -161,6 +161,8 @@ Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12
 
 **Changed.** 2026-12-21: the owner decided that the admin may sign in with `aws login` as well as with AWS SSO, because the owner's profiles are made by `aws login`. `just aws login` runs `aws login` when the profile has a login session and `aws sso login` otherwise; it used to run `aws sso login` only, which fails for such a profile.
 
+2026-12-21: `deployer-up` is renamed `deployer-create` and `deployer-down` is renamed `deployer-delete`, and `up` runs only in GitHub Actions (D-48); `up` no longer runs `cdk deploy --all`, and `down` no longer asks the admin to confirm (P-22).
+
 **Outcome.** Nothing yet.
 
 ## D-35: The database is Aurora Serverless v2 PostgreSQL, not DynamoDB
@@ -195,6 +197,8 @@ Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12
 
 **Changed.** 2026-12-21: the rights name each resource exactly instead of the pattern `neo-<stage>-*`: the deploy role acts on the stack `neo-<stage>-service` only, and only the role `neo-<stage>-server` may be passed to Lambda. A stage name may contain a hyphen, so `neo-dev-*` would also match the resources of a stage `dev-2`. A star stands only for a suffix that cannot be named in advance: a stack id, a change-set id, the objects in the asset bucket, the log streams.
 
+2026-12-21: the deploy role's CloudFormation actions name the two stacks `neo-<stage>-infra` and `neo-<stage>-server` exactly, in place of `neo-<stage>-service` (D-49). The recipes are `deployer-create`, `deployer-rotate`, `deployer-delete`, `up` and `down` (D-48).
+
 **Outcome.** Nothing yet.
 
 ## P-13: The deployer's keys live in the GitHub environment aws, usable from main only
@@ -211,6 +215,8 @@ Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12
 **Done.** 2026-12-21: `.github/workflows/deploy.yml` runs in the environment `aws` and reads the two secrets and the variables `AWS_REGION` and `NEO_STAGE` (default `dev`) from it, in the `env` of the one step that runs `just aws up` only. The environment itself, with its restriction to `main`, is set by the owner in GitHub; the workflow has not run yet.
 
 **Changed.** 2026-12-21: the keys are given to the one step that deploys, not to the whole job, so that no other step can read them.
+
+2026-12-21: three workflows read the environment `aws`, not one: `infrastructure-up.yml`, `infrastructure-down.yml` and `deploy-server.yml` replace `deploy.yml` (D-48, P-22). Each gives the keys to the one step that runs its recipe.
 
 **Outcome.** Nothing yet.
 
@@ -229,7 +235,7 @@ Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12
 
 2026-12-21: the CDK app in `infrastructure/aws/app/` is built: one stack, `neo-<stage>-service`, with the Lambda, its public function URL, its log group (30 days) and its role under the boundary, as the Agreed part says. It names no account and no region. Its synthesizer names the project's own bootstrap roles, bucket and version parameter, with CloudFormation placeholders for the account, region and partition, and the version report is off, so the template has no `AWS::CDK::Metadata`. The role's one policy is inline, so CDK makes no `AWS::IAM::Policy`. `just aws lint`, `test` and `build` exist and `lint` and `test` join the root ones. Nothing has run against an account.
 
-**Changed.** Nothing yet.
+**Changed.** 2026-12-21: `just aws up` no longer runs on the owner's machine: it runs as the deployer in GitHub Actions only, and refuses to run without the deployer's keys or with a profile (D-48). The one stack `neo-<stage>-service` becomes two, `neo-<stage>-infra` and `neo-<stage>-server` (D-49), and the workflow `deploy` becomes three (P-22). The skeleton itself, the Lambda with `GET /health` behind a public function URL, stays.
 
 **Outcome.** Nothing yet.
 
@@ -245,6 +251,61 @@ Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12
 **Agreed.** No NAT gateway and no public address for the database. The Lambda joins the VPC. The first request after a pause waits up to about 15 seconds, so the Lambda's timeout and the clients' sign-in must allow for it.
 
 **Done.** Nothing yet.
+
+**Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.
+
+## D-48: The deployer, the infrastructure and each app have their own commands, and everything that runs as the deployer runs in GitHub Actions only
+
+Status: decided, 2026-12-21
+Spec: "Deploy commands: the deployer, the infrastructure and one deploy per app: design", `2026-12-21-deploy-commands.md`, kept out of git by D-31
+
+**Before.** One command, `just aws up`, deployed everything at once with `cdk deploy --all`, and it ran on the owner's machine as well as in GitHub Actions (P-14). The deployer's commands were `deployer-up`, `deployer-rotate` and `deployer-down` (D-32), and `just aws down` destroyed every stack from the owner's machine and asked first. One workflow, `deploy`, deployed.
+
+**Decision.** The owner decided on 2026-12-21 that there are three levels, each with its own commands. First, the deployer: the admin creates the deployer user, rotates its key and deletes it, from their own machine, with `deployer-create`, `deployer-rotate` and `deployer-delete`. Second, the infrastructure: one command brings it up and one takes it down, and both run as the deployer user. Third, the apps: each thing that ships has its own deploy command, for the server, the web version, the desktop app for macOS and for Windows, and the Android app. Everything that runs as the deployer, the infrastructure and the deploys of the apps, runs only in GitHub Actions; the admin's machine runs only the deployer's commands. This supersedes the part of P-14 that keeps `just aws up` usable on the owner's machine. No other approach is recorded.
+
+**Agreed.** The commands, which are the author's calls (P-22) within the owner's decision: `just aws deployer-create`, `deployer-rotate`, `deployer-delete`; `just aws up` and `just aws down`; `just server deploy`, `just web deploy`, `just desktop deploy macos`, `just desktop deploy windows` and `just android deploy`. The server and the web version go to AWS as the deployer; the desktop and Android apps go to GitHub Releases (D-37, D-38, D-42). The web, desktop and Android deploys are recorded and not built, because those apps do not exist yet: the web deploy is stage 4, the others stage 3.
+
+**Done.** 2026-12-21: Tasks 1 to 4 of the plan "Deploy commands", `2026-12-21-deploy-commands.md`, kept out of git by D-31, on the branch `work/deploy-commands`: commits ed59c30 (the renames, with the fix 33f3727), 1affd86 (`up`, `down` and `server deploy` refuse to run without the deployer's keys, with the fix b6db5ad) and a519093 (the workflows `infrastructure-up.yml`, `infrastructure-down.yml` and `deploy-server.yml` replace `deploy.yml`). Tested with a fake `aws` and the workflow checks; never run against a real account. `just web deploy`, `just desktop deploy` and `just android deploy` are not built.
+
+2026-12-21: correction to the line above: the branch was `worktree-deploy-commands`, a linked worktree, not `work/deploy-commands`; it is merged without rebasing, so the commit ids hold.
+
+**Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.
+
+## D-49: The server is a CDK stack of its own, apart from the infrastructure stack
+
+Status: decided, 2026-12-21
+Spec: "Deploy commands: the deployer, the infrastructure and one deploy per app: design", `2026-12-21-deploy-commands.md`, kept out of git by D-31
+
+**Before.** The CDK app had one stack, `neo-<stage>-service`, with the Lambda, its function URL, its log group and its role (P-14).
+
+**Decision.** The owner decided on 2026-12-21 that the server is a CDK stack of its own, apart from the infrastructure stack. Two approaches were weighed for how `just server deploy` puts the server's code into AWS. A: the infrastructure creates the Lambda, and `server deploy` only uploads a new zip into it; it takes seconds and uses no CloudFormation, and the web deploy would work the same way, but it needs one more role with the right to change the Lambda's code, and invariant I-13 would gain "or through the app-deploy role". B: the server is a stack of its own and `server deploy` deploys that stack; everything still goes through CloudFormation and the CDK roles and no role is added, at about a minute per deploy, and the Lambda exists only after the first `server deploy`. The owner chose B and turned A down.
+
+**Agreed.** The stacks are `neo-<stage>-infra`, deployed by `just aws up`, and `neo-<stage>-server`, deployed by `just server deploy`; `just aws down` deletes the server stack and then the infrastructure stack. What each holds, how they find each other, and the placeholder zip are the author's calls (P-22). `neo-<stage>-service` goes. I-13 is unchanged.
+
+**Done.** 2026-12-21: Task 2 of the plan "Deploy commands", `2026-12-21-deploy-commands.md`, kept out of git by D-31: commits 0e19cd4 and the fix 4c75881 split the CDK app into `InfraStack` and `ServerStack`, and `infrastructure/aws/permissions/deployer.yaml` names the two stacks exactly in the deploy role. Tested by synthesizing both stacks; never deployed.
+
+**Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.
+
+## P-22: The names, the workflows and the rules of the three levels
+
+Status: proposed, 2026-12-21
+Spec: "Deploy commands: the deployer, the infrastructure and one deploy per app: design", `2026-12-21-deploy-commands.md`, kept out of git by D-31
+
+**Before.** The commands, the stacks and the workflow were named as in D-32 and P-14; nothing fixed what an app's deploy command is called, what the stacks hold, or how a missing right is found without `just aws up` on the owner's machine.
+
+**Decision.** Thirteen calls of the author, which the owner may overturn, that carry out D-48 and D-49. No approach other than those of D-49 is recorded for any of them. (a) The commands are named `just <zone> <verb>` (D-02): the infrastructure belongs to the zone `aws`, an app's deploy to the app's zone. (b) The stacks are `neo-<stage>-infra` and `neo-<stage>-server`, so that names say what each holds and every name starts `neo-<stage>-` (P-12). (c) In stage 1 the infrastructure stack holds the server's role and its log group, and the server stack holds the Lambda and its function URL: a stack with no resource cannot be deployed, nothing shared exists yet, and the role and the logs outlive a deploy of the server. Aurora, the VPC and the web bucket join the infrastructure stack in stage 4. (d) `up`, `down` and `server deploy` refuse to run with a profile or without the deployer's keys, so the same check holds in Actions and on the machine. (e) One workflow per command, each started by hand (D-40), in the environment `aws` when it needs AWS: `infrastructure-up.yml` "Infrastructure up", `infrastructure-down.yml` "Infrastructure down" and `deploy-server.yml` "Deploy server", and later `deploy-web.yml` and the three release workflows of D-42. (f) "Infrastructure down" asks for the stage name and stops unless it matches, because `down` deletes everything of the stage and a click on the wrong workflow must not do that. (g) `deployer-delete` refuses while either stack exists and says to run "Infrastructure down" first. (h) Missing rights (D-25) are found through Actions: the agent starts the workflow with `gh workflow run` and reads its log with `gh run view`, each run with the owner's say-so; the fix goes into `deployer.yaml`; the admin runs `deployer-create`; the agent starts the workflow again. The template is applied from the admin's machine, so a missing right needs no commit before the next run; a change to the CDK app does. (i) The web, desktop and Android deploys are recorded now and built with the apps. (j) The server stack finds the role and the log group by their fixed names, with no CloudFormation export, and every deploy uses `cdk deploy --exclusively`: an export would make a deploy of one stack pull in the other and would block replacing the role while the server uses it. (k) When the Lambda zip has not been built, the CDK app gives the server stack a placeholder; `up` and `down` never deploy the server stack, so the placeholder never reaches AWS, and `server deploy` builds the zip first. Without this, "Infrastructure up" and "Infrastructure down" would need Rust and a full build of the server. (l) `server deploy` does not check beforehand that the infrastructure stack exists, because the deployer user has no CloudFormation right of its own (D-32, I-13) and a check would need a role-assume helper back in `common.sh` for one message; when `cdk deploy` fails, the script adds one line to run "Infrastructure up" if `neo-<stage>-infra` does not exist yet. (m) `down` succeeds when a stack is already gone and says which one it skipped, so that it can be run again after a deletion that failed halfway.
+
+**Agreed.** All three workflows share one concurrency group, `aws`, so two runs against AWS never overlap; GitHub keeps one pending run per group, so a second run queued behind a running one replaces the pending one. The deployer's CloudFormation rights name the two stacks exactly. The execution policy gains the delete actions that `down` uses, found against the account (D-25). The tests of the CDK app check that every named resource starts `neo-<stage>-` and every role has the boundary, for both stacks, and that the infrastructure stack holds no Lambda and the server stack no role and no log group.
+
+**Done.** 2026-12-21: Tasks 1 to 4 of the plan "Deploy commands", `2026-12-21-deploy-commands.md`, kept out of git by D-31, built calls a to g and j to m, as the commits named under D-48 and D-49 show. Calls h and i are rules for later runs and for apps that do not exist yet. Not recorded: the delete actions of the execution policy that `down` needs are not yet found, because nothing has run against the real account.
+
+2026-12-21: correction to the line above: call m is not built: down.sh relies on CDK to report an already-gone stack without failing, which is confirmed against the account in part B; if it does not hold, down.sh gains a check.
 
 **Changed.** Nothing yet.
 

@@ -1,0 +1,1 @@
+placeholder for the Lambda zip: only so that cdk synth works without a Rust build; it is never deployed

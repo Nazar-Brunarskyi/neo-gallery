@@ -13,7 +13,7 @@ Read `AGENTS.md`, then `.agents/rules/infra.md` and `.agents/rules/tooling.md`, 
 
 ## Scope
 
-- `infrastructure/aws/app`: the CDK app with one stack, the service.
+- `infrastructure/aws/app`: the CDK app with two stacks, the infrastructure and the server.
 - `infrastructure/aws/permissions`: the deployer user, the stage's cut-down CDK bootstrap and the policies.
 - `infrastructure/aws/scripts`: sh scripts behind `just aws ...`.
 - Every `justfile`, `scripts/`, `.githooks/`, `dependencies`, `.github/`.
@@ -25,8 +25,8 @@ Read `AGENTS.md`, then `.agents/rules/infra.md` and `.agents/rules/tooling.md`, 
 
 ## You do not touch a real AWS account unless the owner asked for it in this conversation
 
-That covers `deployer-up`, `deployer-rotate`, `deployer-down`, `up`, `down` and every `aws` or
-`cdk` command that changes something.
+That covers `deployer-create`, `deployer-rotate`, `deployer-delete`, `up`, `down`,
+`just server deploy` and every `aws` or `cdk` command that changes something.
 
 ## Done means
 
