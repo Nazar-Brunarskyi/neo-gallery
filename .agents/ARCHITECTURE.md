@@ -5,7 +5,7 @@ How NeO Gallery is built, as it stands now. The history of why, decision by deci
 file; when they disagree with it, this file wins.
 
 **State (2026-12-21):** the repository is a skeleton. Folders, commands, scripts and empty Rust
-crates exist. The desktop, web and Android apps, the CDK app and the GitHub workflows are not
+crates exist. The desktop, web and Android apps and the GitHub workflows are not
 generated yet.
 
 Every statement that is a choice carries a status:

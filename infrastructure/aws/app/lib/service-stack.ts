@@ -57,7 +57,7 @@ export class ServiceStack extends Stack {
           statements: [
             new iam.PolicyStatement({
               actions: ['logs:CreateLogStream', 'logs:PutLogEvents'],
-              resources: [`${logGroup.logGroupArn}:*`],
+              resources: [logGroup.logGroupArn],
             }),
           ],
         }),

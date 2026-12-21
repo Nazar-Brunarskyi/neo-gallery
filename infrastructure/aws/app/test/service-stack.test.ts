@@ -1,3 +1,5 @@
+import * as fs from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import { App } from 'aws-cdk-lib';
 import { ServiceStack } from '../lib/service-stack';
@@ -8,12 +10,17 @@ const fixture = path.join(__dirname, 'fixtures', 'server-asset');
 type Resource = { Type: string; Properties?: Record<string, any> };
 
 function synth(stage: string, serverAsset = fixture) {
-  const app = new App({ analyticsReporting: false });
-  const stack = new ServiceStack(app, names(stage).service, { stage, serverAsset });
-  const assembly = app.synth();
-  const artifact = assembly.getStackByName(stack.stackName);
-  const resources: Record<string, Resource> = artifact.template.Resources ?? {};
-  return { artifact, template: artifact.template, resources };
+  const outdir = fs.mkdtempSync(path.join(os.tmpdir(), 'neo-cdk-test-'));
+  try {
+    const app = new App({ analyticsReporting: false, outdir });
+    const stack = new ServiceStack(app, names(stage).service, { stage, serverAsset });
+    const artifact = app.synth().getStackByName(stack.stackName);
+    const template = artifact.template; // read before the folder goes
+    const resources: Record<string, Resource> = template.Resources ?? {};
+    return { artifact, template, resources };
+  } finally {
+    fs.rmSync(outdir, { recursive: true, force: true });
+  }
 }
 
 const ofType = (resources: Record<string, Resource>, type: string) =>
@@ -56,6 +63,12 @@ describe('service stack, stage dev', () => {
     for (const role of roles) {
       expect(JSON.stringify(role.Properties?.PermissionsBoundary)).toContain('policy/neo-dev-boundary');
       expect(role.Properties?.RoleName).toMatch(/^neo-dev-/);
+      // The log group's own ARN already ends in ':*'; adding another would make ':*:*'.
+      for (const policy of role.Properties?.Policies ?? []) {
+        for (const statement of policy.PolicyDocument.Statement) {
+          expect(JSON.stringify(statement.Resource)).not.toContain(':*');
+        }
+      }
     }
   });
 

@@ -8,6 +8,8 @@ It has one stack, `neo-<stage>-service`, with the skeleton of the account server
 - its log group `neo-<stage>-server`, a resource of its own with a retention of 30 days, so that CDK adds no helper function;
 - its role `neo-<stage>-server`, with the permissions boundary `neo-<stage>-boundary` and the right to write its own logs.
 
+The bootstrap has no lookup role, so a stack must not use a context lookup (`fromLookup`): a value it needs is passed in instead.
+
 There is no database, sign-in or web hosting yet, and no storage stack: a storage bucket is created by hand (D-33).
 
 The stack names no account and no region: they come from the environment when `cdk deploy` runs.
