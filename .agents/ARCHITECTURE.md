@@ -192,8 +192,9 @@ folder is `infrastructure/`, not `infra/`. (D-39) `[decided]`
   file on as one opaque type. (D-52) `[decided]`
 - **Types.** The TypeScript types of the core's data are generated from Rust by one generator for
   both implementations; `wasm-bindgen` makes only the web's function glue. The interface itself is
-  written in `packages/platform`. The generator is `ts-rs` (P-26), switched on by the cargo feature
-  `ts` of `neo-core`, which also switches on that of `neo-api`. (D-53) `[decided]` `neo-wasm` passes data in the same JSON form
+  written in `packages/platform`. (D-53) `[decided]` The generator is `ts-rs`, switched on by the
+  cargo feature `ts` of `neo-core`, which also switches on that of `neo-api`. (P-26) `[proposed]`
+  `neo-wasm` passes data in the same JSON form
   as Tauri: `null` for a missing value, plain objects for maps, `number` for 64-bit integers, and
   string map keys only. (D-56) `[decided]`
 - **WebAssembly on the web.** The core runs in the main thread; making thumbnails runs in a Web
