@@ -33,11 +33,12 @@ The logs of a run in a public repository are public, and GitHub hides only the v
 them. A deploy prints the account id in stack ARNs and in every "not authorized" error, so set
 `AWS_ACCOUNT_ID` too; nothing reads it, and the deploy works the same without it.
 
-Settings, Actions, General, once per repository: under "Approval for running fork pull request
-workflows from contributors", choose "Require approval for all external contributors". For a pull
-request from a fork, GitHub runs the workflow files of the pull request itself, not the ones on
-`main`, so the hand-start rule of this repository cannot stop that run; with this setting it waits
-for the owner's approval.
+Two repository settings, set once (D-46): Settings, General, Pull requests, "Collaborators only",
+and Settings, Actions, General, "Approval for running fork pull request workflows from
+contributors", "Require approval for all external contributors". For a pull request from a fork,
+GitHub runs the workflow files of the pull request itself, not the ones on `main`, so the
+hand-start rule of this repository cannot stop that run; with the first setting no one outside can
+open such a pull request, and with the second its run would wait for the owner's approval.
 
 ## Deployment order
 

@@ -66,3 +66,4 @@ An entry has six parts (before, decision, agreed, done, changed, outcome); how t
 | [P-15](infrastructure.md) | The database pauses to zero and is private in a VPC; the Lambda reaches AWS STS over IPv6, with an STS endpoint as the fallback. | proposed | 2026-12-21 | decisions/infrastructure |
 | [P-16](releases.md) | A release workflow makes its own tag in Kyiv time, the version in the app is a sortable number from the same moment, and all update files live in one release `update-feed`. | proposed | 2026-12-21 | decisions/releases |
 | [P-17](repository.md) | A check fails when a workflow has a trigger other than a start by hand. | proposed | 2026-12-21 | decisions/repository |
+| [D-46](repository.md) | Only collaborators may open a pull request, and a workflow run from an outside contributor's pull request waits for the owner's approval. | decided | 2026-12-21 | decisions/repository |

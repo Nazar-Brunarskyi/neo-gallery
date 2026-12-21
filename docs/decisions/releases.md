@@ -83,7 +83,7 @@ Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12
 
 **Done.** Nothing yet.
 
-**Changed.** Nothing yet.
+**Changed.** 2026-12-21: how the runner is closed to pull requests from forks is answered for now by D-46: only collaborators may open a pull request.
 
 **Outcome.** Nothing yet.
 

@@ -161,7 +161,7 @@ Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12
 
 **Done.** 2026-12-21: `scripts/check-workflows.sh` behind `just check-workflows` fails on any trigger but `workflow_dispatch`; its tests are under `scripts/tests/`, it runs in `just ci` and in the pre-commit script, and invariant I-16 records it.
 
-**Changed.** 2026-12-21: the rule holds for the workflow files of this repository. A pull request from a fork can still bring a workflow file of its own, which GitHub runs with a read-only token and no secrets; see P-17 and open question 4 of the architecture file.
+**Changed.** 2026-12-21: the rule holds for the workflow files of this repository. A pull request from a fork can still bring a workflow file of its own, which GitHub runs with a read-only token and no secrets; see P-17 and open question 4 of the architecture file. 2026-12-21: only collaborators may open a pull request now (D-46), so a fork cannot bring a workflow file in a pull request; a pull request is checked by starting `validate` by hand on its branch.
 
 **Outcome.** Nothing yet.
 
@@ -194,6 +194,22 @@ Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12
 **Agreed.** `scripts/check-workflows.sh`, behind a recipe `just check-workflows`, fails when a file under `.github/workflows/` names any trigger other than `workflow_dispatch`. It joins `just ci` and the pre-commit hook, and has tests under `scripts/tests/`. A new invariant records it: "I-16: Every GitHub Actions workflow is started by hand." The script, the recipe and the invariant are added with it. Every third-party action in a workflow is pinned to a commit. The owner sets the repository setting Settings, Actions, General, "Approval for running fork pull request workflows from contributors" to "Require approval for all external contributors". The self-hosted runner of D-44, when it is built, is registered to this repository alone and used by one workflow; before it is added, it must be closed to pull requests from forks, and how is an open question for stage 3.
 
 **Done.** 2026-12-21: the script `scripts/check-workflows.sh` behind `just check-workflows` was built with its tests under `scripts/tests/`, in `just ci` and in the pre-commit script; it also fails on an action not pinned to a full commit SHA. Invariant I-16 was added. 2026-12-21: the check also reads workflow files whose name starts with a dot and every `action.yml` under `.github/actions/`, and fails on a form it does not know: a quoted or repeated top-level key, a second YAML document, and `uses` written in any form but `uses: <ref>`.
+
+**Changed.** 2026-12-21: the owner set the approval for all external contributors and, beyond it, let only collaborators open a pull request (D-46); the open question about the self-hosted runner is closed by that for now.
+
+**Outcome.** Nothing yet.
+
+## D-46: Only collaborators may open a pull request, and a run from an outside contributor waits for approval
+
+Status: decided, 2026-12-21
+
+**Before.** The repository was public (D-36) with GitHub's defaults: anyone could open a pull request, and a workflow run from a fork's pull request waited for approval only when the contributor was new. P-17 asked the owner to require approval for all external contributors, and open question 4 of the architecture file asked how the self-hosted runner of D-44 is closed to pull requests from forks.
+
+**Decision.** The owner decided on 2026-12-21 that only collaborators may open a pull request, and that a workflow run from a pull request of an outside contributor waits for the owner's approval. The owner first asked to forbid forks altogether; GitHub does not allow that for a public repository of a personal account, and a fork with no pull request runs nothing in this repository. The reason is the owner's rule that no workflow runs on a pull request: a pull request is checked by starting `validate` by hand on its branch (D-40, D-41).
+
+**Agreed.** Two repository settings, set through the GitHub API on 2026-12-21 at the owner's request: `pull_request_creation_policy` is `collaborators_only` (Settings, General, Pull requests, "Collaborators only"), and the approval policy for fork pull request workflows is `all_external_contributors` (Settings, Actions, General, "Require approval for all external contributors"). The second is kept as a second lock in case pull requests are opened to everyone again. The author's call, which the owner may overturn: this closes open question 4 for now, and both settings must still hold when the self-hosted runner of D-44 is added.
+
+**Done.** 2026-12-21: both settings were set through the GitHub API, and the architecture file and `infrastructure/aws/README.md` describe them.
 
 **Changed.** Nothing yet.
 
