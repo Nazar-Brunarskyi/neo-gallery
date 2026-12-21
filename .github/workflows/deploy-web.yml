@@ -28,7 +28,8 @@ jobs:
           persist-credentials: false
           clean: false
 
-      # The tools come from the Mac, installed with `just deps-install`; nothing is installed here.
+      # The Mac's own tools are not installed here: they come from `just deps-install` and are only
+      # checked. `pnpm install` runs in the next step, which has no keys.
       - name: Check the tools
         run: |
           just deps-check base
@@ -49,8 +50,8 @@ jobs:
         env:
           NEO_SERVER_URL: ${{ vars.NEO_SERVER_URL }}
 
-      # Only this step gets the keys, so no other step or action can read them. The recipe's own
-      # build runs again in seconds, then it deploys the web stack.
+      # Only this step gets the keys, so no other step or action can read them. The recipe never
+      # builds: it deploys the site built above, and refuses when that site is missing.
       - name: Deploy the web version
         run: just web deploy
         env:

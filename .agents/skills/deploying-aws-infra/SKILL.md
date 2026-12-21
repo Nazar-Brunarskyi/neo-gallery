@@ -39,7 +39,7 @@ permission.
 | `just aws up` | the deployer | Actions: "Infrastructure up", on the owner's Mac (runner label `neo-deploy`) | `cdk deploy --exclusively` of the infrastructure stack |
 | `just aws down` | the deployer | Actions: "Infrastructure down", on the owner's Mac (runner label `neo-deploy`) | `cdk destroy` of the web stack, then the server stack, then the infrastructure stack, and stops at the first failure; a stack that is not deployed counts as destroyed |
 | `just server deploy` | the deployer | Actions: "Deploy server", on the owner's Mac (runner label `neo-deploy`) | `just server build`, then `cdk deploy --exclusively` of the server stack |
-| `just web deploy` | the deployer | Actions: "Deploy web", on the owner's Mac (runner label `neo-deploy`) | `just web build`, then `cdk deploy --exclusively` of the web stack; needs `NEO_SERVER_URL` (`https://`) |
+| `just web deploy` | the deployer | Actions: "Deploy web", on the owner's Mac (runner label `neo-deploy`) | `cdk deploy --exclusively` of the web stack, with the site already built by `just build-web`; it never builds; needs `NEO_SERVER_URL` (`https://`) |
 
 `up`, `down`, `server deploy` and `web deploy` stop before any AWS call when the deployer's keys are not set or a
 profile is, and say that they run in GitHub Actions. They are not run on the admin's machine.
