@@ -142,7 +142,7 @@ Spec: "React code style: components, hooks and where files live: design", file `
 
 **Agreed.** A screen replaces the source's page and lives in `packages/ui/src/screens/`; the source's `_components/` level is dropped. A view imports only types from `packages/platform`; a holder, a hook and an app's entry file may import anything from it. In `packages/platform` one file may implement several platform calls. The split into view and holder holds from the first component. Tests sit beside what they test; the test runner is not chosen here. Dropped, because the repository has no such thing: Next's file names and server actions, `queries/`, the shadcn exemptions, translations beside the component, import aliases. The source's rules on translations, theme, permissions, git and documentation are not taken.
 
-**Done.** The two rule files. Task 1 of the plan `2026-12-21-react-code-style.md` writes them. 2026-12-21: carried out in commit 7759df5.
+**Done.** The two rule files. Task 1 of the plan `2026-12-21-react-code-style.md` writes them. 2026-12-21: carried out in commit 7759df5. 2026-12-21: the README of apps/web and of apps/desktop also say that generating the project adds to the code style guide the rule on how a shared component is imported, which this decision left out with the import aliases.
 
 **Changed.** Nothing yet.
 
