@@ -81,9 +81,9 @@ Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12
 
 **Agreed.** The owner chose only that the macOS release will use a self-hosted runner and that it is not built now. The rest is the author's, which the owner may overturn: the runner is the owner's own Mac (P-16), used by the one workflow `release-desktop-macos.yml` (D-42); when it is built, it is registered to this repository alone. The hand-start rule (P-17) does not make it safe in a public repository, because a pull request from a fork can bring its own workflow file; before the runner is added, it must be closed to pull requests from forks, and how is an open question for stage 3.
 
-**Done.** Nothing yet.
+**Done.** 2026-12-21: the runner is built on the owner's Mac and registered to this repository, by D-47. The workflow `release-desktop-macos.yml` does not exist yet.
 
-**Changed.** 2026-12-21: how the runner is closed to pull requests from forks is answered for now by D-46: only collaborators may open a pull request.
+**Changed.** 2026-12-21: how the runner is closed to pull requests from forks is answered for now by D-46: only collaborators may open a pull request. 2026-12-21: the runner is no longer "not built now": D-47 builds it, and it runs only while the owner runs it by hand.
 
 **Outcome.** Nothing yet.
 
@@ -101,5 +101,21 @@ Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12
 **Done.** Nothing yet.
 
 **Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.
+
+## D-47: The self-hosted runner is built now, lives in github-runner/ and runs only while the owner runs it
+
+Status: decided, 2026-12-21
+
+**Before.** D-44 said the macOS release will run on a self-hosted runner, the owner's own Mac, and that it is not built now. D-46 let only collaborators open a pull request. No runner was registered to the repository, and both workflows ran on `ubuntu-latest`.
+
+**Decision.** The owner decided on 2026-12-21 to build the runner now, on the owner's Mac, in a folder `github-runner/` at the root of the repository whose name has no space and which git ignores. The runner runs only in the foreground while the owner runs it with `just runner-start`, and stops on Ctrl+C; it is never installed as a service. `just runner-setup` registers it and `just runner-remove` unregisters it and deletes the folder. The reason: only the workflows the owner starts are to run on the owner's machine. The author first proposed a folder next to the repository; the owner chose the folder inside it.
+
+**Agreed.** The owner approved the design with these calls of the author, which the owner may overturn. One script, `scripts/runner.sh setup|start|remove`, behind the three recipes. Setup runs only on macOS on Apple silicon, downloads the runner 2.338.2 and refuses it unless its SHA-256 matches, and changes nothing when the runner is already registered. The GitHub tokens come from `gh` as the owner's personal account, whichever `gh` account is active, so no token is copied by hand; `gh` is a row of a new group `runner` in `dependencies`. The runner is named `neo-mac` and has one label, `neo-macos-release`, and none of GitHub's default labels, so a job that asks for `self-hosted` does not reach it; the release workflow will ask for `neo-macos-release`. The runner updates itself, because GitHub stops giving jobs to a runner that falls too far behind. `.graphifyignore` and `scripts/check-agents.sh` skip `github-runner/` as well, because the runner keeps its own checkout of the repository there. The limit: while it runs, the runner takes any queued job with its label, including one from an outside contributor's pull request that the owner approved, so the owner approves no such run.
+
+**Done.** 2026-12-21: `scripts/runner.sh` with its tests in `scripts/tests/runner.test.sh`, the recipes `runner-setup`, `runner-start` and `runner-remove` in the root `justfile`, the `runner` group in `dependencies`, and the ignore entries. On the owner's Mac the runner was registered, started and seen online and listening for jobs, stopped by an interrupt as Ctrl+C sends, removed from GitHub, and registered again.
+
+**Changed.** The repository has one self-hosted runner, `neo-mac`, offline except while the owner runs `just runner-start`. No workflow uses it yet.
 
 **Outcome.** Nothing yet.

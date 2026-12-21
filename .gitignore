@@ -29,6 +29,9 @@ docs/plans/
 docs/superpowers/
 .worktrees/
 
+# The self-hosted GitHub runner (just runner-setup), with its own checkout of the repository
+/github-runner/
+
 # Knowledge graph (local, rebuilt by just graph)
 graphify-out/
 

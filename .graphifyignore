@@ -16,3 +16,5 @@ graphify-out/
 .agents/agents/
 # Plans are working files that change a lot, not documentation to search.
 docs/plans/
+# The self-hosted GitHub runner and its own checkout of the repository: a second copy of the code.
+github-runner/

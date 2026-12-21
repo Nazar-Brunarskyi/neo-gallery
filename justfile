@@ -16,12 +16,12 @@ mod aws 'infrastructure/aws'
 default:
     @{{ just_executable() }} --list --list-submodules
 
-# install the tools of a group: base, desktop, android, infra, agents, all
+# install the tools of a group: base, desktop, android, infra, agents, runner, all
 [group('setup')]
 deps-install group='base':
     sh scripts/deps.sh install {{ group }}
 
-# check that the tools of a group are installed (base, desktop, android, infra, agents, all)
+# check that the tools of a group are installed (base, desktop, android, infra, agents, runner, all)
 [group('setup')]
 deps-check group='base':
     sh scripts/deps.sh check {{ group }}
@@ -38,6 +38,21 @@ build-android: core::bindings android::build
 # web end to end: core as WebAssembly, then the site
 [group('build')]
 build-web: core::wasm web::build
+
+# download and register the self-hosted GitHub runner in github-runner/ (once, on the owner's Mac)
+[group('runner')]
+runner-setup:
+    sh scripts/runner.sh setup
+
+# run the self-hosted GitHub runner in the foreground; Ctrl+C stops it
+[group('runner')]
+runner-start:
+    sh scripts/runner.sh start
+
+# unregister the self-hosted GitHub runner from GitHub and delete github-runner/
+[group('runner')]
+runner-remove:
+    sh scripts/runner.sh remove
 
 # Add desktop, web and android below once those apps are generated.
 # A zone joins the pre-commit hook (scripts/pre-commit.sh) when it joins lint and test.

@@ -138,7 +138,8 @@ All `[decided]` unless marked.
 │   ├── app/              CDK app: the service stack
 │   └── scripts/          sh scripts behind `just aws ...`
 ├── .github/workflows/    validate.yml and deploy.yml, both started by hand only
-├── scripts/              repo-wide scripts: deps.sh, check-agents.sh, check-docs.sh, pre-commit.sh, graph-rebuild.sh, tests/
+├── scripts/              repo-wide scripts: deps.sh, check-agents.sh, check-docs.sh, pre-commit.sh, graph-rebuild.sh, runner.sh, tests/
+├── github-runner/        the self-hosted GitHub runner on the owner's Mac, out of git (D-47)
 ├── dependencies          the tools the project needs, by group and system
 ├── docs/                 feature catalog, decision history; specs and plans, out of git
 ├── .githooks/            tracked git hooks; each calls a script in scripts/
@@ -374,7 +375,7 @@ other real cost is storing the photos: about $0.023 per GB a month, roughly $2.3
 
 ## Releases
 
-Planned: nothing here is built yet. It needs the desktop and Android apps, and gets a spec of its own.
+Planned: nothing here is built yet but the self-hosted runner. The rest needs the desktop and Android apps, and gets a spec of its own.
 
 The repository is public, and its GitHub Releases carry the apps. (D-36) `[decided]` Each app has
 its own version and its own release workflow (D-42), started by hand like every workflow (D-40).
@@ -385,7 +386,7 @@ its own version and its own release workflow (D-42), started by hand like every 
 |---|---|---|
 | `release-android.yml` | a GitHub runner | the APK |
 | `release-desktop-windows.yml` | a GitHub Windows runner | the Windows installer |
-| `release-desktop-macos.yml` | a self-hosted runner (D-44) `[decided]`: the owner's own Mac (P-16) `[proposed]` | the macOS bundle |
+| `release-desktop-macos.yml` | a self-hosted runner (D-44) `[decided]`: the owner's own Mac (D-47) `[decided]` | the macOS bundle |
 
 The web version has no release: it changes when it is deployed. (P-16) `[proposed]`
 
@@ -409,12 +410,18 @@ The web version has no release: it changes when it is deployed. (P-16) `[propose
   updater has a key of its own, and the APK is signed with one permanent key of NeO Gallery's own,
   because a phone refuses an update signed with another key; the workflow refuses an APK signed
   with any other. (P-16) `[proposed]`
-- **Self-hosted runner.** The macOS release will run on one; it is not built now. (D-44)
-  `[decided]` It is registered to this repository alone and used by one workflow. The hand-start
+- **Self-hosted runner.** The macOS release will run on one. (D-44) `[decided]` It is built: the
+  owner's Mac, registered by `just runner-setup` into the git-ignored folder `github-runner/`, and
+  online only while the owner runs `just runner-start`, until Ctrl+C; never a service. (D-47)
+  `[decided]` It is named `neo-mac`, has the one label `neo-macos-release` and no default label,
+  and gets its GitHub tokens through `gh` as the owner's personal account. (D-47) `[decided]` It is
+  registered to this repository alone and used by one workflow. The hand-start
   rule does not make it safe in a public repository: a pull request from a fork can bring its own
   workflow file, and a run of that file could ask for the runner, so before the runner is added it
   must be closed to pull requests from forks. (P-17) `[proposed]` The settings of D-46 close it:
-  only collaborators may open a pull request. (D-46) `[decided]`
+  only collaborators may open a pull request. (D-46) `[decided]` While it runs, it takes any queued
+  job with its label, so the owner approves no run from an outside contributor's pull request. (D-47)
+  `[decided]`
 
 ## The web version on Windows 7
 
