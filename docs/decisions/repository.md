@@ -351,3 +351,20 @@ Status: decided, 2026-12-21
 **Changed.** 2026-12-21: an agent writes every new function as an arrow function. No code changed: there is none yet. 2026-12-21: numbered D-46 on its branch and renumbered D-58 when the branch was merged into `main`, where D-46 was already taken.
 
 **Outcome.** Nothing yet.
+
+## P-28: The React toolchain: shadcn in its Tailwind v3 form in a folder of its own, the lint rules wired with the project's plugin, packages @neo/ui and @neo/platform
+
+Status: proposed, 2026-12-21
+Spec: "App skeletons: one button through the core on web, desktop and Android, and a deploy for each: design", `2026-12-21-app-skeletons-and-deploys.md`, kept out of git by D-31
+
+**Before.** The architecture file at 95161c3 said, under "The web version on Windows 7": "Shared UI stays within that bar: Tailwind v3, and `eslint-plugin-compat` in the lint. `[proposed]`" and, under "Tooling", that review catches a violation of the code style "until the first React project is generated, which wires the lint rules (P-19)". The repository had no React project and no ESLint, and P-18 had dropped the source project's shadcn exemptions because the repository had no shadcn.
+
+**Decision.** Three calls of the author, approved with the spec, which the owner may overturn; they carry out D-60. (k) shadcn is used in its Tailwind v3 form: the CLI pinned to the release that still writes v3, the `new-york` style, colours as HSL variables. The reason: Tailwind v4 and the colours shadcn now writes (`oklch`, `color-mix`) need Chrome 111, and the floor is Chrome 109 and Firefox ESR 115 (I-11). (l) The files the shadcn CLI writes live in `packages/ui/src/shadcn/`, in the CLI's own layout and style, exempt from the code-style rules; everything written by hand follows them. Two approaches were weighed. A, in their own folder, exempt. B, rewritten to the house style: each component moved to `<name>/index.tsx`, arrow functions, `IProps`, and every `shadcn add` and every update then rewritten by hand again. A was chosen: the CLI rewrites those files, the source project of the rules exempts them the same way, and a folder of their own keeps the exemption one line. (m) The lint rules of "Checks" in `.agents/rules/code-style.md` are wired in this project: a root ESLint config and the project's own plugin, ported from the source project with its tests, plus the one rule that project does not have, that a view calls no stateful hook. The reason: the `README.md` of `apps/web` and of `apps/desktop` and P-19 say that generating the first React project wires them. The packages are named `@neo/ui` and `@neo/platform`; no reason or other name is recorded for that.
+
+**Agreed.** The ESLint config is a flat config at the root. The plugin of local rules lives in `tools/eslint/`, which joins the pnpm workspace; `eslint-plugin-compat` is set to the two floor browsers; Prettier formats, and Vitest with Testing Library tests. `just web lint` and `just desktop lint` run ESLint and `tsc` over their app and over `packages/`. "Checks" in the code-style guide stops saying that nothing in it is wired, P-19 gains its *Done*, and the guide gains the import rule that the two `README.md` files ask for. The first shadcn component is `Button`. The Prettier settings are left to the builder.
+
+**Done.** Nothing yet.
+
+**Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.

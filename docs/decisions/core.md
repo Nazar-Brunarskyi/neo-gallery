@@ -33,3 +33,20 @@ Status: proposed, 2026-12-19
 **Changed.** Nothing yet.
 
 **Outcome.** Nothing yet.
+
+## P-26: The server is reached through the core, by a network trait each wrapper implements with an HTTP client, and the types are generated with ts-rs
+
+Status: proposed, 2026-12-21
+Spec: "App skeletons: one button through the core on web, desktop and Android, and a deploy for each: design", `2026-12-21-app-skeletons-and-deploys.md`, kept out of git by D-31
+
+**Before.** The architecture file at 95161c3 said, in I-3: "The core knows no platform. Network, files, key storage and local state reach it through traits the platform implements."; in I-5: "Wrappers (`src-tauri`, `neo-ffi`, `neo-wasm`) only forward calls to the core."; and under "The platform interface": "The TypeScript types of the core's data are generated from Rust by one generator for both implementations; `wasm-bindgen` makes only the web's function glue. The interface itself is written in `packages/platform`. (D-53) `[decided]`" D-53 left the generator to be chosen when the first call is built. The crates were empty stubs with no external dependencies.
+
+**Decision.** Two calls of the author, approved with the spec, which the owner may overturn. (b) The call goes through `neo-core` on every client, and the network reaches the core through a trait that each wrapper implements. Two approaches were weighed. A, through the core: the screen calls the platform interface, the wrapper forwards to `neo-core`, and the core asks the server through a network trait; more to build now: the trait, three wrappers, the generated types. B, straight from the UI: `fetch` in React and an HTTP call in Kotlin; a day less work, and it breaks I-8 and I-9 and leaves the core and the wrappers as empty as they are. A was chosen, because it is what the architecture already decides (D-08, D-51, I-3, I-5, I-8, I-9), and a button that calls the Lambda from TypeScript or Kotlin would prove nothing about the path the product uses. (n) The Rust-to-TypeScript generator of D-53 is `ts-rs`. The reason: it is a derive on the Rust type and runs on stable Rust with no runtime; `specta` would also generate the calls, which D-53 keeps hand-written. The generated types are not committed; a recipe `just core types` writes them into `packages/platform`.
+
+**Agreed.** The network trait has one operation, an HTTP `GET` that returns a status and a body, or a network error. The core object is built from the server's address and an implementation of the trait; its one call, `random_number`, asks `GET /random`, reads `RandomNumber`, and refuses a value outside 1 to 100. Its error has three kinds, the same on every client: the network failed, the server answered with an error status, the answer was not understood; each carries a short English message. `RandomNumber { value: u8 }` and the path are in `neo-api`, which the server and the core both use (I-7). The trait is implemented in each wrapper, never in the core: `src-tauri` and `neo-ffi` with a Rust HTTP client over rustls, with bundled root certificates on Android, and `neo-wasm` with the browser's `fetch`. `neo-wasm` exposes the core object and an async `randomNumber`, handing data over in the JSON form of D-56; `src-tauri` exposes one command; `neo-ffi` exposes the object with a `suspend` function through UniFFI, mirrors `RandomNumber` and the error as its own UniFFI types and only converts, so the core takes no UniFFI dependency. `just core types` writes into a git-ignored folder of `packages/platform`, and the recipes that lint, test or build TypeScript run it first. The names of the trait, the core object and the error, and the HTTP crates of the wrappers, are left to the builder.
+
+**Done.** Nothing yet.
+
+**Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.

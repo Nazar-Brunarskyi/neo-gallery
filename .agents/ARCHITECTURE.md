@@ -285,7 +285,9 @@ The rules that keep the design intact. Each names what catches a violation: a co
   the first React project is generated, which wires the lint rules (P-19). `packages/shared` is
   created when the first thing two projects use and none owns appears (P-20). `[proposed]`
 - **Signing.** No operating-system signing of the desktop app for now: only the owner installs the
-  apps. Revisit before giving an app to anyone else. (D-24) `[decided]` When releases are built,
+  apps. Revisit before giving an app to anyone else. (D-24) `[decided]` The macOS bundle carries an
+  ad-hoc signature, the identity `-`: no certificate, no Apple account and no notarisation, which
+  is within D-24. (D-67) `[decided]` When releases are built,
   Android gets one permanent signing key of its own and the Tauri updater a key of its own. (P-16)
   `[proposed]`
 - **Tools.** The `dependencies` file is a table: group, command, package on macOS, package on
@@ -321,8 +323,10 @@ The account and region come from an AWS CLI profile named in `.env`, which is no
 `[decided]` In GitHub Actions they come from the deployer's keys and the variable `AWS_REGION` of
 the GitHub environment `aws`. (P-13) `[proposed]`
 
-**Two stacks per stage.** The infrastructure stack `neo-<stage>-infra` holds what outlives a deploy
-of the server; the server stack `neo-<stage>-server` holds the server. (D-49) `[decided]` In
+**Three stacks per stage.** The infrastructure stack `neo-<stage>-infra` holds what outlives a deploy
+of the server; the server stack `neo-<stage>-server` holds the server. (D-49) `[decided]` The web
+version is the third, `neo-<stage>-web`, deployed by `just web deploy` through the stage's CDK
+roles, with no new role for the deployer; it is not built yet. (D-62) `[decided]` In
 stage 1 the infrastructure stack holds the server's execution role `neo-<stage>-server`, which
 carries the boundary, and its log group `neo-<stage>-server`; the server stack holds the Lambda
 `neo-<stage>-server` and its public function URL. The server stack finds the role and the log
@@ -336,7 +340,7 @@ deploy. (P-22) `[proposed]` The pieces of the service and when each arrives (P-0
 | Lambda `neo-<stage>-server`, a zip, with a public function URL and its role and log group | the account server | stage 1: a skeleton that answers `GET /health` with its version (P-14) `[proposed]` |
 | Aurora Serverless v2, PostgreSQL, private in a VPC | accounts and the storages attached to them | with the account feature (D-35) `[decided]`, (P-15) `[proposed]` |
 | Cognito | sign-in; one user for now, registration closed | with the account feature (P-04) `[proposed]` |
-| S3 + CloudFront | hosting of the web version | with the web version (P-02, P-04) `[proposed]` |
+| S3 + CloudFront | hosting of the web version: a private bucket behind CloudFront, at CloudFront's own address | with the web version (D-63) `[decided]`, (P-04) `[proposed]` |
 
 **Storages.** A storage bucket is created by hand, in any AWS account. The repository will hold
 the permission files to copy and a setup guide, written with the owner from the owner's
@@ -473,7 +477,7 @@ its own version and its own release workflow (D-42), started by hand like every 
 
 | Workflow | Runs on | Publishes |
 |---|---|---|
-| `release-android.yml` | a GitHub runner | the APK |
+| `release-android.yml` | the self-hosted runner (D-61) `[decided]` | the APK |
 | `release-desktop-windows.yml` | a GitHub Windows runner | the Windows installer |
 | `release-desktop-macos.yml` | a self-hosted runner (D-44) `[decided]`: the owner's own Mac (D-47) `[decided]` | the macOS bundle |
 

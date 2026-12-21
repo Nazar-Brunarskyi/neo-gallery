@@ -49,7 +49,7 @@ Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12
 
 **Done.** Nothing yet.
 
-**Changed.** Nothing yet.
+**Changed.** 2026-12-21: `release-android.yml` runs on the self-hosted runner on the owner's Mac, not on a GitHub runner (D-61). The Windows release keeps the runner named here until a spec of its own says where it is built.
 
 **Outcome.** Nothing yet.
 
@@ -102,6 +102,8 @@ Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12
 
 **Changed.** 2026-12-21: the runner of the macOS release is no longer only the author's call: the owner decided in D-47 that it is the owner's own Mac, and built it.
 
+2026-12-21: the Android release no longer runs on a GitHub runner: the owner decided that it runs on the self-hosted runner (D-61), which it reaches by the label `neo-android-release` (P-30). The exact form of the version numbers, left here to a later spec, is P-30.
+
 **Outcome.** Nothing yet.
 
 ## D-47: The self-hosted runner is built now, lives in github-runner/ and runs only while the owner runs it
@@ -153,5 +155,56 @@ Status: proposed, 2026-12-21
 2026-12-21: the runner has a second label, `neo-deploy`, for Deploy server (P-24); the release keeps `neo-macos-release`.
 
 2026-12-21: the runner has a third label, `neo-validate`, for Validate (P-25).
+
+**Outcome.** Nothing yet.
+
+## D-61: Every deploy and release workflow runs on the self-hosted runner, the Android release included
+
+Status: decided, 2026-12-21
+Spec: "App skeletons: one button through the core on web, desktop and Android, and a deploy for each: design", `2026-12-21-app-skeletons-and-deploys.md`, kept out of git by D-31
+
+**Before.** The architecture file at 95161c3 had, under "Releases", the table of release workflows: "`release-android.yml` | a GitHub runner | the APK", "`release-desktop-windows.yml` | a GitHub Windows runner | the Windows installer" and "`release-desktop-macos.yml` | a self-hosted runner (D-44) `[decided]`: the owner's own Mac (D-47) `[decided]` | the macOS bundle". Under "GitHub Actions" it said: "All four workflows run on that runner, so none starts until the owner runs `just runner-start`, and a run waits in the queue until then. (D-57) `[decided]`" The runner of the Android release was the author's call in P-16. No release workflow and no workflow that deploys the web version existed.
+
+**Decision.** The owner decided on 2026-12-21 that there are GitHub Actions workflows that deploy the web version, release the Tauri app and release the Android app, and that all of them run on the self-hosted runner, like every other workflow (D-57). This reverses the runner P-16 gave the Android release, a GitHub runner. The alternatives are not recorded, and no reason is recorded beyond "like every other workflow".
+
+**Agreed.** The owner chose the three workflows and their runner. Their names, labels and environments are the author's (P-30), which the owner may overturn: "Deploy web", `deploy-web.yml`, with the label `neo-deploy`, the environment `aws` and the concurrency group `aws`; "Release desktop macOS", `release-desktop-macos.yml`, with `neo-macos-release`; "Release Android", `release-android.yml`, with a new label, `neo-android-release`. Each is started by hand (D-40), waits in the queue until the owner runs `just runner-start` (D-57), and checks the Mac's tools instead of installing them (P-25). The Windows release is not part of this decision: the spec makes no Windows build, because a Mac cannot build its installer, and leaves where it is built to a spec of its own.
+
+**Done.** Nothing yet.
+
+**Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.
+
+## D-65: The skeletons' releases only publish; self-update is the next project
+
+Status: decided, 2026-12-21
+Spec: "App skeletons: one button through the core on web, desktop and Android, and a deploy for each: design", `2026-12-21-app-skeletons-and-deploys.md`, kept out of git by D-31
+
+**Before.** The architecture file at 95161c3 said, under "Releases": "Planned: nothing here is built yet but the self-hosted runner." and "**Desktop.** The desktop app updates itself. (D-37) `[decided]`" and "**Android.** The app updates itself the way the owner's NeO app does: it shows that an update exists, the owner presses 'Update', and it installs. (D-38) `[decided]`". The Tauri updater, the in-app Android update and the release `update-feed` were proposed in P-16 and not built.
+
+**Decision.** The owner decided on 2026-12-21, answering yes to question 3 of the spec, that the release workflows built now only publish, and that self-update is the next project, not this one. Two approaches were weighed. A, publish only: build, sign where needed, and publish a dated GitHub Release with the file. B, publish and update: the same, plus the Tauri updater, the Android in-app update and the feed. A was chosen, with the parts of B that cannot be added later without a reinstall. The reason, the author's call d: the owner asked for apps that can be deployed, with no functionality, and updates are a feature with a design of their own: the NeO app's way, the feed, a second key.
+
+**Agreed.** Three calls of the author, approved with the spec, which the owner may overturn. (d) No Tauri updater, no in-app Android update and no `update-feed` release are built here; D-37 and D-38 stand and become the next project, the feature `updates`. (e) The release workflows already follow D-43 and P-16 in what they publish: a dated tag, a dated release, and a version number inside the app made from the same moment, because the first installed build must already carry a number that a later one beats, or the first self-update cannot install over it. (f) The Android APK is signed with NeO Gallery's own permanent key from the first release, and the workflow refuses an APK signed with another (P-16), because a phone refuses an update signed with a different key, so a first release under a throwaway key would force an uninstall later. How the tag and the numbers are made is P-30.
+
+**Done.** Nothing yet.
+
+**Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.
+
+## P-30: How a release is made: the numbers in UTC, the environment release, the label neo-android-release, gh with the workflow's token, Apple silicon only
+
+Status: proposed, 2026-12-21
+Spec: "App skeletons: one button through the core on web, desktop and Android, and a deploy for each: design", `2026-12-21-app-skeletons-and-deploys.md`, kept out of git by D-31
+
+**Before.** The architecture file at 95161c3 said, under "Releases": "The workflow makes the tag itself when it starts, `<app>-DD.MM.YYYY-HH.MM` in Kyiv time, for example `android-21.12.2026-14.30`, shown as 'Android 21.12.2026 14:30'. The version inside the app is a number from the same moment that sorts by time. Nobody types a tag or a version, and none is stored in the repository. (P-16) `[proposed]`" P-16 left the exact form of the numbers to a later spec. The runner had three labels, `neo-macos-release`, `neo-deploy` and `neo-validate` (P-21, P-24, P-25). The only GitHub environment was `aws` (P-13).
+
+**Decision.** Calls of the author, approved with the spec, which the owner may overturn. (p) "Release Android" asks for a new runner label, `neo-android-release`; "Deploy web" uses `neo-deploy` and "Release desktop macOS" uses `neo-macos-release`. The reason: one label per kind of work, as P-21, P-24 and P-25 do; the new label needs the runner registered again, once. (q) The two release workflows run in a new GitHub environment, `release`, usable from `main` only, which holds the Android signing secrets. The reason: releases then come from `main` only, as deploys do through the environment `aws` (P-13). (u) The macOS app is built for Apple silicon only. The reason: the runner is an Apple-silicon Mac, and P-16 names one macOS update file, `desktop-darwin-aarch64.json`; an Intel build is added when someone needs it. Section 8 of the spec: one script, with tests, reads the clock once and prints everything a release needs. The tag is `<app>-DD.MM.YYYY-HH.MM` in Kyiv time, for example `android-21.12.2026-14.30` and `desktop-macos-21.12.2026-14.30`; the title is the app and the moment, "Android 21.12.2026 14:30"; the app shows the moment. The Android version code is `YYDDDHHMM` of the same instant in UTC, year, day of the year, hour and minute, for example `263551230`; the desktop version is `YYYY.MMDD.HHMM` of the same instant in UTC, three numbers, for example `2026.1221.1230`. The numbers use UTC because Kyiv's clock repeats an hour each autumn and a number must only grow; the version code stays under Android's limit until 2100. A release is published with `gh` and the workflow's own token, with no third-party action: the tag and the release are made in one step, after the build and every check have passed, from the commit the workflow runs on. No other approach is recorded for these calls.
+
+**Agreed.** No version is typed or stored in the repository (D-43). The deploy recipes of the two apps refuse to run unless `GITHUB_ACTIONS` is `true` and the workflow has handed them its token: a guard against a slip, in the spirit of D-48, not a wall, since a release has no key like the deployer's and `gh` on the Mac is signed in as the owner. A recipe makes the Android keystore once, outside the repository, and prints what goes into GitHub; the environment `release` holds the keystore, its passwords and its alias as secrets, and the certificate's SHA-256 as a variable. The key and its passwords are never in the repository or in a log. `scripts/runner.sh` registers the fourth label. The file names of the release assets are left to the builder.
+
+**Done.** Nothing yet.
+
+**Changed.** Nothing yet.
 
 **Outcome.** Nothing yet.

@@ -128,6 +128,8 @@ Status: decided, 2026-12-20
 
 **Changed.** The architecture file states the position instead of an open question. 2026-12-21: the owner decided the release channels: the desktop app (D-37) and the Android app (D-38) are released through GitHub Releases and update themselves. The keys are proposed (P-16): one permanent Android signing key, because a phone refuses an update signed with another key, and a key of the Tauri updater's own. The desktop app stays unsigned for the operating system.
 
+2026-12-21: the macOS bundle carries an ad-hoc signature, the identity `-`, with no certificate, no Apple account and no notarisation; the owner confirmed that this is within this decision (D-67).
+
 **Outcome.** Nothing yet.
 
 ## D-51: One shared React UI reaches the core through one platform interface with a Tauri and a web implementation
@@ -142,7 +144,7 @@ Status: decided, 2026-12-21
 
 **Done.** 2026-12-21: recorded in the architecture file, section "The platform interface", in commit e10459d, with the review fixes in 063f84e. The rule that only an app's entry file picks the implementation is in `.agents/rules/ui.md`, in commit a8b9318 with the fix 02e6672. `packages/platform` is not created yet.
 
-**Changed.** Nothing yet.
+**Changed.** 2026-12-21: the owner confirmed that the desktop app carries its UI inside the bundle and calls the core natively, and does not load the deployed web version: decision 6 of the spec "App skeletons: one button through the core on web, desktop and Android, and a deploy for each: design", `2026-12-21-app-skeletons-and-deploys.md`, kept out of git by D-31.
 
 **Outcome.** Nothing yet.
 
@@ -207,6 +209,108 @@ Status: decided, 2026-12-21
 **Agreed.** A 64-bit integer, such as a file size or a time, crosses as a JavaScript `number`, and the generator is set to emit `number` for it; a value outside JavaScript's safe integer range, ±(2^53 − 1), is an error on the web, so the core does not pass one out. A map the core passes out has string keys, because the web refuses any other key where JSON would turn it into a string. Binary data does not go through this path: in this form bytes become an array of numbers, and file bytes already stay off it (D-52).
 
 **Done.** 2026-12-21: recorded in the architecture file in commit ad359ad, with the review fix in 5f908b1. The rule for `neo-wasm` is in `.agents/rules/bindings.md`, in commit a8b9318 with the fix 02e6672, and the rule for the data the core passes out in `.agents/rules/core.md`, in 02e6672. The skill `changing-rust-core` names it since commit bd08e27, the documentation sync of 20 and 21 December.
+
+**Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.
+
+## D-59: The first apps are skeletons with one button that asks the server for a random number
+
+Status: decided, 2026-12-21
+Spec: "App skeletons: one button through the core on web, desktop and Android, and a deploy for each: design", `2026-12-21-app-skeletons-and-deploys.md`, kept out of git by D-31
+
+**Before.** The architecture file at 95161c3 said: "The desktop, web and Android apps are not generated yet." Of the account server it said that it "does three things and only these": it signs a user in, remembers which storages are attached to an account, and issues keys to a storage that last one hour. The server answered `GET /health` and nothing else.
+
+**Decision.** The owner decided on 2026-12-21 that the web version, the desktop app (Tauri, macOS for now) and the Android app are built now, as apps with no functionality but one button, and that the button calls the Lambda, which returns a random number from 1 to 100. The reason, as the approved spec states it: the point is the path, not the number; one press runs through every layer the product will use, screen, platform interface, wrapper, `neo-core`, the network, the Lambda and back, so that every later feature is added to a path already proven in three shipped apps. The alternatives are not recorded.
+
+**Agreed.** The owner chose the three apps and the one button that asks the Lambda. Two calls of the author, approved with the spec, which the owner may overturn. (c) The endpoint is `GET /random`, answering JSON `{"value": 42}`, a number uniform over 1 to 100 inclusive. It is scaffolding, like `/health`: the one stated exception to the server doing three things and nothing else, with an end, since it goes when the first real feature replaces it. (s) The screens are in English, because everything in the repository is, no language of the UI is decided, and a skeleton is not where to decide it. How the button reaches the server is P-26, and how a client learns the server's address P-27. The skeletons carry no product behaviour, so no feature file describes them. No Windows build of the desktop app is made: a Mac cannot build its installer, and where it is built is a question for a spec of its own.
+
+**Done.** Nothing yet.
+
+**Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.
+
+## D-60: The React UI uses shadcn
+
+Status: decided, 2026-12-21
+Spec: "App skeletons: one button through the core on web, desktop and Android, and a deploy for each: design", `2026-12-21-app-skeletons-and-deploys.md`, kept out of git by D-31
+
+**Before.** The architecture file at 95161c3 said, under "The web version on Windows 7": "Shared UI stays within that bar: Tailwind v3, and `eslint-plugin-compat` in the lint. `[proposed]`" It named no component library, and no React code existed.
+
+**Decision.** The owner decided on 2026-12-21 that the React UI uses shadcn. The alternatives and the reason are not recorded.
+
+**Agreed.** The owner chose shadcn only. How it is used, in its Tailwind v3 form and in a folder of its own in `packages/ui`, is the author's (P-28), which the owner may overturn. The shared UI still runs in Chrome 109 and Firefox ESR 115 (I-11).
+
+**Done.** Nothing yet.
+
+**Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.
+
+## D-64: The apps are identified as com.neogallery.app on Android and com.neogallery.desktop on macOS
+
+Status: decided, 2026-12-21
+Spec: "App skeletons: one button through the core on web, desktop and Android, and a deploy for each: design", `2026-12-21-app-skeletons-and-deploys.md`, kept out of git by D-31
+
+**Before.** The architecture file at 95161c3 named no identifier for either app. The desktop and Android apps were not generated yet.
+
+**Decision.** The owner decided on 2026-12-21, answering yes to question 1 of the spec, that the Android app is identified as `com.neogallery.app` and the macOS app as `com.neogallery.desktop`. The spec gives why it asked: an identifier cannot change after the first install without a reinstall, and self-update is tied to it. The alternatives are not recorded.
+
+**Agreed.** The owner chose the two identifiers. The rest is the author's, from the plan "App Skeletons and Deploys Implementation Plan", `2026-12-21-app-skeletons-and-deploys.md`, kept out of git by D-31, which the owner may overturn: on Android `com.neogallery.app` is both the `applicationId` and the namespace, and the Kotlin bindings of the core are in the package `com.neogallery.core`; on macOS `com.neogallery.desktop` is the Tauri identifier; the app's name is "NeO Gallery".
+
+**Done.** Nothing yet.
+
+**Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.
+
+## D-67: The macOS bundle carries an ad-hoc signature, within D-24
+
+Status: decided, 2026-12-21
+Spec: "App skeletons: one button through the core on web, desktop and Android, and a deploy for each: design", `2026-12-21-app-skeletons-and-deploys.md`, kept out of git by D-31
+
+**Before.** The architecture file at 95161c3 said, under "Tooling": "**Signing.** No operating-system signing of the desktop app for now: only the owner installs the apps. Revisit before giving an app to anyone else. (D-24) `[decided]`" and, under "Releases": "**Keys.** The desktop app stays unsigned for the operating system. (D-24) `[decided]`". The desktop app was not generated yet.
+
+**Decision.** The owner decided on 2026-12-21, answering yes to question 6 of the spec, that the macOS bundle carries an ad-hoc signature, the identity `-`: no certificate, no Apple account, no notarisation; and that this is within D-24. The reason, the author's call v: Apple silicon runs no code without at least that, and a downloaded bundle without it is reported as damaged with no way to open it. No other approach is recorded.
+
+**Agreed.** D-24 stands: the app is not signed with a certificate for the operating system, and the question is revisited before an app is given to anyone else. The first opening of a downloaded bundle needs "Open Anyway" in the system settings. The bundle is built for Apple silicon only (P-30).
+
+**Done.** Nothing yet.
+
+**Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.
+
+## P-27: A client learns the server's address and its build moment at build time, and the server sets the cross-origin header itself
+
+Status: proposed, 2026-12-21
+Spec: "App skeletons: one button through the core on web, desktop and Android, and a deploy for each: design", `2026-12-21-app-skeletons-and-deploys.md`, kept out of git by D-31
+
+**Before.** The architecture file at 95161c3 said nothing about how a client learns the server's address or the moment it was built. The server answered only `GET /health`, behind a public function URL (P-14). D-43 said that the app shows the owner the date of its release.
+
+**Decision.** Two calls of the author, approved with the spec, which the owner may overturn. (i) Each client learns the server's address at build time from `NEO_SERVER_URL`: a GitHub repository variable in the workflows, a line of `.env` on the machine. The reason: the function URL is public in every shipped app, so it is no secret, and a release workflow then needs no AWS key to look it up. Three approaches were weighed. A, a build-time value. B, looked up at build time from the server stack's output, for which the release workflows would need the deployer's keys. C, through CloudFront, which would route `/api/*` to the Lambda: the web needs no address and no cross-origin rule, but the desktop and Android apps still need one baked in. A was chosen. (j) The server itself answers `GET /random` with `Access-Control-Allow-Origin: *`, without credentials, and the function URL's own cross-origin setting stays off. The reason: only the browser needs it, and it then works the same against `just server dev` and against the Lambda; the endpoint is public and holds nothing. No other approach is recorded for (j).
+
+**Agreed.** The cross-origin rule is narrowed when sign-in arrives. The moment a client is built reaches the UI as a build-time value, like the address; the line at the bottom of the screen names the client and that moment in Kyiv time, or says that it is a dev build when there is no moment. On desktop `src-tauri` reads `NEO_SERVER_URL` when it is compiled, so the address never passes through the UI; on Android the address and the moment are build-config values. The server stack gains an output with the function URL, so the log of "Deploy server" shows the value for `NEO_SERVER_URL`.
+
+**Done.** Nothing yet.
+
+**Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.
+
+## P-29: The Android app is Compose with Material 3 and a ViewModel, with no dependency-injection and no HTTP library, from Android 8.0
+
+Status: proposed, 2026-12-21
+Spec: "App skeletons: one button through the core on web, desktop and Android, and a deploy for each: design", `2026-12-21-app-skeletons-and-deploys.md`, kept out of git by D-31
+
+**Before.** The architecture file at 95161c3 listed `apps/android` as "Kotlin + Jetpack Compose, a standalone Gradle project", which is P-01, still proposed. It named no component set, no minimum Android version and no processor architecture. The Android app was not generated yet.
+
+**Decision.** The owner left the Android library to the author on 2026-12-21 (decision 4 of the spec). Two calls of the author, approved with the spec, which the owner may overturn. (o) The Android UI is Jetpack Compose with Material 3, with a `ViewModel` and coroutines, and nothing else: no dependency-injection library and no Kotlin HTTP library. The reason given: Material 3 is Compose's standard component set, the counterpart of shadcn here, and the network is the Rust wrapper's, so Kotlin needs no HTTP client. (t) `minSdk` is 26 (Android 8.0), and the app is built for `arm64-v8a` and `x86_64`. The reason: that covers the phones in use and the emulator, and `crates/justfile` already builds these two. No other approach is recorded.
+
+**Agreed.** Android is a Gradle project in Kotlin with a module `app` and a module `core-bindings`, which holds the generated Kotlin and the native libraries, neither committed. It has one activity, one Compose screen with the same four states and the same bottom line as the React screen, and one `ViewModel` that calls the core (I-8). `rust-toolchain.toml` gains the two Android targets.
+
+**Done.** Nothing yet.
 
 **Changed.** Nothing yet.
 

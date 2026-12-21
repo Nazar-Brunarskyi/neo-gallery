@@ -80,13 +80,13 @@ Status: decided, 2026-12-19
 
 **Done.** Nothing yet.
 
-**Changed.** Nothing yet.
+**Changed.** 2026-12-21: P-02, cited above as proposed, is decided as D-63: a private bucket behind CloudFront, at the address CloudFront gives. The web version is a CDK stack of its own (D-62).
 
 **Outcome.** Nothing yet.
 
-## P-02: The web version is built with Vite, with CloudFront in front of the S3 hosting
+## D-63: The web version is built with Vite, with CloudFront in front of the S3 hosting
 
-Status: proposed, 2026-12-19
+Status: decided, 2026-12-21 (was P-02, proposed 2026-12-19)
 
 **Before.** Nothing was built; this is part of the first design.
 
@@ -96,7 +96,7 @@ Status: proposed, 2026-12-19
 
 **Done.** Nothing yet.
 
-**Changed.** Nothing yet.
+**Changed.** 2026-12-21: confirmed by the owner, who answered yes to question 4 of the spec "App skeletons: one button through the core on web, desktop and Android, and a deploy for each: design", `2026-12-21-app-skeletons-and-deploys.md`, kept out of git by D-31; the proposal P-02 is now D-63. What the question put to the owner: the hosting is a private S3 bucket behind CloudFront, at the address CloudFront gives (`<id>.cloudfront.net`), with no domain of the project's own, since no domain is decided (the author's call h); and a yes makes this entry decided, Vite included. Where the hosting sits and how the site's files reach it is D-62; CloudFront's rights are D-66.
 
 **Outcome.** Nothing yet.
 
@@ -145,6 +145,8 @@ Status: decided, 2026-12-20
 **Done.** Commit 217fcdc added the paragraph to the architecture file, changed the infrastructure rule to "No wildcard, ever, including for the first deploy", and reworded open question 5.
 
 **Changed.** The approach is decided; only the list is left open.
+
+2026-12-21: one recorded exception: the execution policy's CloudFront statement covers every distribution of the account, because a distribution and an origin access control have no name in their ARN (D-66).
 
 **Outcome.** 2026-12-21: the first deploy of the infrastructure stack of stage `dev`, by the workflow Infrastructure up, passed with the rights in the template as they were, and Infrastructure down deleted the stack; no right had to be added. The server stack has not been deployed yet, so its rights are untried.
 
@@ -298,7 +300,7 @@ Spec: "Deploy commands: the deployer, the infrastructure and one deploy per app:
 
 **Done.** 2026-12-21: Task 2 of the plan "Deploy commands", `2026-12-21-deploy-commands.md`, kept out of git by D-31: commits 0e19cd4 and the fix 4c75881 split the CDK app into `InfraStack` and `ServerStack`, and `infrastructure/aws/permissions/deployer.yaml` names the two stacks exactly in the deploy role. Tested by synthesizing both stacks; never deployed.
 
-**Changed.** Nothing yet.
+**Changed.** 2026-12-21: the web version is a third stack, `neo-<stage>-web`, deployed by `just web deploy` through CloudFormation and the stage's CDK roles, with no role added, as the owner chose B here (D-62). It is not built yet.
 
 **Outcome.** 2026-12-21: the infrastructure stack `neo-dev-infra` was deployed and deleted on its own, with no server stack: Infrastructure down found `neo-dev-server` not deployed and went on to the infrastructure stack.
 
@@ -396,3 +398,37 @@ Status: proposed, 2026-12-21
 **Changed.** Nothing yet.
 
 **Outcome.** 2026-12-21: Validate reached the runner by `neo-validate`, and Infrastructure up and Deploy server by `neo-deploy`; in each the step that checks the Mac's tools passed.
+
+## D-62: The web version is a CDK stack of its own, deployed through the stage's CDK roles
+
+Status: decided, 2026-12-21
+Spec: "App skeletons: one button through the core on web, desktop and Android, and a deploy for each: design", `2026-12-21-app-skeletons-and-deploys.md`, kept out of git by D-31
+
+**Before.** The architecture file at 95161c3 said: "**Two stacks per stage.** The infrastructure stack `neo-<stage>-infra` holds what outlives a deploy of the server; the server stack `neo-<stage>-server` holds the server. (D-49) `[decided]`" Its AWS table listed "S3 + CloudFront | hosting of the web version | with the web version (P-02, P-04) `[proposed]`", and it said that `just web deploy` (stage 4) is "recorded and not built, because those apps do not exist yet. (D-48, P-22)". The web version did not exist.
+
+**Decision.** The owner decided on 2026-12-21, answering yes to question 2 of the spec, that the web version is a third CDK stack, `neo-<stage>-web`, deployed by `just web deploy` through CloudFormation and the stage's CDK roles, and that the deployer gets no new role. Two approaches were weighed for how the web version's files reach AWS. A, a stack of its own: the built site is a CDK asset, and CDK's bucket-deployment helper, a Lambda that CloudFormation runs, copies it into the hosting bucket; everything goes through the CDK roles, and the cost is that the helper needs a role, a log group and rights of its own in the execution policy and the boundary, found run by run. B, a direct upload: `aws s3 sync` into the bucket with one more role the deployer may assume; seconds per deploy and a short permission list, and I-13 would gain a fourth role. A was chosen. The reason: in D-49 the owner weighed the same two shapes for the server, noted that "the web deploy would work the same way", and turned B down. It changes the text "Two stacks per stage", which was marked `[decided]`; the owner confirmed that with the spec.
+
+**Agreed.** The owner chose the stack of its own and no new role. What the stacks hold is the author's design, section 5 of the spec, approved with it, which the owner may overturn. The infrastructure stack gains what outlives a deploy: the hosting bucket `neo-<stage>-web-<account>-<region>`, private and read only by CloudFront through origin access control; the CloudFront distribution, HTTPS only, the cheapest price class, `index.html` as the root; the helper's role `neo-<stage>-web-deploy`, with the boundary, and its log group; and an output that names the site's address. The web stack holds only the bucket deployment, with the built site as its asset, and finds the bucket, the role and the log group by their fixed names, with no export (P-22). Every file is stored with `Cache-Control: no-cache`, so a deploy shows at once and nothing has to be invalidated in CloudFront. Deleting the stack empties the bucket. When the site is not built, the CDK app gives the stack a placeholder folder, as it does for the Lambda zip. `just web deploy` refuses without the deployer's keys, builds the core as WebAssembly, the types and the site, then deploys the web stack alone (`--exclusively`). `just aws down` deletes the web stack first, and `deployer-delete` refuses while any of the three stacks exists. CloudFront's rights are D-66. I-13 is unchanged.
+
+**Done.** Nothing yet.
+
+**Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.
+
+## D-66: CloudFront's rights cover every distribution of the account, a recorded exception to D-25
+
+Status: decided, 2026-12-21
+Spec: "App skeletons: one button through the core on web, desktop and Android, and a deploy for each: design", `2026-12-21-app-skeletons-and-deploys.md`, kept out of git by D-31
+
+**Before.** The architecture file at 95161c3 said: "Permissions are exact from the first deploy: every action is listed and scoped, with no wildcards. The first deploys will fail until the list is complete, and each failure adds one action. (D-25) `[decided]`" and "Every resource a stack creates is named `neo-<stage>-...`, and the rights name each one exactly: a star stands only for a suffix that cannot be named in advance (a stack id, a change-set id, the objects in the asset bucket, the log streams), so one stage cannot touch another's resources. (P-12) `[proposed]`" No stack created a CloudFront resource.
+
+**Decision.** The owner decided on 2026-12-21, answering yes to question 5 of the spec, that the execution policy's CloudFront statement covers every distribution of the account, as a recorded exception to D-25. The reason: a CloudFront distribution and an origin access control have no name in their ARN, only an id AWS picks, so the execution policy cannot name this stage's. That is unlike a stack's star, which follows an exact name, and it does not fit D-25 as written. No other approach is recorded.
+
+**Agreed.** The exception sits under a comment of its own in `infrastructure/aws/permissions/deployer.yaml`. It is narrowed by a tag condition on the stage if CloudFront honours one for these actions, which the plan checks first. Every other right stays exact (D-25). The helper that copies the site into the bucket needs no CloudFront right, since nothing is invalidated (D-62).
+
+**Done.** Nothing yet.
+
+**Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.
