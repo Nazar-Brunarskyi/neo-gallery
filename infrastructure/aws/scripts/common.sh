@@ -57,6 +57,15 @@ if [ -z "${NEO_DEPS_CHECKED:-}" ]; then
     export NEO_DEPS_CHECKED
 fi
 
+# up, down and the server deploy run as the deployer, in GitHub Actions only: the deployer's
+# keys are in the environment and no profile is set. On the owner's machine .env sets a profile.
+require_deployer_keys() {
+    if [ -z "${AWS_ACCESS_KEY_ID:-}" ] || [ -n "${AWS_PROFILE:-}" ]; then
+        echo "This runs as the deployer, in GitHub Actions only (workflows Infrastructure up, Infrastructure down, Deploy server). On your machine use only just aws deployer-create, deployer-rotate and deployer-delete." >&2
+        exit 1
+    fi
+}
+
 # Stop early if the CDK app has not been created yet.
 require_cdk_app() {
     if [ ! -f "$AWS_DIR/app/cdk.json" ]; then

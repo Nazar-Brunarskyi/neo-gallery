@@ -1,6 +1,6 @@
 # Module `aws`: infrastructure. Every recipe is a thin wrapper over a script in scripts/.
 # Once per account and stage the admin runs login, then deployer-create. Every deploy after
-# that is `up`, from GitHub Actions or from the owner's machine.
+# that is `up`, from GitHub Actions only.
 
 # sign in through the AWS CLI
 login:
@@ -23,13 +23,12 @@ deployer-rotate:
 deployer-delete:
     sh scripts/deployer-delete.sh
 
-# deploy the stacks through the stage's CDK roles; extra arguments go to cdk deploy
+# GitHub Actions only (deployer's keys): deploy the infrastructure stack; extra arguments go to cdk deploy
 [positional-arguments]
 up *args:
     sh scripts/up.sh "$@"
 
-# destroy the stacks of this stage
-[confirm("Destroy the NeO Gallery stacks of this stage in this AWS account?")]
+# GitHub Actions only (deployer's keys): destroy the server stack, then the infrastructure stack; the workflow asks to confirm
 down:
     sh scripts/down.sh
 
