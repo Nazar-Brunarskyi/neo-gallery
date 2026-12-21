@@ -1,0 +1,68 @@
+# Builds the web version and deploys the web stack with the deployer's keys of the environment aws.
+# Started by hand only (D-40). It does not run Validate first; run that when you want to look. The
+# infrastructure stack must be up first (Infrastructure up), and the repository variable
+# NEO_SERVER_URL must hold the server's address: the output ServerUrl of Deploy server.
+#
+# It runs on the self-hosted runner on the owner's Mac, by its label neo-deploy (D-55, P-24), so
+# the run waits in the queue until the owner starts the runner with `just runner-start`.
+name: Deploy web
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: aws
+
+jobs:
+  deploy:
+    runs-on: neo-deploy
+    environment: aws
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # Nothing after the checkout uses git credentials, so none are left on the runner.
+        # clean: false keeps target/ and node_modules/ from the last run; that is the build cache.
+        with:
+          persist-credentials: false
+          clean: false
+
+      # The tools come from the Mac, installed with `just deps-install`; nothing is installed here.
+      - name: Check the tools
+        run: |
+          just deps-check base
+          just deps-check infra
+          just deps-check web
+
+      - name: Install JavaScript dependencies
+        run: just install
+
+      # The screens show this moment at the bottom, so it is fixed once, before the build.
+      - name: Fix the build moment
+        run: sh scripts/build-moment.sh >> "$GITHUB_ENV"
+
+      # The Rust and site builds run here, without the keys, so no build script or plugin can read
+      # them. The server's address goes into the site.
+      - name: Build the site
+        run: just build-web
+        env:
+          NEO_SERVER_URL: ${{ vars.NEO_SERVER_URL }}
+
+      # Only this step gets the keys, so no other step or action can read them. The recipe's own
+      # build runs again in seconds, then it deploys the web stack.
+      - name: Deploy the web version
+        run: just web deploy
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          # Nothing reads this variable, and its name is one no AWS tool reads. The log of a public
+          # repository is public, and a run prints the account id in ARNs; naming the optional
+          # secret AWS_ACCOUNT_ID here makes GitHub hide its value in this step's log. Without the
+          # secret the run works the same.
+          NEO_HIDE_IN_LOG_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          NEO_STAGE: ${{ vars.NEO_STAGE || 'dev' }}
+          NEO_SERVER_URL: ${{ vars.NEO_SERVER_URL }}
+          # The step "Check the tools" already checked them.
+          NEO_DEPS_CHECKED: "1"

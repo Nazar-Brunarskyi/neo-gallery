@@ -17,6 +17,15 @@ lint: _generated
     pnpm exec eslint . "../../packages"
     pnpm --filter @neo/web --filter @neo/platform --filter @neo/ui typecheck
 
+# GitHub Actions only (deployer's keys): build the site and deploy the web stack
+deploy: _deployer-keys build
+    sh "../../infrastructure/aws/scripts/deploy-web.sh"
+
+# stop before building when this is not the deployer's run or the server's address is missing
+[private]
+_deployer-keys:
+    sh "../../infrastructure/aws/scripts/deploy-web.sh" --check
+
 # stop with a message when the core's generated inputs are missing
 [private]
 _generated:

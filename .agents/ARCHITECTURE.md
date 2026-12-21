@@ -7,8 +7,8 @@ file; when they disagree with it, this file wins.
 **State (2026-12-21):** the repository is a skeleton. Folders, commands, scripts and empty Rust
 crates exist. The account server answers `GET /health` and `GET /random` (the skeletons' scaffolding endpoint), and nothing else, and the CDK app has
 three stacks, the infrastructure, the server and the web version; the web stack and the web
-hosting have not been deployed yet. Four GitHub workflows, Validate, Infrastructure up,
-Infrastructure down and Deploy server, exist, and each has run. Infrastructure up, Validate and
+hosting have not been deployed yet. Five GitHub workflows, Validate, Infrastructure up,
+Infrastructure down, Deploy server and Deploy web, exist. The first four have run; Deploy web has not. Infrastructure up, Validate and
 Deploy server passed on the owner's Mac on 2026-12-21, once the project folder had no space in
 its name (see D-57), and left both stacks of stage `dev` deployed, with the server answering
 `GET /health`. Infrastructure down has run once, on GitHub's machines, before the workflows moved
@@ -146,7 +146,7 @@ All `[decided]` unless marked.
 │   ├── permissions/      deployer.yaml: the deployer user, the cut-down CDK bootstrap and the policies (CloudFormation)
 │   ├── app/              CDK app: the infrastructure stack, the server stack and the web stack
 │   └── scripts/          sh scripts behind `just aws ...`
-├── .github/workflows/    validate.yml, infrastructure-up.yml, infrastructure-down.yml and deploy-server.yml, all started by hand only
+├── .github/workflows/    validate.yml, infrastructure-up.yml, infrastructure-down.yml, deploy-server.yml and deploy-web.yml, all started by hand only
 ├── scripts/              repo-wide scripts: deps.sh, check-agents.sh, check-docs.sh, check-workflows.sh, pre-commit.sh, graph-rebuild.sh, runner.sh, tests/
 ├── github-runner/        the self-hosted GitHub runner on the owner's Mac, out of git (D-47)
 ├── dependencies          the tools the project needs, by group and system
@@ -347,8 +347,8 @@ the GitHub environment `aws`. (P-13) `[proposed]`
 **Three stacks per stage.** The infrastructure stack `neo-<stage>-infra` holds what outlives a deploy
 of the server; the server stack `neo-<stage>-server` holds the server. (D-49) `[decided]` The web
 version is the third, `neo-<stage>-web`, deployed by `just web deploy` through the stage's CDK
-roles, with no new role for the deployer. (D-62) `[decided]` The stack and its script
-`deploy-web.sh` are built; the recipe `just web deploy` and its workflow are not yet. In
+roles, with no new role for the deployer. (D-62) `[decided]` The stack, its script
+`deploy-web.sh`, the recipe `just web deploy` and its workflow "Deploy web" are built; none has run yet. In
 stage 1 the infrastructure stack holds the server's execution role `neo-<stage>-server`, which
 carries the boundary, and its log group `neo-<stage>-server`; the server stack holds the Lambda
 `neo-<stage>-server` and its public function URL. The server stack finds the role and the log
@@ -477,7 +477,7 @@ branch. (D-40, D-41) `[decided]`
 - **validate**, started on any branch, runs the tests and builds what a deploy builds, so the
   owner can look before deploying. (D-41) `[decided]` That is `just ci`, the Lambda zip and
   `cdk synth` of the stacks; it uses no secret and changes nothing, and no deploy workflow runs it
-  first. (P-14, D-49) `[proposed]`
+  first. (P-14, D-49) `[proposed]` It also builds the web version (`just build-web`).
 - **Infrastructure up** runs `just aws up` as the deployer user: the infrastructure stack. It
   installs no Rust. (D-48) `[decided]`
 - **Infrastructure down** asks for the stage name and stops, before any step has the keys, unless
@@ -493,13 +493,18 @@ branch. (D-40, D-41) `[decided]`
   as the owner's macOS user and could read the admin's AWS session in `~/.aws`; the deploy scripts
   use only the deployer's keys, so that separation is a rule of the scripts, not of the machine.
   (D-55) `[decided]`
+- **Deploy web** fixes the build moment, builds the site in a step without the keys, with the
+  repository variable `NEO_SERVER_URL` (the output `ServerUrl` of Deploy server) in it, then runs
+  `just web deploy` with the keys: the web stack. It refuses before it builds when the keys are
+  missing or `NEO_SERVER_URL` does not start with `https://`. It runs on the same runner and by
+  the same label as Deploy server. (D-62) `[decided]`
 
-All four workflows run on that runner, so none starts until the owner runs `just runner-start`,
-and a run waits in the queue until then. (D-57) `[decided]` The three AWS workflows ask for the
+All five workflows run on that runner, so none starts until the owner runs `just runner-start`,
+and a run waits in the queue until then. (D-57) `[decided]` The four AWS workflows ask for the
 label `neo-deploy` and Validate for `neo-validate`; each checks out with `clean: false` and checks
 the Mac's tools with `just deps-check` instead of installing any. (P-25) `[proposed]`
 
-The three run in the environment `aws`, so from `main` only (P-13) `[proposed]`, and share one
+The four run in the environment `aws`, so from `main` only (P-13) `[proposed]`, and share one
 concurrency group, `aws`, so that two runs against AWS never overlap. The same group keeps only one
 pending run: GitHub replaces it with a newer one, so start the next workflow only when the last has
 finished. (P-22) `[proposed]`

@@ -17,9 +17,9 @@ app in `infrastructure/aws/app` exists and describes three stacks, the infrastru
 version's hosting), the server and the web version; the web stack has not been deployed yet. The
 web version in `apps/web` exists: a Vite + React site that mounts the shared random number screen over the
 WebAssembly core. The desktop and Android apps are not generated yet; each of those folders has a
-`README.md` that says how it will be created. Four GitHub workflows, Validate, Infrastructure up, Infrastructure
-down and Deploy server, exist, and each has run: Validate, and the other three against stage
-`dev`, where the server was first deployed on 2026-12-21. Do not assume code exists: look.
+`README.md` that says how it will be created. Five GitHub workflows, Validate, Infrastructure up, Infrastructure
+down, Deploy server and Deploy web, exist. The first four have run: Validate, and the other three against stage
+`dev`, where the server was first deployed on 2026-12-21; Deploy web has not run yet. Do not assume code exists: look.
 
 ## Core rules
 

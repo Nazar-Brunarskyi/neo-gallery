@@ -14,7 +14,7 @@ permissions:
 jobs:
   validate:
     runs-on: neo-validate
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         # Nothing after the checkout uses git credentials, so none are left on the runner.
@@ -28,12 +28,16 @@ jobs:
         run: |
           just deps-check base
           just deps-check infra
+          just deps-check web
 
       - name: Install JavaScript dependencies
         run: just install
 
       - name: Lint, test and check
         run: just ci
+
+      - name: Build the web version
+        run: just build-web
 
       - name: Build the Lambda zip
         run: just server build

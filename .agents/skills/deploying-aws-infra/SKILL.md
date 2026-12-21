@@ -39,13 +39,14 @@ permission.
 | `just aws up` | the deployer | Actions: "Infrastructure up", on the owner's Mac (runner label `neo-deploy`) | `cdk deploy --exclusively` of the infrastructure stack |
 | `just aws down` | the deployer | Actions: "Infrastructure down", on the owner's Mac (runner label `neo-deploy`) | `cdk destroy` of the web stack, then the server stack, then the infrastructure stack, and stops at the first failure; a stack that is not deployed counts as destroyed |
 | `just server deploy` | the deployer | Actions: "Deploy server", on the owner's Mac (runner label `neo-deploy`) | `just server build`, then `cdk deploy --exclusively` of the server stack |
+| `just web deploy` | the deployer | Actions: "Deploy web", on the owner's Mac (runner label `neo-deploy`) | `just web build`, then `cdk deploy --exclusively` of the web stack; needs `NEO_SERVER_URL` (`https://`) |
 
-`up`, `down` and `server deploy` stop before any AWS call when the deployer's keys are not set or a
+`up`, `down`, `server deploy` and `web deploy` stop before any AWS call when the deployer's keys are not set or a
 profile is, and say that they run in GitHub Actions. They are not run on the admin's machine.
 
 The web stack's script, `deploy-web.sh`, is built and refuses like `server deploy`, and also when
-`NEO_SERVER_URL` does not start with `https://`; its recipe `just web deploy` and its workflow are
-not built yet. Recorded for later, not built: `just desktop deploy macos`, `just desktop deploy
+`NEO_SERVER_URL` does not start with `https://`; its recipe `just web deploy` and its workflow "Deploy web" are
+built, and have not run. Recorded for later, not built: `just desktop deploy macos`, `just desktop deploy
 windows`, `just android deploy` (stage 3).
 
 ## The flow
@@ -65,10 +66,11 @@ that runner (D-57). An agent does not start it: it is in "Ask the owner first" o
 ```
 Infrastructure up         the role and the logs of the server
 Deploy server             the Lambda and its address; again after every change to the server
+Deploy web                the site; set the repository variable NEO_SERVER_URL to the server's address first
 Infrastructure down       type the stage name: everything of the stage is deleted
 ```
 
-The three share the concurrency group `aws`, which keeps only one pending run: GitHub replaces it
+The four share the concurrency group `aws`, which keeps only one pending run: GitHub replaces it
 with a newer one, so start the next workflow only when the last has finished.
 
 ## When a deploy fails for a missing permission
