@@ -228,6 +228,8 @@ Spec: "Server code layout: a folder per feature, tests in their own file beside 
 
 **Done.** 2026-12-21: `/health` moved to `health.rs`, its tests to `health_test.rs` and `app_test.rs`, and the shared request helper to `testing.rs`, in commit 4872f64. The rule is in `.agents/rules/server.md`. Built in a linked worktree by subagents, as the owner asked.
 
+2026-12-21: the branch was rebased on `main` before the merge, so 4872f64 is now 0a9dd76. The entries and the rule are in cdc29fb, with the review fixes in 18856fa and 50b33bd. The plan was "Server Code Layout Implementation Plan", `2026-12-21-server-test-files.md`, kept out of git by D-31.
+
 **Changed.** Every server feature is added as a module with its test files beside it.
 
 **Outcome.** Nothing yet.
@@ -255,6 +257,8 @@ Spec: "Server code layout: a folder per feature, tests in their own file beside 
 **Agreed.** The owner approved the design with these calls and may overturn any of them.
 
 **Done.** 2026-12-21: `/health` was the first feature moved to this layout, in commit 4872f64.
+
+2026-12-21: after the rebase on `main`, 4872f64 is 0a9dd76. This entry is in cdc29fb, with the review fixes in 18856fa and 50b33bd.
 
 **Changed.** 2026-12-21: in (c), "a second file" means a second file of code; test files do not count. The rule in `.agents/rules/server.md` says so.
 
