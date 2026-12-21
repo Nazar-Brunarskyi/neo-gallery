@@ -373,7 +373,8 @@ Status: proposed, 2026-12-21
 
 **Done.** 2026-12-21: built with D-57.
 
+2026-12-21: `rust-toolchain.toml` lists the target `aarch64-unknown-linux-gnu`, which the removed install step of Validate used to add, so rustup adds it on a Mac that has never built the Lambda.
+
 **Changed.** Nothing yet.
 
 **Outcome.** Nothing yet.
-

@@ -415,7 +415,7 @@ branch. (D-40, D-41) `[decided]`
   `cdk synth` of both stacks; it uses no secret and changes nothing, and no deploy workflow runs it
   first. (P-14, D-49) `[proposed]`
 - **Infrastructure up** runs `just aws up` as the deployer user: the infrastructure stack. It
-  builds no Rust. (D-48) `[decided]`
+  installs no Rust. (D-48) `[decided]`
 - **Infrastructure down** asks for the stage name and stops, before any step has the keys, unless
   it matches the stage of the environment; then it runs `just aws down`, which deletes both stacks.
   (D-48) `[decided]`, (P-22) `[proposed]`
