@@ -21,6 +21,9 @@ Each rule names what catches a violation: `[check: <command>]`, or `[review]` wh
 - **Server types come from `neo-api`.** `[check: the compiler]` Do not redefine a request or response in the core. (I-7)
 - **A direct storage needs no server.** `[review]` Nothing on the direct-connection path may call the account server. (I-2)
 - **Keys from an account are temporary.** `[review]` Never write them to long-lived storage; drop them on sign-out. (I-12)
+- **Data passed out fits JSON on every client.** `[review]` A 64-bit integer stays within
+  ±(2^53 − 1) and its generated TypeScript type is `number`, and a map has string keys. The web
+  refuses anything else. (D-56)
 - **New public function, three wrappers.** `[review]` Expose it through `src-tauri`, `neo-ffi` and
   `neo-wasm`, or say in a comment why one client must not have it.
 
