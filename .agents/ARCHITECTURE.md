@@ -188,6 +188,14 @@ folder is `infrastructure/`, not `infra/`. (D-39) `[decided]`
   do, the interface reports as a capability. The web build carries no Tauri code, and the desktop
   build no WebAssembly. The interface's methods come with the first feature that needs them.
   (D-51) `[decided]`
+- **What exists today.** `packages/platform` has three entry points: `@neo/platform` (the
+  `IPlatform` interface, `PlatformProvider`, `usePlatform`, `toCoreError` and the generated types),
+  `@neo/platform/web` (`createWebPlatform`, which loads `neo-wasm`) and `@neo/platform/tauri`
+  (`createTauriPlatform`, which calls a Tauri command). The only method is `randomNumber`, the
+  skeletons' scaffolding call (D-59). Every rejection of a call is a `CoreError`: an implementation
+  passes what it caught through `toCoreError`, which turns anything else into a `bad-answer` error
+  with the message `Something went wrong.` The two implementations import nothing of each other:
+  the web one nothing from `@tauri-apps`, the Tauri one nothing from `wasm/`. `[proposed]`
 - **Local files.** On desktop the app hands over a file's path, and `src-tauri`, which implements
   the core's file trait (I-3), reads the disk; file bytes never cross the Tauri IPC. On the web
   `neo-wasm` implements that trait over a browser `File` and reads it in parts. Screens pass a local
