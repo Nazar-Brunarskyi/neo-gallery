@@ -56,7 +56,14 @@ describe('server stack, stage dev', () => {
     expect(ofType(resources, 'AWS::IAM::Role')).toHaveLength(0);
     expect(ofType(resources, 'AWS::Logs::LogGroup')).toHaveLength(0);
     expect(JSON.stringify(template)).not.toContain('Fn::ImportValue');
-    expect(template.Outputs).toBeUndefined();
+  });
+
+  test('4b: the output ServerUrl holds the function URL, and the URL has no CORS property of its own', () => {
+    expect(template.Outputs?.ServerUrl).toBeDefined();
+    expect(Object.keys(template.Outputs)).toEqual(['ServerUrl']);
+    expect(JSON.stringify(template.Outputs.ServerUrl.Value)).toContain('FunctionUrl');
+    const [url] = ofType(resources, 'AWS::Lambda::Url');
+    expect(url.Properties).not.toHaveProperty('Cors');
   });
 
   test('5: every nameable resource is named neo-dev-, and no other resource type exists', () => {

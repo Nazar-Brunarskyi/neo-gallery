@@ -5,6 +5,7 @@
 
 mod app;
 mod health;
+mod random;
 #[cfg(test)]
 mod testing;
 

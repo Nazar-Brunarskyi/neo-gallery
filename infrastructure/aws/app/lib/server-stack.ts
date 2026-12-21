@@ -1,4 +1,4 @@
-import { Stack, StackProps } from 'aws-cdk-lib';
+import { CfnOutput, Stack, StackProps } from 'aws-cdk-lib';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as logs from 'aws-cdk-lib/aws-logs';
@@ -33,6 +33,11 @@ export class ServerStack extends Stack {
     });
 
     // Public, with no AWS authentication: clients prove who they are with a sign-in token.
-    server.addFunctionUrl({ authType: lambda.FunctionUrlAuthType.NONE });
+    // No `cors` here: the server answers the cross-origin header of each route itself, so the
+    // function URL's own CORS layer would add a second one.
+    const url = server.addFunctionUrl({ authType: lambda.FunctionUrlAuthType.NONE });
+
+    // The address clients call. It ends in a slash.
+    new CfnOutput(this, 'ServerUrl', { value: url.url });
   }
 }

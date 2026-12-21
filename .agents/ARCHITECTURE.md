@@ -337,7 +337,7 @@ deploy. (P-22) `[proposed]` The pieces of the service and when each arrives (P-0
 
 | Part | Purpose | When |
 |---|---|---|
-| Lambda `neo-<stage>-server`, a zip, with a public function URL and its role and log group | the account server | stage 1: a skeleton that answers `GET /health` with its version (P-14) `[proposed]` |
+| Lambda `neo-<stage>-server`, a zip, with a public function URL and its role and log group | the account server | stage 1: a skeleton that answers `GET /health` with its version (P-14) `[proposed]` and `GET /random`, a number from 1 to 100, for the app skeletons (D-59) `[decided]`; the stack outputs the function URL as `ServerUrl` |
 | Aurora Serverless v2, PostgreSQL, private in a VPC | accounts and the storages attached to them | with the account feature (D-35) `[decided]`, (P-15) `[proposed]` |
 | Cognito | sign-in; one user for now, registration closed | with the account feature (P-04) `[proposed]` |
 | S3 + CloudFront | hosting of the web version: a private bucket behind CloudFront, at CloudFront's own address | with the web version (D-62, D-63) `[decided]` |

@@ -225,7 +225,7 @@ Spec: "App skeletons: one button through the core on web, desktop and Android, a
 
 **Agreed.** The owner chose the three apps and the one button that asks the Lambda. Two calls of the author, approved with the spec, which the owner may overturn. (c) The endpoint is `GET /random`, answering JSON `{"value": 42}`, a number uniform over 1 to 100 inclusive. It is scaffolding, like `/health`: the one stated exception to the server doing three things and nothing else, with an end, since it goes when the first real feature replaces it. (s) The screens are in English, because everything in the repository is, no language of the UI is decided, and a skeleton is not where to decide it. How the button reaches the server is P-26, and how a client learns the server's address P-27. The skeletons carry no product behaviour, so no feature file describes them. No Windows build of the desktop app is made: a Mac cannot build its installer, and where it is built is a question for a spec of its own.
 
-**Done.** Nothing yet.
+**Done.** 2026-12-21: the server answers `GET /random` and `neo-api` holds `RandomNumber`; the server stack outputs the function URL as `ServerUrl`.
 
 **Changed.** Nothing yet.
 

@@ -4,3 +4,14 @@ description = "Request and response types shared by the core and the account ser
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+
+[features]
+# Generates the TypeScript types of this crate. Off by default: nothing of ts-rs is compiled without it.
+ts = ["dep:ts-rs"]
+
+[dependencies]
+serde.workspace = true
+ts-rs = { workspace = true, optional = true }
+
+[dev-dependencies]
+serde_json.workspace = true

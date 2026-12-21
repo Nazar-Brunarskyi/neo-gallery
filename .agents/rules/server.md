@@ -7,7 +7,9 @@ paths:
 # Account server
 
 One Rust backend on AWS Lambda. It signs a user in, remembers which storages belong to an account,
-and issues one-hour keys. Nothing else.
+and issues one-hour keys. Nothing else, with one stated exception: `GET /random`, a number from 1 to 100
+that the app skeletons ask for. It is scaffolding like `/health` and goes when the first real feature
+replaces it. (D-59)
 
 - **Files never pass through the server.** `[review]` No upload, download, listing or thumbnail endpoint. (I-1)
 - **No long-lived secret leaves the server.** `[review]` Clients receive temporary keys only. (I-12)
