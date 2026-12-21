@@ -126,6 +126,6 @@ Status: decided, 2026-12-20
 
 **Done.** Commit 217fcdc added the "Signing" item under Tooling in the architecture file and removed open question 4.
 
-**Changed.** The architecture file states the position instead of an open question. 2026-12-21: with the release decisions recorded, D-38 needs one permanent Android signing key, because a phone refuses an update signed with another key, and the Tauri updater (D-37) has a key of its own; the desktop app stays unsigned for the operating system.
+**Changed.** The architecture file states the position instead of an open question. 2026-12-21: the owner decided the release channels: the desktop app (D-37) and the Android app (D-38) are released through GitHub Releases and update themselves. The keys are proposed (P-16): one permanent Android signing key, because a phone refuses an update signed with another key, and a key of the Tauri updater's own. The desktop app stays unsigned for the operating system.
 
 **Outcome.** Nothing yet.

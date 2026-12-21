@@ -190,6 +190,8 @@ image registry in AWS.
 
 AWS was chosen over Vercel at equal cost (about $0 a month for one user) because the server, the
 database, sign-in and the bucket then deploy together and need no third-party service.
+The cost and the bucket parts of that reason no longer hold: the database is now Aurora, which
+adds a few dollars a month (D-35, see "Cost" under "AWS"), and the bucket is made by hand (D-33).
 
 **Database.** Accounts and the storages attached to them are kept in PostgreSQL on Aurora
 Serverless v2, not DynamoDB. (D-35) `[decided]` It has a minimum of 0 ACU and pauses by itself when
@@ -352,8 +354,9 @@ the pre-commit hook. (P-17, I-16) `[proposed]`
   owner can look before deploying. (D-41) `[decided]` That is `just ci`, the Lambda zip and
   `cdk synth`; it uses no secret and changes nothing, and `deploy` does not run it first. (P-14)
   `[proposed]`
-- **deploy** builds the Lambda zip and runs `just aws up`. (D-32) `[decided]` It runs in the
-  environment `aws`, so from `main` only. (P-13) `[proposed]`
+- **deploy** deploys from GitHub Actions as the deployer user. (D-32) `[decided]` It builds the
+  Lambda zip and runs `just aws up`. (P-14) `[proposed]` It runs in the environment `aws`, so from
+  `main` only. (P-13) `[proposed]`
 
 Because nothing runs on a pull request, GitHub cannot refuse a merge for failing checks. The checks
 before a merge are the pre-commit hook, `just ci` on the machine, and `validate` when the owner
