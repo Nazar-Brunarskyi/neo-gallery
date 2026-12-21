@@ -14,7 +14,7 @@ Status: decided, 2026-12-19
 
 **Done.** Commit e391999 created `apps/server` as a stub (package `neo-server`) with a `justfile`.
 
-**Changed.** Nothing yet.
+**Changed.** 2026-12-21: the bucket no longer deploys with the rest: a storage bucket is created by hand (D-33). The database adds a few dollars a month to "about $0" (D-35), because it pauses when idle (P-15).
 
 **Outcome.** Nothing yet.
 
@@ -126,7 +126,7 @@ Status: proposed, 2026-12-19
 
 **Done.** Nothing yet.
 
-**Changed.** 2026-12-21: DynamoDB is replaced by D-35. The database is PostgreSQL on Aurora Serverless v2, which pauses to zero; the service then costs about $0 a month until the database exists, and a few dollars a month after. The rest of the stack stays proposed.
+**Changed.** 2026-12-21: DynamoDB is replaced by D-35. The database is PostgreSQL on Aurora Serverless v2, which pauses when idle (P-15); the service then costs about $0 a month until the database exists, and a few dollars a month after. The rest of the stack stays proposed.
 
 **Outcome.** Nothing yet.
 
@@ -163,7 +163,7 @@ Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12
 
 **Outcome.** Nothing yet.
 
-## D-35: The database is Aurora Serverless v2 PostgreSQL that pauses to zero, not DynamoDB
+## D-35: The database is Aurora Serverless v2 PostgreSQL, not DynamoDB
 
 Status: decided, 2026-12-21
 Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12-21-delivery-deploys-and-releases.md`, kept out of git by D-31
@@ -172,7 +172,7 @@ Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12
 
 **Decision.** The owner decided on 2026-12-21 that the database of the account server is PostgreSQL on Aurora Serverless v2, not DynamoDB. The alternative was DynamoDB, as proposed in P-04. The owner's reason is not recorded.
 
-**Agreed.** The database has a minimum of 0 ACU and pauses by itself when idle. It is built in stage 4, with the account feature; where it sits in the network is the author's call P-15. The prices are for us-east-1 and are confirmed for the owner's region when stage 4 is designed: $0.12 per ACU-hour, with a minimum of 0.5 ACU while awake, so each wake costs about half a cent; storage costs cents. That makes a few dollars a month when the database pauses, and about $44 a month if it never does. The first request after a pause waits up to about 15 seconds, so the Lambda's timeout and the clients' sign-in must allow for it. The claim "about $0 a month" in the architecture file becomes "about $0 until the database exists, then a few dollars".
+**Agreed.** The owner chose the engine only. The rest is the author's: the minimum of 0 ACU with automatic pause and where the database sits in the network are P-15, and the figures below are the spec's. It is built in stage 4, with the account feature. The prices are for us-east-1 and are confirmed for the owner's region when stage 4 is designed: $0.12 per ACU-hour, with a minimum of 0.5 ACU while awake, so each wake costs about half a cent; storage costs cents. With the pause of P-15 that makes a few dollars a month, and about $44 a month if it never pauses. The first request after a pause waits up to about 15 seconds, so the Lambda's timeout and the clients' sign-in must allow for it. The claim "about $0 a month" in the architecture file becomes "about $0 until the database exists, then a few dollars".
 
 **Done.** Nothing yet.
 
@@ -223,7 +223,7 @@ Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12
 
 **Decision.** Three calls of the author, which the owner may overturn. Three approaches were weighed for what stage 1 deploys. A is a walking skeleton, the Lambda with `GET /health`: a little server code before the account feature exists, and in return the path is proved end to end and the permission list starts from a real deploy. B deploys nothing yet: the scripts and workflows are written and deployed once the server exists, so they stay untested against a real account, as they were. C is the whole service stack with a database and sign-in, which costs money and designs the account feature inside an infrastructure change. A was chosen, because the exact permission list is found by failing deploys (D-25), and a real, tiny deploy finds the first part of the list and proves the whole path from a click in GitHub to AWS. `just aws up` stays usable on the owner's machine, because finding the permission list by failing deploys is far quicker locally than through Actions, and it goes through the same bootstrap roles, so the rights are the same. The function URL is public, with no AWS authentication, because clients will call the account server from anywhere and prove who they are with a sign-in token, and `GET /health` shows only the version.
 
-**Agreed.** The CDK app in `infrastructure/aws/app/` is a TypeScript CDK app in the pnpm workspace with one stack, `neo-<stage>-service`. It holds the Lambda `neo-<stage>-server`, built for arm64 from the zip that `just server build` makes; a function URL for it; and its log group, declared as a resource of its own with a retention period, so that CDK adds no helper function for it. The account and the region come from the environment, never from code (I-14). `apps/server` answers `GET /health` with `200` and the version; it runs as a Lambda and, from the same code, as a plain local program (`just server dev`). The zone `aws` gains `lint`, `test` and `build` (`cdk synth`) and joins the root `lint` and `test`; the tests synthesize with a placeholder in place of the Lambda zip, so `lint`, `test` and the pre-commit hook need neither `cargo lambda` nor a built server. `up` needs no profile when `AWS_ACCESS_KEY_ID` is set, so the same script runs in Actions and locally. Stage 1 has no database, no sign-in, no web hosting and no second stage such as `prod`. It is done when the Deploy workflow, started by hand, deploys the skeleton, the function URL answers `GET /health`, and `deployer-down` after `down` leaves nothing of the project in the account. The log retention period and the HTTP crate of the server are left to the builder.
+**Agreed.** The CDK app in `infrastructure/aws/app/` is a TypeScript CDK app in the pnpm workspace with one stack, `neo-<stage>-service`. It holds the Lambda `neo-<stage>-server`, built for arm64 from the zip that `just server build` makes; a function URL for it; and its log group, declared as a resource of its own with a retention period, so that CDK adds no helper function for it. The account and the region come from the environment, never from code (I-14). `apps/server` answers `GET /health` with `200` and the version; it runs as a Lambda and, from the same code, as a plain local program (`just server dev`). The zone `aws` gains `lint`, `test` and `build` (`cdk synth`) and joins the root `lint` and `test`; the tests synthesize with a placeholder in place of the Lambda zip, so `lint`, `test` and the pre-commit hook need neither `cargo lambda` nor a built server. `up` needs no profile when `AWS_ACCESS_KEY_ID` is set, so the same script runs in Actions and locally. Stage 1 has no database, no sign-in, no web hosting and no second stage such as `prod`. It is done when the Deploy workflow, started by hand, deploys the skeleton, the function URL answers `GET /health`, and `deployer-down` after `down` leaves nothing of the project in the account. The workflow `validate` of D-41 runs `just ci`, builds the Lambda zip and runs `cdk synth`; it uses no secret and changes nothing anywhere, and the workflow `deploy` does not run it first. The log retention period and the HTTP crate of the server are left to the builder.
 
 **Done.** Nothing yet.
 
@@ -231,16 +231,16 @@ Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12
 
 **Outcome.** Nothing yet.
 
-## P-15: The database is private in a VPC, and the Lambda reaches AWS STS over IPv6, with an STS endpoint as the fallback
+## P-15: The database pauses to zero and is private in a VPC, and the Lambda reaches AWS STS over IPv6, with an STS endpoint as the fallback
 
 Status: proposed, 2026-12-21
 Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12-21-delivery-deploys-and-releases.md`, kept out of git by D-31
 
 **Before.** The architecture file at e5bd7f1 described no VPC and no network for the service: its database was DynamoDB (P-04), which needs none.
 
-**Decision.** A call of the author, which the owner may overturn, recorded now because it sets the cost; it is built in stage 4. Four approaches were weighed for where the database sits. A is a public address with the Lambda outside the VPC: the simplest, but AWS documents that a connection attempt with invalid credentials still resumes a paused instance, so internet scanners would keep it awake, at about $44 a month instead of a few dollars. B keeps the database private in a VPC, with the Lambda in the VPC reaching AWS STS over IPv6 through an egress-only gateway: no extra monthly cost, and the combination is documented piece by piece but was not tested here. C is the same with an STS VPC endpoint instead of IPv6: about $7.50 a month, and certain to work. D keeps the database private with the Lambda outside the VPC, querying through the RDS Data API: no VPC work, but the server cannot use an ordinary PostgreSQL client, and running it locally needs a second code path. B was chosen, with C as the fallback if B does not work in the chosen region. A NAT gateway was not chosen: it costs about $33 a month.
+**Decision.** Two calls of the author, which the owner may overturn, recorded now because they set the cost; they are built in stage 4. The database has a minimum of 0 ACU and pauses by itself when idle, so that it costs a few dollars a month instead of about $44; no other approach is recorded for this. Four approaches were weighed for where the database sits. A is a public address with the Lambda outside the VPC: the simplest, but AWS documents that a connection attempt with invalid credentials still resumes a paused instance, so internet scanners would keep it awake, at about $44 a month instead of a few dollars. B keeps the database private in a VPC, with the Lambda in the VPC reaching AWS STS over IPv6 through an egress-only gateway: no extra monthly cost, and the combination is documented piece by piece but was not tested here. C is the same with an STS VPC endpoint instead of IPv6: about $7.50 a month, and certain to work. D keeps the database private with the Lambda outside the VPC, querying through the RDS Data API: no VPC work, but the server cannot use an ordinary PostgreSQL client, and running it locally needs a second code path. B was chosen, with C as the fallback if B does not work in the chosen region. A NAT gateway was not chosen: it costs about $33 a month.
 
-**Agreed.** No NAT gateway and no public address for the database. The Lambda joins the VPC.
+**Agreed.** No NAT gateway and no public address for the database. The Lambda joins the VPC. The first request after a pause waits up to about 15 seconds, so the Lambda's timeout and the clients' sign-in must allow for it.
 
 **Done.** Nothing yet.
 

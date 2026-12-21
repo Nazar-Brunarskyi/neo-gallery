@@ -59,7 +59,7 @@ Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12
 
 **Decision.** The owner decided on 2026-12-21 that a storage bucket is created by hand. The repository holds the permission files to copy and a setup guide, and the guide is written together with the owner, from the owner's screenshots. The alternative was the storage stack of P-03, deployed by the CDK app once per storage. The owner's reason is not recorded.
 
-**Agreed.** There is no storage stack in the CDK app; it has one stack, the service. The work is stage 2, with a spec of its own, and needs the key-issuing role of the account feature and a session with the owner. As the spec sketches it, `infrastructure/aws/storage/` holds `bucket-policy.json`, which lets the server's key-issuing role into this bucket and nothing else; `cors.json`, which lets the web version reach the bucket; a policy for the long-lived keys of a direct connection, limited to this bucket; and `README.md`, the guide, step by step with screenshots. A storage may sit in another AWS account than the service.
+**Agreed.** The owner chose the bucket by hand, the permission files, and the guide written with the owner. What follows from that is that there is no storage stack in the CDK app; it has one stack, the service. The rest is the author's sketch, which stage 2's own spec settles. The work is stage 2, with a spec of its own, and needs the key-issuing role of the account feature and a session with the owner. As the spec sketches it, `infrastructure/aws/storage/` holds `bucket-policy.json`, which lets the server's key-issuing role into this bucket and nothing else; `cors.json`, which lets the web version reach the bucket; a policy for the long-lived keys of a direct connection, limited to this bucket; and `README.md`, the guide, step by step with screenshots. A storage may sit in another AWS account than the service.
 
 **Done.** Nothing yet.
 
@@ -76,7 +76,7 @@ Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12
 
 **Decision.** The owner decided on 2026-12-21 that everything is built for AWS S3 first, and that Cloudflare R2 through an account comes after S3 is complete. The alternatives and the reason are not recorded.
 
-**Agreed.** R2 keeps working through a direct connection, as any S3-compatible storage does. R2 through an account needs a second way to issue one-hour keys, Cloudflare's API instead of AWS STS, so the key issuer in the server is written behind one interface, where a second one can be added later. The architecture file lists R2 through an account under "Deferred".
+**Agreed.** The owner chose the order: S3 first, R2 through an account after. R2 keeps working through a direct connection, as any S3-compatible storage does. R2 through an account needs a second way to issue one-hour keys, Cloudflare's API instead of AWS STS. The author's note, which the owner may overturn and which has no id of its own: the key issuer in the server is written behind one interface, where a second one can be added later. The architecture file lists R2 through an account under "Deferred".
 
 **Done.** Nothing yet.
 

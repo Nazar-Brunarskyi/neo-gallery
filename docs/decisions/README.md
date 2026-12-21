@@ -50,7 +50,7 @@ An entry has six parts (before, decision, agreed, done, changed, outcome); how t
 | [D-32](infrastructure.md) | Deploys run in GitHub Actions as a permanent deployer user that the admin creates once; its rights are exact. Supersedes D-12. | decided | 2026-12-21 | decisions/infrastructure |
 | [D-33](../features/storages/decisions.md) | A storage bucket is created by hand; the repository holds the permission files and a guide. | decided | 2026-12-21 | features/storages |
 | [D-34](../features/storages/decisions.md) | Everything is built for AWS S3 first; Cloudflare R2 through an account comes after. | decided | 2026-12-21 | features/storages |
-| [D-35](infrastructure.md) | The database is Aurora Serverless v2 PostgreSQL that pauses to zero, not DynamoDB. | decided | 2026-12-21 | decisions/infrastructure |
+| [D-35](infrastructure.md) | The database is Aurora Serverless v2 PostgreSQL, not DynamoDB. | decided | 2026-12-21 | decisions/infrastructure |
 | [D-36](repository.md) | The repository is public and its GitHub Releases carry the apps. | decided | 2026-12-21 | decisions/repository |
 | [D-37](releases.md) | The desktop app is released through GitHub Releases and updates itself. | decided | 2026-12-21 | decisions/releases |
 | [D-38](releases.md) | The Android app is released through GitHub Releases and updates itself in the app, as the owner's NeO app does. | decided | 2026-12-21 | decisions/releases |
@@ -63,6 +63,6 @@ An entry has six parts (before, decision, agreed, done, changed, outcome); how t
 | [P-12](infrastructure.md) | The deployer hands work to the stage's own CDK roles from the project's bootstrap template; roles carry a permissions boundary; resources are named `neo-<stage>-`. | proposed | 2026-12-21 | decisions/infrastructure |
 | [P-13](infrastructure.md) | The deployer's keys live in the GitHub environment `aws`, usable from `main` only. | proposed | 2026-12-21 | decisions/infrastructure |
 | [P-14](infrastructure.md) | The first deploy is a skeleton: the Lambda with `GET /health` behind a public function URL; `just aws up` also runs from the owner's machine. | proposed | 2026-12-21 | decisions/infrastructure |
-| [P-15](infrastructure.md) | The database is private in a VPC and the Lambda reaches AWS STS over IPv6, with an STS endpoint as the fallback. | proposed | 2026-12-21 | decisions/infrastructure |
+| [P-15](infrastructure.md) | The database pauses to zero and is private in a VPC; the Lambda reaches AWS STS over IPv6, with an STS endpoint as the fallback. | proposed | 2026-12-21 | decisions/infrastructure |
 | [P-16](releases.md) | A release workflow makes its own tag in Kyiv time, the version in the app is a sortable number from the same moment, and all update files live in one release `update-feed`. | proposed | 2026-12-21 | decisions/releases |
 | [P-17](repository.md) | A check fails when a workflow has a trigger other than a start by hand. | proposed | 2026-12-21 | decisions/repository |
