@@ -44,11 +44,11 @@ build-web: core::wasm web::build
 
 # lint every zone that exists
 [group('check')]
-lint: core::lint server::lint
+lint: core::lint server::lint aws::lint
 
 # test every zone that exists
 [group('check')]
-test: core::test server::test test-scripts
+test: core::test server::test aws::test test-scripts
 
 # check that the agent files (rules, skills, roles, links) are consistent
 [group('check')]

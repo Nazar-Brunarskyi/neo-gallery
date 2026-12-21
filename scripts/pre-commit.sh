@@ -49,6 +49,7 @@ agents=0
 docs=0
 core=0
 server=0
+aws=0
 workflows=0
 : >"$CHECKS"
 while IFS= read -r path || [ -n "$path" ]; do
@@ -74,6 +75,9 @@ while IFS= read -r path || [ -n "$path" ]; do
         apps/server/*) server=1 ;;
     esac
     case "$path" in
+        infrastructure/aws/*) aws=1 ;;
+    esac
+    case "$path" in
         .github/*) workflows=1 ;;
     esac
 done <"$PATHS"
@@ -81,6 +85,7 @@ done <"$PATHS"
 [ "$docs" -eq 0 ] || printf 'just check-docs\n' >>"$CHECKS"
 [ "$core" -eq 0 ] || printf 'just core lint\n' >>"$CHECKS"
 [ "$server" -eq 0 ] || printf 'just server lint\n' >>"$CHECKS"
+[ "$aws" -eq 0 ] || printf 'just aws lint\n' >>"$CHECKS"
 [ "$workflows" -eq 0 ] || printf 'just check-workflows\n' >>"$CHECKS"
 
 if [ "$LIST" -eq 1 ]; then

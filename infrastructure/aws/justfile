@@ -32,3 +32,15 @@ up *args:
 [confirm("Destroy the NeO Gallery stacks of this stage in this AWS account?")]
 down:
     sh scripts/down.sh
+
+# type-check the CDK app
+lint:
+    cd app && pnpm exec tsc --noEmit
+
+# test the CDK app: synthesize the stack with a placeholder in place of the Lambda zip
+test:
+    cd app && pnpm exec jest
+
+# synthesize the stacks into app/cdk.out; needs the Lambda zip from `just server build`
+build:
+    cd app && pnpm exec cdk synth --quiet

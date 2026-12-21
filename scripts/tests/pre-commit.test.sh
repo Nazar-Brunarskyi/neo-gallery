@@ -38,6 +38,8 @@ expect_out "8c Cargo.toml" "just core lint" \
     list Cargo.toml
 expect_out "8d a workflow file" "just check-workflows" \
     list .github/workflows/deploy.yml
+expect_out "8e the CDK app" "just aws lint" \
+    list infrastructure/aws/app/lib/service-stack.ts
 
 run_in() { # folder env-assignment command...
     folder=$1

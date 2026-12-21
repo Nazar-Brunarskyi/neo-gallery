@@ -41,10 +41,9 @@ When a deploy fails for a missing right, add that action on that resource to
 |---|---|
 | `permissions/` | `deployer.yaml`: the deployer user, the stage's cut-down CDK bootstrap (three roles, the asset bucket, the version parameter), the execution policy and the permissions boundary |
 | `scripts/` | the sh scripts that `just aws ...` calls |
-| `app/` | the CDK app: the service stack |
+| `app/` | the CDK app: the service stack, `just aws lint`, `test` and `build` (`cdk synth`) |
 
 ## Not done yet
 
-- The CDK app in `app/` does not exist. Until it does, `up` and `down` stop at once and change nothing in AWS.
 - The GitHub workflows, Validate and Deploy, are not added yet.
 - The scripts and the template pass a syntax check and the tests in `scripts/tests/`, but have never run against a real account. The execution policy is a first list that the first deploys will complete.

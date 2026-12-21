@@ -227,6 +227,8 @@ Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12
 
 **Done.** 2026-12-21: commit 0663877 made the server answer `GET /health` with axum 0.8 (features `http1` and `tokio` only), served through `lambda_http` on Lambda and on `127.0.0.1:8787` or `NEO_SERVER_ADDR` otherwise; the HTTP crate is the builder's choice.
 
+2026-12-21: the CDK app in `infrastructure/aws/app/` is built: one stack, `neo-<stage>-service`, with the Lambda, its public function URL, its log group (30 days) and its role under the boundary, as the Agreed part says. It names no account and no region. Its synthesizer names the project's own bootstrap roles, bucket and version parameter, with CloudFormation placeholders for the account, region and partition, and the version report is off, so the template has no `AWS::CDK::Metadata`. The role's one policy is inline, so CDK makes no `AWS::IAM::Policy`. `just aws lint`, `test` and `build` exist and `lint` and `test` join the root ones. Nothing has run against an account.
+
 **Changed.** Nothing yet.
 
 **Outcome.** Nothing yet.
