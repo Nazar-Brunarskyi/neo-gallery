@@ -253,6 +253,11 @@ printf 'neo-dev-server\nneo-dev-deployer\n' >"$root/fake/stacks"
 expect_fail "6c deployer-delete while the server stack exists" "neo-dev-server" \
     run "$root" deployer-delete.sh AWS_PROFILE=admin
 assert "6c2 the stack is not deleted" [ "$(calls "$root" "cloudformation delete-stack")" -eq 0 ]
+assert "6c3 no key is deleted" [ "$(calls "$root" "iam delete-access-key")" -eq 0 ]
+assert "6c4 the bucket is not emptied" [ "$(calls "$root" "s3 rm")" -eq 0 ]
+printf 'neo-dev-infra\nneo-dev-server\nneo-dev-deployer\n' >"$root/fake/stacks"
+expect_fail "6c5 deployer-delete while both stacks exist names the server stack first" "neo-dev-server" \
+    run "$root" deployer-delete.sh AWS_PROFILE=admin
 printf 'neo-dev-deployer\n' >"$root/fake/stacks"
 expect_ok "6e deployer-delete once both stacks are gone" run "$root" deployer-delete.sh AWS_PROFILE=admin
 assert "6f every key is deleted" logged "$root" "iam delete-access-key --user-name neo-dev-deployer --access-key-id AKIAOLDKEY"
