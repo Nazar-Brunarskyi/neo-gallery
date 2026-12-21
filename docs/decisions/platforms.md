@@ -202,7 +202,7 @@ Status: decided, 2026-12-21
 
 **Decision.** `neo-wasm` turns the core's data into JavaScript in the same shape as Tauri's JSON: with `serde-wasm-bindgen` that is `Serializer::json_compatible()`. A missing value is then `null` and a map is a plain object on both clients. Not chosen: the serializer's default, which gives `undefined` for a missing value and a JavaScript `Map` for a map, so the one set of generated types would be wrong on the web. The reason: one generated type has to describe what both implementations really return.
 
-**Agreed.** A 64-bit integer, such as a file size or a time, crosses as a JavaScript `number`, and the generator is set to emit `number` for it; a value beyond 2^53 is an error on the web, so the core does not pass one out. A map the core passes out has string keys, because the web refuses any other key where JSON would turn it into a string. Binary data does not go through this path: in this form bytes become an array of numbers, and file bytes already stay off it (D-52, D-54).
+**Agreed.** A 64-bit integer, such as a file size or a time, crosses as a JavaScript `number`, and the generator is set to emit `number` for it; a value outside JavaScript's safe integer range, ±(2^53 − 1), is an error on the web, so the core does not pass one out. A map the core passes out has string keys, because the web refuses any other key where JSON would turn it into a string. Binary data does not go through this path: in this form bytes become an array of numbers, and file bytes already stay off it (D-52).
 
 **Done.** Nothing yet.
 

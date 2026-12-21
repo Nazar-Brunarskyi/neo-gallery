@@ -184,7 +184,7 @@ folder is `infrastructure/`, not `infra/`. (D-39) `[decided]`
   both implementations; `wasm-bindgen` makes only the web's function glue. The interface itself is
   written in `packages/platform`. (D-53) `[decided]` `neo-wasm` passes data in the same JSON form
   as Tauri: `null` for a missing value, plain objects for maps, `number` for 64-bit integers, and
-  string keys only. (D-56) `[decided]`
+  string map keys only. (D-56) `[decided]`
 - **WebAssembly on the web.** The core runs in the main thread; making thumbnails runs in a Web
   Worker so the screen does not stall. The video frame is taken in the main thread and handed over,
   and the core still decides what is made when. (D-54) `[decided]`
