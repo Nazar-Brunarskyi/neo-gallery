@@ -116,7 +116,7 @@ EOF2
 #!/bin/sh
 # Fake pnpm: logs its arguments and the folder it runs in; fails when fake/pnpm-fail exists.
 dir=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
-printf '%s | in %s\n' "$*" "$(basename -- "$PWD")" >>"$dir/pnpm.log"
+printf '%s | in %s | asset=%s\n' "$*" "$(basename -- "$PWD")" "${NEO_SERVER_ASSET:-}" >>"$dir/pnpm.log"
 [ ! -f "$dir/pnpm-fail" ] || exit 1
 EOF2
 
@@ -142,7 +142,7 @@ run() {
         AWS_CONFIG_FILE="$r/home/no-config" AWS_SHARED_CREDENTIALS_FILE="$r/home/no-credentials" \
         AWS_EC2_METADATA_DISABLED=true \
         NEO_DEPS_CHECKED=1 AWS_REGION=test-region-1 "$@" \
-        sh "$r/infrastructure/aws/scripts/$s"
+        sh "$r/infrastructure/aws/scripts/$s" ${SCRIPT_ARGS:-}
 }
 
 # Like run, with <answer> on stdin: <answer> <root> <script> [VAR=value...]
@@ -319,54 +319,56 @@ expect_fail "14 deployer-create with the CLI history on" "history" run "$root" d
 assert "14b create-access-key is not called" [ "$(calls "$root" "iam create-access-key")" -eq 0 ]
 
 # 7, 8, 10, 20 to 27: up, down and the server deploy run only with the deployer's keys.
-KEYS="AWS_ACCESS_KEY_ID=AKIATEST AWS_SECRET_ACCESS_KEY=fake-secret"
+K1=AWS_ACCESS_KEY_ID=AKIATEST
+K2=AWS_SECRET_ACCESS_KEY=fake-secret
 app_root() {
     r=$(fixture)
     echo '{}' >"$r/infrastructure/aws/app/cdk.json"
     printf '%s\n' "$r"
 }
 no_calls() { [ ! -e "$1/fake/aws.log" ] && [ ! -e "$1/fake/pnpm.log" ]; }
-# shellcheck disable=SC2086
 root=$(app_root)
-expect_ok "7 up with keys and no profile" run "$root" up.sh $KEYS
+expect_ok "7 up with keys and no profile" run "$root" up.sh "$K1" "$K2"
 assert "7b it reaches cdk deploy of the infrastructure stack, in app/" \
     grep -qF "exec cdk deploy neo-dev-infra --exclusively --require-approval never" "$root/fake/pnpm.log"
-assert "7c the change set is named for the stage" grep -qF -- "--change-set-name neo-dev-deploy | in app" "$root/fake/pnpm.log"
+assert "7c the change set is named for the stage" grep -qF -- "--change-set-name neo-dev-deploy | in app | asset=" "$root/fake/pnpm.log"
 root=$(app_root)
-expect_ok "7d up for the stage prod" run "$root" up.sh $KEYS NEO_STAGE=prod
+expect_ok "7d up for the stage prod" run "$root" up.sh "$K1" "$K2" NEO_STAGE=prod
 assert "7e the change set of prod is neo-prod-deploy" grep -qF -- "--change-set-name neo-prod-deploy | in app" "$root/fake/pnpm.log"
 expect_fail "8 up with neither a profile nor keys" "AWS_PROFILE" run "$root" up.sh
 assert "8b the message names AWS_ACCESS_KEY_ID too" err_has "AWS_ACCESS_KEY_ID"
 root=$(fixture)
-expect_fail "10 up without app/cdk.json" "does not exist yet" run "$root" up.sh $KEYS
+expect_fail "10 up without app/cdk.json" "does not exist yet" run "$root" up.sh "$K1" "$K2"
 assert "10b pnpm is not called" [ ! -f "$root/fake/pnpm.log" ]
 
 root=$(app_root)
 expect_fail "20 up with a profile" "GitHub Actions" run "$root" up.sh AWS_PROFILE=admin
 assert "20b no aws and no pnpm call" no_calls "$root"
-expect_fail "20c up with a profile and keys" "GitHub Actions" run "$root" up.sh AWS_PROFILE=admin $KEYS
+expect_fail "20c up with a profile and keys" "GitHub Actions" run "$root" up.sh AWS_PROFILE=admin "$K1" "$K2"
 assert "20d no aws and no pnpm call" no_calls "$root"
 root=$(app_root)
 expect_fail "21 down with a profile" "GitHub Actions" run "$root" down.sh AWS_PROFILE=admin
 assert "21b no aws and no pnpm call" no_calls "$root"
+expect_fail "21c down with a profile and keys" "GitHub Actions" run "$root" down.sh AWS_PROFILE=admin "$K1" "$K2"
+assert "21d no aws and no pnpm call" no_calls "$root"
 root=$(app_root)
-expect_ok "22 up with keys" run "$root" up.sh $KEYS
+expect_ok "22 up with keys" run "$root" up.sh "$K1" "$K2"
 assert "22b the exact deploy line" grep -qxF \
-    "exec cdk deploy neo-dev-infra --exclusively --require-approval never --change-set-name neo-dev-deploy | in app" "$root/fake/pnpm.log"
+    "exec cdk deploy neo-dev-infra --exclusively --require-approval never --change-set-name neo-dev-deploy | in app | asset=" "$root/fake/pnpm.log"
 assert "22c nothing else is deployed" [ "$(wc -l <"$root/fake/pnpm.log")" -eq 1 ]
 root=$(app_root)
-expect_ok "23 down with keys" run "$root" down.sh $KEYS
+expect_ok "23 down with keys" run "$root" down.sh "$K1" "$K2"
 assert "23b the server stack is destroyed first" \
-    [ "$(sed -n 1p "$root/fake/pnpm.log")" = "exec cdk destroy neo-dev-server --exclusively --force | in app" ]
+    [ "$(sed -n 1p "$root/fake/pnpm.log")" = "exec cdk destroy neo-dev-server --exclusively --force | in app | asset=" ]
 assert "23c the infrastructure stack second" \
-    [ "$(sed -n 2p "$root/fake/pnpm.log")" = "exec cdk destroy neo-dev-infra --exclusively --force | in app" ]
+    [ "$(sed -n 2p "$root/fake/pnpm.log")" = "exec cdk destroy neo-dev-infra --exclusively --force | in app | asset=" ]
 assert "23d nothing else is run" [ "$(wc -l <"$root/fake/pnpm.log")" -eq 2 ]
 root=$(app_root)
 : >"$root/fake/pnpm-fail"
-refute "23e down stops at the first failed destroy" run "$root" down.sh $KEYS >/dev/null 2>&1
+refute "23e down stops at the first failed destroy" run "$root" down.sh "$K1" "$K2" >/dev/null 2>&1
 assert "23f the infrastructure stack is not destroyed" [ "$(wc -l <"$root/fake/pnpm.log")" -eq 1 ]
 root=$(app_root)
-expect_ok "24 up for the stage prod names neo-prod-infra" run "$root" up.sh $KEYS NEO_STAGE=prod
+expect_ok "24 up for the stage prod names neo-prod-infra" run "$root" up.sh "$K1" "$K2" NEO_STAGE=prod
 assert "24b the stack is neo-prod-infra" grep -qF "exec cdk deploy neo-prod-infra --exclusively" "$root/fake/pnpm.log"
 
 root=$(app_root)
@@ -375,18 +377,30 @@ assert "25b no aws and no pnpm call" no_calls "$root"
 root=$(app_root)
 mkdir -p "$root/target/lambda/neo-server"
 : >"$root/target/lambda/neo-server/bootstrap"
-expect_ok "26 deploy-server with keys and the built zip" run "$root" deploy-server.sh $KEYS
+expect_ok "26 deploy-server with keys and the built zip" run "$root" deploy-server.sh "$K1" "$K2"
 assert "26a the exact deploy line" grep -qxF \
-    "exec cdk deploy neo-dev-server --exclusively --require-approval never --change-set-name neo-dev-deploy | in app" "$root/fake/pnpm.log"
+    "exec cdk deploy neo-dev-server --exclusively --require-approval never --change-set-name neo-dev-deploy | in app | asset=$root/target/lambda/neo-server" "$root/fake/pnpm.log"
+refute "26d no hint about Infrastructure up on success" err_has "Infrastructure up"
 root=$(app_root)
-expect_fail "26b deploy-server without the zip" "just server build" run "$root" deploy-server.sh $KEYS
+expect_fail "26b deploy-server without the zip" "just server build" run "$root" deploy-server.sh "$K1" "$K2"
 assert "26c pnpm is not called" [ ! -f "$root/fake/pnpm.log" ]
 root=$(app_root)
 mkdir -p "$root/target/lambda/neo-server"
 : >"$root/target/lambda/neo-server/bootstrap"
 : >"$root/fake/pnpm-fail"
-expect_fail "27 deploy-server when the deploy fails" "Infrastructure up" run "$root" deploy-server.sh $KEYS
+expect_fail "27 deploy-server when the deploy fails" "Infrastructure up" run "$root" deploy-server.sh "$K1" "$K2"
 assert "27b the deploy was tried" [ -f "$root/fake/pnpm.log" ]
+run "$root" deploy-server.sh "$K1" "$K2" >/dev/null 2>&1 && status=0 || status=$?
+assert "27c the exit status is the deploy's" [ "$status" -eq 1 ]
+
+expect_fail "25c deploy-server with a profile and keys" "GitHub Actions" run "$root" deploy-server.sh AWS_PROFILE=admin "$K1" "$K2"
+root=$(app_root)
+SCRIPT_ARGS=--check
+expect_fail "25d deploy-server --check with a profile" "GitHub Actions" run "$root" deploy-server.sh AWS_PROFILE=admin
+assert "25e no aws and no pnpm call" no_calls "$root"
+expect_ok "25f deploy-server --check with keys, no zip" run "$root" deploy-server.sh "$K1" "$K2"
+assert "25g no aws and no pnpm call" no_calls "$root"
+SCRIPT_ARGS=
 
 # 9: a stage name that is not allowed stops before any aws call.
 root=$(fixture)

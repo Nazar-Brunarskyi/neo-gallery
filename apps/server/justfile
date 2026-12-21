@@ -15,5 +15,10 @@ lint:
     cargo clippy -p neo-server -- -D warnings
 
 # GitHub Actions only (deployer's keys): build the server and deploy its stack
-deploy: build
+deploy: _deployer-keys build
     sh "../../infrastructure/aws/scripts/deploy-server.sh"
+
+# stop before compiling when this is not the deployer's run
+[private]
+_deployer-keys:
+    sh "../../infrastructure/aws/scripts/deploy-server.sh" --check

@@ -1,9 +1,14 @@
 #!/bin/sh
 # Deploys the server stack through the stage's CDK roles. Runs only with the deployer's keys,
 # in GitHub Actions, after `just server build`. Extra arguments go to `cdk deploy`.
+# With --check as the only argument it only checks the keys and exits, so that
+# `just server deploy` refuses before it compiles.
 . "$(dirname -- "$0")/common.sh"
 
 require_deployer_keys
+if [ "${1:-}" = --check ]; then
+    exit 0
+fi
 require_cdk_app
 
 ASSET_DIR="$REPO_ROOT/target/lambda/neo-server"
