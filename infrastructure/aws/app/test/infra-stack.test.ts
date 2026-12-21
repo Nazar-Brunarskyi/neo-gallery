@@ -39,7 +39,8 @@ describe('infrastructure stack, stage dev', () => {
     // The log group's own ARN already ends in ':*'; adding another would make ':*:*'.
     expect(JSON.stringify(statements[0].Resource)).not.toContain(':*:*');
     const logGroupId = Object.keys(resources).find((k) => resources[k].Type === 'AWS::Logs::LogGroup');
-    expect(JSON.stringify(statements[0].Resource)).toContain(logGroupId);
+    // The resource is the log group's ARN alone: one entry, not '*'.
+    expect(statements[0].Resource).toEqual({ 'Fn::GetAtt': [logGroupId, 'Arn'] });
   });
 
   test('2: one log group, neo-dev-server, with a retention', () => {
