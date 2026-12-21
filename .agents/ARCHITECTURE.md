@@ -414,12 +414,11 @@ The web version has no release: it changes when it is deployed. (P-16) `[propose
   owner's Mac, registered by `just runner-setup` into the git-ignored folder `github-runner/`, and
   online only while the owner runs `just runner-start`, until Ctrl+C; never a service. (D-47)
   `[decided]` It is named `neo-mac`, has the one label `neo-macos-release` and no default label,
-  and gets its GitHub tokens through `gh` as the owner's personal account: calls of the author in
-  D-47, which the owner may overturn. `[proposed]` It is
-  registered to this repository alone and used by one workflow. The hand-start
-  rule does not make it safe in a public repository: a pull request from a fork can bring its own
-  workflow file, and a run of that file could ask for the runner, so before the runner is added it
-  must be closed to pull requests from forks. (P-17) `[proposed]` The settings of D-46 close it:
+  and gets its GitHub tokens through `gh` as the owner's personal account. (P-21) `[proposed]` It
+  is registered to this repository alone and used by one workflow. The hand-start rule does not
+  make it safe in a public repository: a pull request from a fork can bring its own workflow file,
+  and a run of that file could ask for the runner, so the runner must be closed to pull requests
+  from forks. (P-17) `[proposed]` The settings of D-46 close it:
   only collaborators may open a pull request. (D-46) `[decided]` While it runs, it takes any queued
   job with its label, so the owner approves no run from an outside contributor's pull request. (D-47)
   `[decided]`

@@ -68,3 +68,4 @@ An entry has six parts (before, decision, agreed, done, changed, outcome); how t
 | [P-17](repository.md) | A check fails when a workflow has a trigger other than a start by hand. | proposed | 2026-12-21 | decisions/repository |
 | [D-46](repository.md) | Only collaborators may open a pull request, and a workflow run from an outside contributor's pull request waits for the owner's approval. | decided | 2026-12-21 | decisions/repository |
 | [D-47](releases.md) | The self-hosted runner is built now on the owner's Mac, in the git-ignored folder `github-runner/`, and runs only in the foreground while the owner runs `just runner-start`. | decided | 2026-12-21 | decisions/releases |
+| [P-21](releases.md) | The self-hosted runner is `neo-mac`, with the one label `neo-macos-release` and no default label, and gets its tokens through `gh` as the owner's personal account. | proposed | 2026-12-21 | decisions/releases |
