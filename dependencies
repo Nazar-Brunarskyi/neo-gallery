@@ -17,7 +17,10 @@ android    java           brew:temurin@21                              winget:Ec
 android    cargo-ndk      cargo:cargo-ndk                              cargo:cargo-ndk
 
 infra      aws            brew:awscli                                  winget:Amazon.AWSCLI
-infra      cargo-lambda   brew:cargo-lambda/cargo-lambda/cargo-lambda  winget:CargoLambda.CargoLambda
+infra      zig            brew:zig                                     winget:zig.zig
+# uv installs cargo-lambda: one ready binary on every system, the same way the workflows will install it.
+infra      uv             brew:uv                                      winget:astral-sh.uv
+infra      cargo-lambda   uv:cargo-lambda==1.9.2                       uv:cargo-lambda==1.9.2
 
 # uv is the installer of the Graphify command (the graph is local, see D-30).
 # The winget id of uv is not checked on macOS: confirm it with `winget search uv` on the first Windows run.

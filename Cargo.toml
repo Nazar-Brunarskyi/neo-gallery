@@ -17,3 +17,8 @@ publish = false
 [workspace.dependencies]
 neo-core = { path = "crates/core" }
 neo-api = { path = "crates/api" }
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
+lambda_http = "0.14"
+tokio = { version = "1", features = ["rt-multi-thread", "net", "macros"] }
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"
