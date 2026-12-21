@@ -9,7 +9,7 @@ aws cloudformation deploy \
     --capabilities CAPABILITY_NAMED_IAM \
     --no-fail-on-empty-changeset
 
-# TODO: once infra/aws/app exists, run `cdk bootstrap` here with an execution
-# policy limited to what the stacks need (see infra/aws/README.md).
+# TODO: once infrastructure/aws/app exists, run `cdk bootstrap` here with an execution
+# policy limited to what the stacks need (see infrastructure/aws/README.md).
 
 echo "Permissions are up: role $DEPLOYER_ROLE exists."

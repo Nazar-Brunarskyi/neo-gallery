@@ -1,6 +1,6 @@
 ---
 paths:
-  - "infra/aws/**"
+  - "infrastructure/aws/**"
 ---
 
 # AWS infrastructure

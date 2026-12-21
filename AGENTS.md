@@ -86,7 +86,7 @@ Reviewing a change counts: it touches the areas it changes.
 | [.agents/rules/ui.md](.agents/rules/ui.md) | `packages/`, `apps/web`, `apps/desktop/src`: React screens and the platform interface |
 | [.agents/rules/android.md](.agents/rules/android.md) | `apps/android`: Kotlin, Compose, background sync |
 | [.agents/rules/server.md](.agents/rules/server.md) | `apps/server`, `crates/api`: the account server |
-| [.agents/rules/infra.md](.agents/rules/infra.md) | `infra/aws`: CDK, permissions, deploy scripts |
+| [.agents/rules/infra.md](.agents/rules/infra.md) | `infrastructure/aws`: CDK, permissions, deploy scripts |
 | [.agents/rules/tooling.md](.agents/rules/tooling.md) | any `justfile`, `scripts/`, `.githooks/`, `dependencies` |
 | [.agents/rules/docs.md](.agents/rules/docs.md) | `docs/`: features, decisions, specs, plans |
 
@@ -116,5 +116,5 @@ A role is a scope of work with its own owner. Take one by reading its file.
 | [ui-engineer](.agents/agents/ui-engineer.md) | `packages/`, `apps/web`, `apps/desktop` |
 | [android-engineer](.agents/agents/android-engineer.md) | `apps/android` |
 | [backend-engineer](.agents/agents/backend-engineer.md) | `apps/server`, `crates/api` |
-| [infra-engineer](.agents/agents/infra-engineer.md) | `infra/aws`, `scripts/`, `.githooks/`, `dependencies`, every `justfile` |
+| [infra-engineer](.agents/agents/infra-engineer.md) | `infrastructure/aws`, `scripts/`, `.githooks/`, `dependencies`, every `justfile` |
 | [architecture-reviewer](.agents/agents/architecture-reviewer.md) | read-only review against the architecture and the rules |

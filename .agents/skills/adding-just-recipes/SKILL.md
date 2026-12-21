@@ -14,7 +14,7 @@ works on one system, does not exist.
 
 | The recipe... | Goes to |
 |---|---|
-| works on one zone | that zone's `justfile` (`crates/`, `apps/*/`, `infra/aws/`) |
+| works on one zone | that zone's `justfile` (`crates/`, `apps/*/`, `infrastructure/aws/`) |
 | orders steps across zones, like "build the core, then the app" | the root `justfile` |
 
 Recipes in a zone run inside that zone's folder, so use paths relative to it.

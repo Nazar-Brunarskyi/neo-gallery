@@ -34,7 +34,7 @@ fi
 require_cdk_app() {
     if [ ! -f "$AWS_DIR/app/cdk.json" ]; then
         echo "The CDK app does not exist yet: $AWS_DIR/app/cdk.json is missing." >&2
-        echo "See infra/aws/README.md." >&2
+        echo "See infrastructure/aws/README.md." >&2
         exit 1
     fi
 }

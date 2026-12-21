@@ -43,7 +43,7 @@ aws cloudformation describe-stacks --stack-name neo-<stage>-deployer
 ## When a deploy fails for a missing permission
 
 1. Read the error for the exact action and resource.
-2. Add that action, scoped to that resource, to the permission set under `infra/aws/permissions`.
+2. Add that action, scoped to that resource, to the permission set under `infrastructure/aws/permissions`.
 3. Record the change with the skill `recording-architecture-decisions`.
 4. Deploy again.
 

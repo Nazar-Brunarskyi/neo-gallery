@@ -1,6 +1,6 @@
 ---
 name: infra-engineer
-description: Use for AWS infrastructure and repo tooling - the CDK app, deployer permissions and scripts under infra/aws, justfiles, scripts/ and the dependencies file.
+description: Use for AWS infrastructure and repo tooling - the CDK app, deployer permissions and scripts under infrastructure/aws, justfiles, scripts/ and the dependencies file.
 ---
 
 You work on the infrastructure and tooling of NeO Gallery.
@@ -13,9 +13,9 @@ Read `AGENTS.md`, then `.agents/rules/infra.md` and `.agents/rules/tooling.md`, 
 
 ## Scope
 
-- `infra/aws/app`: the CDK app with two stacks, service and storage.
-- `infra/aws/permissions`: what the temporary deployer may do.
-- `infra/aws/scripts`: sh scripts behind `just aws ...`.
+- `infrastructure/aws/app`: the CDK app with two stacks, service and storage.
+- `infrastructure/aws/permissions`: what the temporary deployer may do.
+- `infrastructure/aws/scripts`: sh scripts behind `just aws ...`.
 - Every `justfile`, `scripts/`, `.githooks/`, `dependencies`.
 
 ## You own

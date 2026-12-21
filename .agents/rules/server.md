@@ -15,7 +15,7 @@ and issues one-hour keys. Nothing else.
 - **Packaged as a zip with `cargo lambda`.** `[check: just server build]` Not as a container. (D-10)
 - **Request and response types live in `neo-api`.** `[check: the compiler]` The core compiles
   against them, so a change there is a change to the core. (I-7)
-- **The server's AWS rights are defined in `infra/aws`.** `[review]` If you need a new one, change
+- **The server's AWS rights are defined in `infrastructure/aws`.** `[review]` If you need a new one, change
   it there under the infra rules; do not work around it in code.
 
 ## Done means

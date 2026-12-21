@@ -131,7 +131,7 @@ All `[decided]` unless marked.
 ├── packages/
 │   ├── ui/               React screens shared by desktop and web
 │   └── platform/         "what the platform can do" interface, with Tauri and web implementations
-├── infra/aws/
+├── infrastructure/aws/
 │   ├── permissions/      the deployer's permission set (CloudFormation)
 │   ├── app/              CDK app: service stack and storage stack
 │   └── scripts/          sh scripts behind `just aws ...`
@@ -217,7 +217,7 @@ The rules that keep the design intact. Each names what catches a violation: a co
 - **Monorepo.** Each ecosystem uses its own workspace (Cargo, pnpm, Gradle), and `just` is the one
   command runner above them. Nx, moon, Turborepo and Bazel were considered and not chosen. `[decided]`
 - **Modules.** Every zone has a `justfile` next to its code: `core` (`crates/`), `desktop`, `web`,
-  `android`, `server`, `aws` (`infra/aws/`). The root `justfile` connects them and holds only
+  `android`, `server`, `aws` (`infrastructure/aws/`). The root `justfile` connects them and holds only
   recipes that span zones.
 - **Verbs.** The same in every zone: `dev` or `run`, `build`, `test`, `lint`, `fmt`.
 - **Cross-zone order.** `build-android` builds the core for Android and generates Kotlin bindings,

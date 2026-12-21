@@ -10,7 +10,7 @@ mod desktop 'apps/desktop'
 mod web 'apps/web'
 mod android 'apps/android'
 mod server 'apps/server'
-mod aws 'infra/aws'
+mod aws 'infrastructure/aws'
 
 # list every command
 default:

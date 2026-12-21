@@ -2,4 +2,4 @@ packages:
   - apps/desktop
   - apps/web
   - packages/*
-  - infra/aws/app
+  - infrastructure/aws/app

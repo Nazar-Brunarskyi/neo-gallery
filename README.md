@@ -36,4 +36,4 @@ just check-agents    # the agent files are consistent with each other
 
 ## AWS
 
-Copy `.env.example` to `.env` and fill in the profile and the region. The deployment order is described in [infra/aws/README.md](infra/aws/README.md).
+Copy `.env.example` to `.env` and fill in the profile and the region. The deployment order is described in [infrastructure/aws/README.md](infrastructure/aws/README.md).
