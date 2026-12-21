@@ -23,7 +23,7 @@ and issues one-hour keys. Nothing else.
   `mod tests { }` block and no `tests/` folder. Helpers that several test files share are in
   `src/testing.rs`. (D-50, P-23)
 - **A feature is a module of its own.** `[review]` One file, `src/<name>.rs`, until it has a second
-  file; then a folder `src/<name>/` whose `mod.rs` holds only module declarations and
+  file of code (its test files do not count); then a folder `src/<name>/` whose `mod.rs` holds only module declarations and
   `pub fn router()`, with the tests of its routes in `router_test.rs`. `app.rs` only joins the
   features' routers. (D-50, P-23)
 

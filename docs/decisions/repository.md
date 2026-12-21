@@ -218,7 +218,7 @@ Status: decided, 2026-12-21
 ## D-50: The server's tests sit in their own file beside the code, and each feature is a module of its own
 
 Status: decided, 2026-12-21
-Spec: Server code layout: a folder per feature, tests in their own file beside the code (2026-12-21-server-test-files.md)
+Spec: "Server code layout: a folder per feature, tests in their own file beside the code: design", `2026-12-21-server-test-files.md`, kept out of git by D-31
 
 **Before.** The account server had one file of routes, `apps/server/src/app.rs`, with its four tests in an inline `mod tests` block at the bottom. There was no rule on where tests or features go.
 
@@ -235,7 +235,7 @@ Spec: Server code layout: a folder per feature, tests in their own file beside t
 ## P-23: How the server's test files and feature modules are written
 
 Status: proposed, 2026-12-21
-Spec: Server code layout: a folder per feature, tests in their own file beside the code (2026-12-21-server-test-files.md)
+Spec: "Server code layout: a folder per feature, tests in their own file beside the code: design", `2026-12-21-server-test-files.md`, kept out of git by D-31
 
 **Before.** D-50 fixed where tests and features go, not how they are written. The server had no test file and no feature module.
 
@@ -256,6 +256,6 @@ Spec: Server code layout: a folder per feature, tests in their own file beside t
 
 **Done.** 2026-12-21: `/health` was the first feature moved to this layout, in commit 4872f64.
 
-**Changed.** Nothing yet.
+**Changed.** 2026-12-21: in (c), "a second file" means a second file of code; test files do not count. The rule in `.agents/rules/server.md` says so.
 
 **Outcome.** Nothing yet.
