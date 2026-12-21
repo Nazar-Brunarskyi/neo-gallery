@@ -18,11 +18,12 @@ Once per account and stage, the admin:
 
 ```sh
 just aws login              # the browser opens, the admin signs in
-just aws deployer-up        # the user, the CDK bootstrap and the policies; prints two keys once
+just aws deployer-up        # the user, the CDK bootstrap and the policies; prints one access key once
 ```
 
-The owner pastes the two keys into GitHub: Settings, Environments, `aws`. They are shown once and
-stored nowhere. Every deploy after that is the Deploy workflow, started by hand, or `just aws up`
+The owner pastes the key's id and secret into GitHub: Settings, Environments, `aws`. They are shown
+once and stored nowhere. If the first `deployer-up` fails, run `just aws deployer-down`, then
+`just aws deployer-up` again. Every deploy after that is the Deploy workflow, started by hand, or `just aws up`
 from the owner's machine.
 
 When a deploy fails for a missing right, add that action on that resource to
@@ -30,7 +31,7 @@ When a deploy fails for a missing right, add that action on that resource to
 
 | Command | What it does |
 |---|---|
-| `just aws deployer-rotate` | a new key, printed once; the old one is deleted after you answer `yes`. Run again with two keys, it creates nothing and deletes the older one after `yes` |
+| `just aws deployer-rotate` | a new key, printed once; the old one is deleted after you answer `yes`. Run again with two keys, it creates nothing and deletes the older one on `yes`, or the newer one on `lost` (never saved) |
 | `just aws down` | destroys the stacks of the stage; asks first |
 | `just aws deployer-down` | removes the user, its keys, the bootstrap and the policies; asks first, and refuses while the service stack exists |
 

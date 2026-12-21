@@ -26,7 +26,7 @@ account. Writing and checking infrastructure code needs no permission.
 | `just aws login` | admin | signs in through the browser |
 | `just aws whoami` | anyone | shows the identity the scripts would use |
 | `just aws deployer-up` | admin | applies the template; if the user has no key, creates one and prints it once |
-| `just aws deployer-rotate` | admin | creates a new key, prints it once, deletes the old one after the owner answers `yes`; with two keys, creates nothing and deletes the older one after `yes` |
+| `just aws deployer-rotate` | admin | creates a new key, prints it once, deletes the old one after the owner answers `yes`; with two keys, creates nothing and deletes the older one on `yes` or the newer one on `lost` |
 | `just aws deployer-down` | admin, asks first | refuses while the service stack exists; otherwise deletes the keys, empties the asset bucket and removes the stack |
 | `just aws up` | the deployer in Actions, or the admin locally | `cdk deploy --all`; extra arguments go to `cdk` |
 | `just aws down` | admin, asks first | `cdk destroy --all` |
@@ -37,8 +37,9 @@ Once per AWS account and stage:
 
 ```
 just aws login          the browser opens, the owner signs in
-just aws deployer-up    creates the user and the policies, bootstraps CDK, prints two keys
-                        the owner pastes them into GitHub: Settings, Environments, aws
+just aws deployer-up    creates the user and the policies, bootstraps CDK, prints one access key:
+                        its id and its secret
+                        the owner pastes both into GitHub: Settings, Environments, aws
 ```
 
 Every deploy after that:
@@ -73,9 +74,18 @@ just aws up                                             or run the workflow agai
 ## When a key leaks or is old
 
 `just aws deployer-rotate`. Paste the new key into GitHub before answering `yes`. Answering
-anything else keeps both keys. To finish later, run `just aws deployer-rotate` again once the new
-key is in GitHub: with two keys it creates nothing, names the older and the newer key, and on `yes`
-deletes the older one. Never delete a key with a raw `aws` command.
+anything else keeps both keys. To finish later, run `just aws deployer-rotate` again: with two keys
+it creates nothing, names the older and the newer key, and asks. `yes` (the newer key is in GitHub)
+deletes the older key; `lost` (the newer key was never saved) deletes the newer key, so that the
+next run can create one again. Never delete a key with a raw `aws` command.
+
+If the AWS CLI history is on (`cli_history = enabled`), `deployer-up` and `deployer-rotate` refuse
+to create a key, because the history file would store the secret. Turn it off first.
+
+## When the first `deployer-up` fails
+
+Run `just aws deployer-down`, then `just aws deployer-up` again. `deployer-down` also clears a
+half-made stack that has no user or no asset bucket.
 
 ## Removing a stage
 

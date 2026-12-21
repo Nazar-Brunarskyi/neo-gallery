@@ -66,14 +66,15 @@ require_cdk_app() {
 }
 
 # Exits 0 when the stack exists, 1 when it does not. Any other error stops the script,
-# so that a failed sign-in never reads as "the stack is gone": <stack name>
+# so that a failed sign-in never reads as "the stack is gone". Only CloudFormation's own
+# sentence counts: a missing SSO token also says "does not exist". <stack name>
 stack_exists() {
     if answer=$(aws cloudformation describe-stacks --stack-name "$1" \
         --query 'Stacks[0].StackStatus' --output text 2>&1); then
         return 0
     fi
     case "$answer" in
-        *"does not exist"*) return 1 ;;
+        *"Stack with id $1 does not exist"*) return 1 ;;
     esac
     printf '%s\n' "$answer" >&2
     exit 1
@@ -91,6 +92,13 @@ deployer_keys() {
 # Creates an access key for the deployer and prints it once, to stdout only.
 # The secret lives in a shell variable of this process and is written nowhere.
 create_deployer_key() {
+    # With the CLI history on, the AWS CLI saves every response, the secret too, to disk.
+    # `aws configure get` reads the local configuration only and sends no request.
+    if [ "$(aws configure get cli_history 2>/dev/null || true)" = enabled ]; then
+        echo "The AWS CLI history is on (cli_history = enabled): it would store the new secret in its history file." >&2
+        echo "Turn it off in your AWS CLI configuration first, then run this again. No key was created." >&2
+        exit 1
+    fi
     created=$(aws iam create-access-key --user-name "$DEPLOYER_USER" \
         --query 'AccessKey.[AccessKeyId,SecretAccessKey]' --output text)
     tab=$(printf '\t')

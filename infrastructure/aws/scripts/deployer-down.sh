@@ -1,6 +1,7 @@
 #!/bin/sh
 # Admin removes the stage's deployer user, its keys, the CDK bootstrap and the policies.
 # Refuses while the service stack exists: its roles use the boundary this removes.
+# Also clears a half-made stack left by a failed first deployer-up: no user, or no bucket.
 . "$(dirname -- "$0")/common.sh"
 
 if stack_exists "$SERVICE_STACK"; then
@@ -12,16 +13,47 @@ if ! stack_exists "$DEPLOYER_STACK"; then
     exit 0
 fi
 
-# IAM refuses to delete a user that still has keys, and S3 a bucket that is not empty.
-keys=$(deployer_keys)
-for key in $keys; do
-    aws iam delete-access-key --user-name "$DEPLOYER_USER" --access-key-id "$key"
-done
-bucket=$(aws cloudformation describe-stack-resource \
+# IAM refuses to delete a user that still has keys. A user that was never made has none;
+# any other error stops the script.
+if answer=$(aws iam get-user --user-name "$DEPLOYER_USER" --query 'User.UserName' --output text 2>&1); then
+    keys=$(deployer_keys)
+    for key in $keys; do
+        aws iam delete-access-key --user-name "$DEPLOYER_USER" --access-key-id "$key"
+    done
+else
+    case "$answer" in
+        *"(NoSuchEntity)"*) echo "The user $DEPLOYER_USER does not exist; no key to delete." ;;
+        *)
+            printf '%s\n' "$answer" >&2
+            exit 1
+            ;;
+    esac
+fi
+
+# S3 refuses to delete a bucket that is not empty. A bucket that was never made, or was
+# removed by a rollback, needs nothing; any other error stops the script.
+if detail=$(aws cloudformation describe-stack-resource \
     --stack-name "$DEPLOYER_STACK" \
     --logical-resource-id AssetBucket \
-    --query 'StackResourceDetail.PhysicalResourceId' --output text)
-aws s3 rm "s3://$bucket" --recursive
+    --query 'StackResourceDetail.[PhysicalResourceId,ResourceStatus]' --output text 2>&1); then
+    tab=$(printf '\t')
+    bucket=${detail%%"$tab"*}
+    status=${detail#*"$tab"}
+    case "$status" in
+        CREATE_FAILED | DELETE_COMPLETE) echo "The asset bucket was never made or is already gone." ;;
+        *) aws s3 rm "s3://$bucket" --recursive ;;
+    esac
+else
+    case "$detail" in
+        *"Resource AssetBucket does not exist for stack $DEPLOYER_STACK"*)
+            echo "The stack has no asset bucket; nothing to empty."
+            ;;
+        *)
+            printf '%s\n' "$detail" >&2
+            exit 1
+            ;;
+    esac
+fi
 
 aws cloudformation delete-stack --stack-name "$DEPLOYER_STACK"
 aws cloudformation wait stack-delete-complete --stack-name "$DEPLOYER_STACK"

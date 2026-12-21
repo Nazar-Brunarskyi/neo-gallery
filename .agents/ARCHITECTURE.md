@@ -304,14 +304,16 @@ The deployer can do nothing but hand work to the CDK roles: its whole policy is 
 stage's deploy role and file-upload role, by their exact names, and to read this stage's bootstrap
 version parameter. The bootstrap is the project's own template, cut down from the stock CDK one,
 one per stage: the asset bucket for the Lambda zip, the deploy role (CloudFormation actions on the
-stacks `neo-<stage>-*` only), the file-upload role (writes to that bucket only), the role
+stack `neo-<stage>-service` only), the file-upload role (writes to that bucket only), the role
 CloudFormation works as, and the version parameter. It has no lookup role, no image role and no
 container registry. What a stack may create is the execution policy `neo-<stage>-cdk-execution`,
 attached to the role CloudFormation works as. Every role a stack creates carries the permissions
 boundary `neo-<stage>-boundary`. The execution policy denies removing a boundary from a role and
 denies changing or deleting the boundary and the execution policy themselves, and it lets a role
-be passed only to Lambda and only when the role is named `neo-<stage>-*`. Every resource a stack
-creates is named `neo-<stage>-...`. (P-12) `[proposed]`
+be passed only to Lambda and only when the role is `neo-<stage>-server`. Every resource a stack
+creates is named `neo-<stage>-...`, and the rights name each one exactly: a star stands only for a
+suffix that cannot be named in advance (a stack id, a change-set id, the objects in the asset
+bucket, the log streams), so one stage cannot touch another's resources. (P-12) `[proposed]`
 
 Permissions are exact from the first deploy: every action is listed and scoped, with no wildcards.
 The first deploys will fail until the list is complete, and each failure adds one action. (D-25)

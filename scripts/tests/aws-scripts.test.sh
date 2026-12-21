@@ -28,10 +28,13 @@ fixture() {
     printf '%s' "$SECRET" >"$root/fake/answer"
     : >"$root/fake/keys"
     : >"$root/fake/stacks"
+    printf 'neo-test-cdk-assets-bucket\tCREATE_COMPLETE\n' >"$root/fake/bucket"
 
     cat >"$root/fake/bin/aws" <<'EOF2'
 #!/bin/sh
-# Fake aws: logs its arguments, answers from the files next to its folder.
+# Fake aws: logs its arguments, answers from the files next to its folder. A case makes
+# a call fail by writing the error text to describe-error or user-error, and turns on the
+# CLI history with cli-history.
 dir=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 printf '%s\n' "$*" >>"$dir/aws.log"
 stack=
@@ -43,6 +46,10 @@ for arg in "$@"; do
 done
 case "$1 $2" in
     "cloudformation describe-stacks")
+        if [ -f "$dir/describe-error" ]; then
+            cat "$dir/describe-error" >&2
+            exit 255
+        fi
         if grep -qxF "$stack" "$dir/stacks"; then
             echo "CREATE_COMPLETE"
         else
@@ -51,9 +58,28 @@ case "$1 $2" in
         fi
         ;;
     "cloudformation describe-stack-resource")
-        echo "neo-test-cdk-assets-bucket"
+        if [ -f "$dir/bucket-missing" ]; then
+            echo "An error occurred (ValidationError) when calling the DescribeStackResource operation: Resource AssetBucket does not exist for stack $stack" >&2
+            exit 254
+        fi
+        cat "$dir/bucket"
+        ;;
+    "configure get")
+        [ -f "$dir/cli-history" ] || exit 1
+        cat "$dir/cli-history"
+        ;;
+    "iam get-user")
+        if [ -f "$dir/user-error" ]; then
+            cat "$dir/user-error" >&2
+            exit 254
+        fi
+        echo "neo-dev-deployer"
         ;;
     "iam list-access-keys")
+        if [ -f "$dir/user-error" ]; then
+            cat "$dir/user-error" >&2
+            exit 254
+        fi
         tr '\n' '\t' <"$dir/keys"
         echo
         ;;
@@ -182,6 +208,14 @@ assert "5i only the older key is deleted" [ "$(calls "$root" "iam delete-access-
 assert "5j the deleted key is the older one" \
     logged "$root" "iam delete-access-key --user-name neo-dev-deployer --access-key-id AKIAONE"
 assert "5k create-access-key is still not called" [ "$(calls "$root" "iam create-access-key")" -eq 0 ]
+# The newer key was lost before it reached GitHub: lost deletes the newer key instead.
+root=$(fixture)
+printf 'AKIAONE\nAKIATWO\n' >"$root/fake/keys"
+expect_ok "5m two keys, answered lost" answer lost "$root" deployer-rotate.sh AWS_PROFILE=admin
+assert "5n only one key is deleted" [ "$(calls "$root" "iam delete-access-key")" -eq 1 ]
+assert "5o the deleted key is the newer one" \
+    logged "$root" "iam delete-access-key --user-name neo-dev-deployer --access-key-id AKIATWO"
+assert "5p create-access-key is not called" [ "$(calls "$root" "iam create-access-key")" -eq 0 ]
 # Everything runs through just: no message of a script tells the owner to run aws iam.
 if grep -nE '(echo|printf).*aws iam' infrastructure/aws/scripts/*.sh >"$TEST_TMP/raw"; then
     fail_case "5l no message names an aws iam command" "$(head -n 3 "$TEST_TMP/raw" | tr '\n' ' ')"
@@ -203,6 +237,48 @@ expect_ok "6e deployer-down once the service stack is gone" run "$root" deployer
 assert "6f every key is deleted" logged "$root" "iam delete-access-key --user-name neo-dev-deployer --access-key-id AKIAOLDKEY"
 assert "6g the bucket is emptied" logged "$root" "s3 rm s3://neo-test-cdk-assets-bucket --recursive"
 assert "6h the stack is deleted" logged "$root" "cloudformation delete-stack --stack-name neo-dev-deployer"
+
+# 12: a sign-in error that says "does not exist" is not a missing stack.
+root=$(fixture)
+printf 'neo-dev-deployer\n' >"$root/fake/stacks"
+echo "AKIAOLDKEY" >"$root/fake/keys"
+echo "Error loading SSO Token: Token for x does not exist" >"$root/fake/describe-error"
+expect_fail "12 deployer-down when the sign-in is missing" "Error loading SSO Token" \
+    run "$root" deployer-down.sh AWS_PROFILE=admin
+refute "12b it does not say there is nothing to remove" out_has "nothing to remove"
+assert "12c no key is deleted" [ "$(calls "$root" "iam delete-access-key")" -eq 0 ]
+assert "12d the bucket is not emptied" [ "$(calls "$root" "s3 rm")" -eq 0 ]
+assert "12e no stack is deleted" [ "$(calls "$root" "cloudformation delete-stack")" -eq 0 ]
+
+# 13: a half-made stack, left by a failed first deployer-up: no user, no bucket.
+root=$(fixture)
+printf 'neo-dev-deployer\n' >"$root/fake/stacks"
+echo "An error occurred (NoSuchEntity) when calling the GetUser operation: The user with name neo-dev-deployer cannot be found." \
+    >"$root/fake/user-error"
+: >"$root/fake/bucket-missing"
+expect_ok "13 deployer-down clears a half-made stack" run "$root" deployer-down.sh AWS_PROFILE=admin
+assert "13b no key is deleted" [ "$(calls "$root" "iam delete-access-key")" -eq 0 ]
+assert "13c the missing bucket is not emptied" [ "$(calls "$root" "s3 rm")" -eq 0 ]
+assert "13d the stack is deleted" logged "$root" "cloudformation delete-stack --stack-name neo-dev-deployer"
+assert "13e it waits for the deletion" logged "$root" "cloudformation wait stack-delete-complete --stack-name neo-dev-deployer"
+root=$(fixture)
+printf 'neo-dev-deployer\n' >"$root/fake/stacks"
+printf 'neo-test-cdk-assets-bucket\tDELETE_COMPLETE\n' >"$root/fake/bucket"
+expect_ok "13f deployer-down when the bucket was rolled back" run "$root" deployer-down.sh AWS_PROFILE=admin
+assert "13g the deleted bucket is not emptied" [ "$(calls "$root" "s3 rm")" -eq 0 ]
+assert "13h the stack is deleted" logged "$root" "cloudformation delete-stack --stack-name neo-dev-deployer"
+root=$(fixture)
+printf 'neo-dev-deployer\n' >"$root/fake/stacks"
+echo "An error occurred (AccessDenied) when calling the GetUser operation: not allowed" >"$root/fake/user-error"
+expect_fail "13i any other IAM error stops deployer-down" "AccessDenied" \
+    run "$root" deployer-down.sh AWS_PROFILE=admin
+assert "13j no stack is deleted" [ "$(calls "$root" "cloudformation delete-stack")" -eq 0 ]
+
+# 14: with the AWS CLI history on, the secret would be saved to disk: no key is created.
+root=$(fixture)
+echo "enabled" >"$root/fake/cli-history"
+expect_fail "14 deployer-up with the CLI history on" "history" run "$root" deployer-up.sh AWS_PROFILE=admin
+assert "14b create-access-key is not called" [ "$(calls "$root" "iam create-access-key")" -eq 0 ]
 
 # 7, 8, 10: up.
 root=$(fixture)

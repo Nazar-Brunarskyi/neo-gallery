@@ -12,20 +12,26 @@ if [ "$#" -eq 0 ]; then
     exit 1
 fi
 
-# Two keys: a rotation was left unfinished. Create nothing; delete the older key on yes.
+# Two keys: a rotation was left unfinished. Create nothing. yes deletes the older key,
+# because the newer one is in GitHub; lost deletes the newer key, which was never saved.
 if [ "$#" -ge 2 ]; then
     older=$1
     newer=$2
     echo "The deployer $DEPLOYER_USER has two keys: $older, the older, and $newer, the newer."
-    printf 'Is the newer key, %s, saved in GitHub? Type yes to delete the older one, %s: ' "$newer" "$older"
+    printf 'Is the newer key, %s, saved in GitHub? Type yes to delete the older one, %s, or lost to delete the newer one, %s: ' \
+        "$newer" "$older" "$newer"
     answer=
     read -r answer || true
-    if [ "$answer" != yes ]; then
-        echo "Nothing was changed. Once $newer is saved in GitHub, run: just aws deployer-rotate" >&2
-        exit 1
-    fi
-    aws iam delete-access-key --user-name "$DEPLOYER_USER" --access-key-id "$older"
-    echo "The older key $older is deleted."
+    case "$answer" in
+        yes) doomed=$older ;;
+        lost) doomed=$newer ;;
+        *)
+            echo "Nothing was changed. Once $newer is saved in GitHub, run: just aws deployer-rotate" >&2
+            exit 1
+            ;;
+    esac
+    aws iam delete-access-key --user-name "$DEPLOYER_USER" --access-key-id "$doomed"
+    echo "The key $doomed is deleted."
     exit 0
 fi
 
