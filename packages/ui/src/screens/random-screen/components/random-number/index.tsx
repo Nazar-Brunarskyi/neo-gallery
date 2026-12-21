@@ -1,7 +1,7 @@
 import { Button } from '../../../../shadcn/ui/button';
 import type { RandomNumberState } from '../../../../types';
 
-export interface IRandomNumberProps {
+interface IProps {
   state: RandomNumberState;
   clientName: string;
   buildMoment: string;
@@ -30,7 +30,7 @@ const StatusLine = (props: IStatusLineProps): React.JSX.Element => {
   }
 };
 
-export const RandomNumber = (props: IRandomNumberProps): React.JSX.Element => {
+export const RandomNumber = (props: IProps): React.JSX.Element => {
   const { state, clientName, buildMoment, onAsk } = props;
   const build = buildMoment === '' ? 'dev build' : `built ${buildMoment}`;
   return (

@@ -5,6 +5,27 @@ import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { useRandomNumber } from '.';
 
+// React 19 ignores a state update after unmount without a warning, so the only way to see the
+// guard work is to record every call of the state setter.
+const setterCalls = vi.hoisted((): unknown[] => []);
+
+vi.mock('react', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react')>();
+  return {
+    ...actual,
+    useState: (initial: unknown) => {
+      const [value, set] = actual.useState(initial);
+      return [
+        value,
+        (next: unknown) => {
+          setterCalls.push(next);
+          set(next);
+        },
+      ];
+    },
+  };
+});
+
 interface IDeferred {
   promise: Promise<RandomNumber>;
   resolve: (value: RandomNumber) => void;
@@ -94,14 +115,11 @@ describe('useRandomNumber', () => {
 
   it('sets no state when the answer arrives after unmount', async () => {
     const deferred = defer();
-    const error = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => undefined);
     const { result, unmount } = setup(() => deferred.promise);
     act(() => result.current.ask());
     unmount();
+    setterCalls.length = 0;
     await act(async () => deferred.resolve({ value: 5 }));
-    expect(error).not.toHaveBeenCalled();
-    error.mockRestore();
+    expect(setterCalls).toEqual([]);
   });
 });
