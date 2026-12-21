@@ -181,8 +181,9 @@ folder is `infrastructure/`, not `infra/`. (D-39) `[decided]`
   `neo-wasm` implements that trait over a browser `File` and reads it in parts. Screens pass a local
   file on as one opaque type. (D-52) `[decided]`
 - **Types.** The TypeScript types of the core's data are generated from Rust by one generator for
-  both implementations; `wasm-bindgen` makes only the web's function glue. The interface itself is
-  written in `packages/platform`. (D-53) `[decided]`
+  both implementations; `wasm-bindgen` makes only the web's function glue, and `neo-wasm` passes
+  data in the JSON-compatible form, as Tauri does. The interface itself is written in
+  `packages/platform`. (D-53) `[decided]`
 - **WebAssembly on the web.** The core runs in the main thread; making thumbnails runs in a Web
   Worker so the screen does not stall. The video frame is taken in the main thread and handed over,
   and the core still decides what is made when. (D-54) `[decided]`
@@ -192,7 +193,8 @@ folder is `infrastructure/`, not `infra/`. (D-39) `[decided]`
 - **Photos.** The core makes the thumbnail with the same code on every client. This covers the formats the core reads by itself: JPEG, PNG, WebP and similar.
 - **Videos.** The platform supplies one frame and the core turns it into a thumbnail. If the platform cannot decode the video, there is no thumbnail.
 - **Storage.** Thumbnails live under `.neo/` in the same bucket. A file with no thumbnail is shown by name.
-- **Web.** Thumbnails are made one at a time, in the background, after the file itself has uploaded, in a Web Worker (D-54).
+- **Web.** Thumbnails are made one at a time, in the background, after the file itself has
+  uploaded, in a Web Worker (D-54).
 - **Viewing copies.** For a photo in a format browsers cannot show, the platform decodes it and the
   core encodes a JPEG copy stored under `.neo/`. Android and macOS can do this for HEIC; the web
   version cannot, so such a photo uploaded from the web is shown by name with an offer to download.
@@ -418,7 +420,13 @@ branch. (D-40, D-41) `[decided]`
   (D-48) `[decided]`, (P-22) `[proposed]`
 - **Deploy server** builds the Lambda zip in a step without the keys, then runs `just server deploy`
   with them: the server stack.
-  (D-48) `[decided]`
+  (D-48) `[decided]` It runs on the self-hosted runner on the owner's Mac, not on GitHub's
+  machines, so a deploy compiles only what changed and waits in the queue until the owner starts
+  the runner. (D-55) `[decided]` It reaches the runner by the label `neo-deploy`; the checkout keeps
+  `target/` between runs, and the tools are the Mac's own, checked and never installed by the run.
+  (P-24) `[proposed]` A job there runs as the owner's macOS user and could read the admin's AWS
+  session in `~/.aws`; the deploy scripts use only the deployer's keys, so that separation is a
+  rule of the scripts, not of the machine. (D-55) `[decided]`
 
 The three run in the environment `aws`, so from `main` only (P-13) `[proposed]`, and share one
 concurrency group, `aws`, so that two runs against AWS never overlap. The same group keeps only one
@@ -473,9 +481,12 @@ The web version has no release: it changes when it is deployed. (P-16) `[propose
 - **Self-hosted runner.** The macOS release will run on one. (D-44) `[decided]` It is built: the
   owner's Mac, registered by `just runner-setup` into the git-ignored folder `github-runner/`, and
   online only while the owner runs `just runner-start`, until Ctrl+C; never a service. (D-47)
-  `[decided]` It is named `neo-mac`, has the one label `neo-macos-release` and no default label,
-  and gets its GitHub tokens through `gh` as the owner's personal account. (P-21) `[proposed]` It
-  is registered to this repository alone and used by one workflow. The hand-start rule does not
+  `[decided]` It is named `neo-mac`, has no default label, and gets its GitHub tokens through
+  `gh` as the owner's personal account. (P-21) `[proposed]` It has two labels: `neo-macos-release`
+  for the macOS release (P-21) `[proposed]` and `neo-deploy` for Deploy server (P-24)
+  `[proposed]`. `just runner-start` clears the admin's AWS profile, the region and the stage that
+  just loads from `.env`, so a job takes them from GitHub. (P-24) `[proposed]` It is registered to
+  this repository alone. The hand-start rule does not
   make it safe in a public repository: a pull request from a fork can bring its own workflow file,
   and a run of that file could ask for the runner, so the runner must be closed to pull requests
   from forks. (P-17) `[proposed]` The settings of D-46 close it:

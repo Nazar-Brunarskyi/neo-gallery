@@ -120,6 +120,8 @@ Status: decided, 2026-12-21
 
 **Changed.** The repository has one self-hosted runner, `neo-mac`, offline except while the owner runs `just runner-start`. No workflow uses it yet.
 
+2026-12-21: Deploy server uses the runner, by a second label `neo-deploy` (D-55, P-24); `just runner-start` now clears the admin's AWS profile, region and stage before it starts the runner.
+
 **Outcome.** Nothing yet.
 
 ## P-21: The self-hosted runner is neo-mac, with the one label neo-macos-release, and gets its tokens through gh
@@ -135,5 +137,7 @@ Status: proposed, 2026-12-21
 **Done.** 2026-12-21: built in commit 09dd44a, with D-47.
 
 **Changed.** 2026-12-21: the runner `neo-mac` with the label `neo-macos-release` was built and registered to the repository (D-47).
+
+2026-12-21: the runner has a second label, `neo-deploy`, for Deploy server (P-24); the release keeps `neo-macos-release`.
 
 **Outcome.** Nothing yet.

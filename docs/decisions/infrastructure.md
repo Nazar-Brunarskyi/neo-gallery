@@ -271,7 +271,7 @@ Spec: "Deploy commands: the deployer, the infrastructure and one deploy per app:
 
 2026-12-21: correction to the line above: the branch was `worktree-deploy-commands`, a linked worktree, not `work/deploy-commands`; it is merged without rebasing, so the commit ids hold.
 
-**Changed.** Nothing yet.
+**Changed.** 2026-12-21: Deploy server runs on the self-hosted runner on the owner's Mac (D-55); it is still GitHub Actions, so everything that runs as the deployer still runs there only.
 
 **Outcome.** Nothing yet.
 
@@ -306,6 +306,38 @@ Spec: "Deploy commands: the deployer, the infrastructure and one deploy per app:
 **Done.** 2026-12-21: Tasks 1 to 4 of the plan "Deploy commands", `2026-12-21-deploy-commands.md`, kept out of git by D-31, built calls a to g and j to m, as the commits named under D-48 and D-49 show. Calls h and i are rules for later runs and for apps that do not exist yet. Not recorded: the delete actions of the execution policy that `down` needs are not yet found, because nothing has run against the real account.
 
 2026-12-21: correction to the line above: call m is not built: down.sh relies on CDK to report an already-gone stack without failing, which is confirmed against the account in part B; if it does not hold, down.sh gains a check.
+
+**Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.
+
+## D-55: Deploy server runs on the self-hosted runner on the owner's Mac
+
+Status: decided, 2026-12-21
+
+**Before.** The workflow Deploy server ran on `ubuntu-latest`: every run installed Rust, Node, Python and cargo-lambda and compiled the server from nothing (D-48, P-22). The self-hosted runner `neo-mac` was built for the macOS release, and no workflow used it (D-44, D-47).
+
+**Decision.** The owner decided on 2026-12-21 that Deploy server runs on the self-hosted runner on the owner's Mac. The reason: the Mac keeps the Rust build between runs, so a deploy compiles only what changed, and nothing is installed per run. The cost: a deploy runs only while the owner runs `just runner-start`, and waits in the queue until then. Infrastructure up and Infrastructure down stay on `ubuntu-latest`, because they build no Rust. The author's calls are P-24. No other approach is recorded.
+
+**Agreed.** The owner approved the design with the risk stated: a job on the runner runs as the owner's macOS user, so a build script or proc macro of a dependency could read the admin's AWS session in `~/.aws` and the `gh` tokens. The owner already builds the same code on the same Mac, so the risk added is small, but the rule that the admin's credentials never meet the deploy is kept by the scripts, which use only the deployer's keys, not by the machine. A separate macOS user for the runner is possible later.
+
+**Done.** 2026-12-21: `.github/workflows/deploy-server.yml` asks for the label `neo-deploy`, checks the Mac's tools instead of installing them, and keeps the checkout between runs; `scripts/runner.sh` registers the label and clears the admin's profile, region and stage on start (P-24). Not run yet.
+
+**Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.
+
+## P-24: Deploy server reaches the runner by the label neo-deploy, keeps its checkout, and the runner starts without the admin's profile
+
+Status: proposed, 2026-12-21
+
+**Before.** The runner `neo-mac` had one label, `neo-macos-release`, for the release workflow (P-21). `just runner-start` runs under just, which loads `.env`, so the runner and every job inherited the admin's `AWS_PROFILE`, `AWS_REGION` and `NEO_STAGE`, and `just server deploy` refuses while a profile is set (P-22).
+
+**Decision.** The author's calls within D-55, which the owner may overturn. The runner gets a second label, `neo-deploy`, which Deploy server asks for; the release keeps `neo-macos-release`, so each workflow names what it is for. `scripts/runner.sh` registers both labels; the runner already registered got the new one through the GitHub API, without registering again. `just runner-start` unsets `AWS_PROFILE`, `AWS_DEFAULT_PROFILE`, `AWS_REGION`, `AWS_DEFAULT_REGION` and `NEO_STAGE` before it starts the runner, so a job takes the region and the stage from its GitHub environment. The checkout runs with `clean: false`, so `target/` and `node_modules/` stay as the build cache. The workflow checks the groups `base` and `infra` with `just deps-check` and installs nothing. The other approach was one label, `neo-mac`, for every workflow; it would have renamed the release's label that D-47 and P-21 record.
+
+**Agreed.** Approved by the owner with D-55: the owner chose the label `neo-deploy`.
+
+**Done.** 2026-12-21: built with D-55; `scripts/tests/runner.test.sh` case 8 checks that start clears the five variables and keeps the rest.
 
 **Changed.** Nothing yet.
 

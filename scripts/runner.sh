@@ -17,7 +17,9 @@ DIR="$ROOT/github-runner"
 REPO=Nazar-Brunarskyi/neo
 ACCOUNT=Nazar-Brunarskyi
 NAME=neo-mac
-LABEL=neo-macos-release
+# A workflow reaches the runner only by one of these labels: the macOS release asks for
+# neo-macos-release (D-44), Deploy server for neo-deploy (D-55, P-24).
+LABELS=neo-macos-release,neo-deploy
 VERSION=2.338.2
 ARCHIVE="actions-runner-osx-arm64-$VERSION.tar.gz"
 SHA256=25a065af409ffa317ab4d5a3b614dd15fc9c40f2172bc1b35a1b1258e919a388
@@ -67,13 +69,16 @@ setup() {
     token=$(github_token registration-token)
     ./config.sh --unattended --replace \
         --url "https://github.com/$REPO" --token "$token" \
-        --name "$NAME" --no-default-labels --labels "$LABEL"
+        --name "$NAME" --no-default-labels --labels "$LABELS"
     echo "The runner $NAME is registered and offline. Start it with: just runner-start"
 }
 
 start() {
     configured || die "the runner is not set up. Set it up with: just runner-setup"
     cd "$DIR"
+    # just loads .env, which names the admin's AWS profile, the region and the stage. A job takes
+    # those from its GitHub environment, and the deploy scripts refuse while a profile is set.
+    unset AWS_PROFILE AWS_DEFAULT_PROFILE AWS_REGION AWS_DEFAULT_REGION NEO_STAGE
     echo "Starting the runner $NAME. Press Ctrl+C to stop it."
     exec ./run.sh
 }

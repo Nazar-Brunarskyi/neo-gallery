@@ -170,7 +170,7 @@ Status: decided, 2026-12-21
 
 **Decision.** They are generated from the Rust types by one Rust-to-TypeScript generator, which serves both implementations; `wasm-bindgen` makes only the glue for the web's function calls, because it gives no TypeScript type for plain data. Not chosen: writing them by hand in `packages/platform`, because they could drift from Rust; and a generator per implementation, because the same Rust type would then get two TypeScript shapes, for example `null` against `undefined` for a missing value. The reason: both implementations then match the core and each other.
 
-**Agreed.** The interface itself, the signatures of the platform calls, is written in `packages/platform`, which owns it; only the data types are generated. Which generator, for example `ts-rs` or `specta`, is chosen when the first call is built.
+**Agreed.** The interface itself, the signatures of the platform calls, is written in `packages/platform`, which owns it; only the data types are generated. Which generator, for example `ts-rs` or `specta`, is chosen when the first call is built. On the web, `neo-wasm` turns data into JavaScript in the JSON-compatible form, as Tauri's JSON does: with `serde-wasm-bindgen` that is `Serializer::json_compatible()`, so that a missing value is `null` and a map is a plain object, as the generated types say. The owner chose type generation from Rust; the single generator replaced the first wording, a generator per implementation, after review, and the owner confirmed it on 2026-12-21.
 
 **Done.** Nothing yet.
 

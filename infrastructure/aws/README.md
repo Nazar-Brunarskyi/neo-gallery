@@ -59,7 +59,7 @@ once and stored nowhere. If the first `deployer-create` fails, run `just aws dep
 | Workflow | Runs | What it does |
 |---|---|---|
 | Infrastructure up | `just aws up` | deploys `neo-<stage>-infra`: the server's role and log group |
-| Deploy server | `just server deploy` | builds the Lambda zip and deploys `neo-<stage>-server`: the Lambda and its address; run again after every change to the server |
+| Deploy server | `just server deploy` | builds the Lambda zip and deploys `neo-<stage>-server`: the Lambda and its address; run again after every change to the server. It runs on the self-hosted runner on the owner's Mac (label `neo-deploy`): start `just runner-start` first, or the run waits in the queue |
 | Infrastructure down | `just aws down` | asks for the stage name and stops unless it matches; deletes the server stack, then the infrastructure stack |
 
 The three share one concurrency group, `aws`, so two runs against AWS never overlap. The same group
