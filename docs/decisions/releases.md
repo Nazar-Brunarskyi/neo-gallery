@@ -126,6 +126,8 @@ Status: decided, 2026-12-21
 
 2026-12-21: every workflow of the repository runs on the runner (D-57); it has a third label, `neo-validate`.
 
+2026-12-21: the first run on the runner failed: the runner passes the path of each run step's script to bash unquoted, and the path of the project folder, `NeO Gallery`, had a space. The owner decided to rename the folder to `NeO_Gallery`; the workflows keep the runner's default shell.
+
 **Outcome.** Nothing yet.
 
 ## P-21: The self-hosted runner is neo-mac, with the one label neo-macos-release, and gets its tokens through gh

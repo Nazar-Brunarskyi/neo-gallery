@@ -26,7 +26,7 @@ Recipes in a zone run inside that zone's folder, so use paths relative to it.
 - Helpers start with `_`.
 - POSIX sh only. No bash-only syntax, no PowerShell. On Windows recipes run in Git Bash.
 - More than a few lines, or any branching: write a script and call it as `sh path/to/script.sh`.
-- Start every script with `set -eu` and quote every path. The project folder name has a space.
+- Start every script with `set -eu` and quote every path. A path may contain a space.
 - No absolute paths.
 
 ## A new tool
