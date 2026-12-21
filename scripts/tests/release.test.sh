@@ -108,4 +108,32 @@ reset
 expect_ok "18 no NEO_VERSION builds without --config" build
 if grep -qF -- '--config' "$tmp/pnpm.log"; then fail_case "18b --config without a version"; else pass; fi
 
+# publish.sh copies the .dmg Tauri wrote to NeO-Gallery-<stamp>-macos-arm64.dmg and publishes the
+# copy. It runs in a copy of the tree, with a fake bundle folder, so the real target/ is not touched.
+pub="$tmp/pub"
+mkdir -p "$pub/apps/desktop/scripts" "$pub/scripts" "$pub/target/aarch64-apple-darwin/release/bundle/dmg"
+cp apps/desktop/scripts/publish.sh "$pub/apps/desktop/scripts/publish.sh"
+cp scripts/release.sh "$pub/scripts/release.sh"
+dmgdir="$pub/target/aarch64-apple-darwin/release/bundle/dmg"
+publish() { # VAR=value...
+    (cd "$pub/apps/desktop" && env -i PATH="$tmp/bin:$PATH" GITHUB_ACTIONS=true GH_TOKEN=token GITHUB_SHA=abc123 \
+        NEO_RELEASE_STAMP=21.12.2026-14.30 NEO_BUILD_MOMENT="21.12.2026 14:30" NEO_SERVER_URL=https://x.invalid/ \
+        "$@" sh scripts/publish.sh)
+}
+
+reset
+expect_fail "19 publish without the built .dmg" "does not exist" publish NEO_VERSION=2026.1221.1430
+if no_gh_call; then pass; else fail_case "19b gh was called without a .dmg"; fi
+
+printf 'dmg\n' >"$dmgdir/NeO Gallery_2026.1221.1430_aarch64.dmg"
+reset
+expect_ok "20 publish copies and publishes the .dmg" publish NEO_VERSION=2026.1221.1430
+asset="../../target/aarch64-apple-darwin/release/bundle/dmg/NeO-Gallery-21.12.2026-14.30-macos-arm64.dmg"
+if [ -f "$dmgdir/NeO-Gallery-21.12.2026-14.30-macos-arm64.dmg" ]; then pass; else fail_case "20b the copy is missing"; fi
+if [ "$(cat "$tmp/gh.log")" = "[release][create][desktop-macos-21.12.2026-14.30][--target][abc123][--title][Desktop macOS 21.12.2026 14:30][--notes][Built from commit abc123.][$asset]" ]; then
+    pass
+else
+    fail_case "20c the gh call" "$(cat "$tmp/gh.log")"
+fi
+
 finish
