@@ -55,8 +55,8 @@ just aws deployer-create  creates the user and the policies, bootstraps CDK, pri
                           the owner pastes both into GitHub: Settings, Environments, aws
 ```
 
-Then start `just runner-start` on the owner's Mac and keep it running: every workflow runs on that
-runner (D-57). Then in GitHub, Actions, each started by hand on `main`:
+Then the owner starts `just runner-start` on the Mac and keeps it running: every workflow runs on
+that runner (D-57). An agent does not start it: it is in "Ask the owner first" of `AGENTS.md`. Then in GitHub, Actions, each started by hand on `main`:
 
 ```
 Infrastructure up         the role and the logs of the server

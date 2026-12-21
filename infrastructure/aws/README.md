@@ -55,7 +55,7 @@ just aws deployer-create    # the user, the CDK bootstrap and the policies; prin
 The owner pastes the key's id and secret into GitHub: Settings, Environments, `aws`. They are shown
 once and stored nowhere. If the first `deployer-create` fails, run `just aws deployer-delete`, then
 `just aws deployer-create` again. Every workflow runs on the self-hosted runner on the owner's Mac
-(D-57), so start `just runner-start` and keep it running. Then, in GitHub, Actions, each started
+(D-57), so the owner starts `just runner-start` and keeps it running. Then, in GitHub, Actions, each started
 by hand on `main`:
 
 | Workflow | Runs | What it does |
