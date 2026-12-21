@@ -4,6 +4,9 @@
 //! belong to an account, and hands out one-hour keys to them.
 
 mod app;
+mod health;
+#[cfg(test)]
+mod testing;
 
 #[tokio::main]
 async fn main() -> Result<(), lambda_http::Error> {
