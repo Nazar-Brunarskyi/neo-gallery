@@ -5,8 +5,8 @@ How NeO Gallery is built, as it stands now. The history of why, decision by deci
 file; when they disagree with it, this file wins.
 
 **State (2026-12-21):** the repository is a skeleton. Folders, commands, scripts and empty Rust
-crates exist. The desktop, web and Android apps and the GitHub workflows are not
-generated yet.
+crates exist. The two GitHub workflows, Validate and Deploy, exist and have not run yet.
+The desktop, web and Android apps are not generated yet.
 
 Every statement that is a choice carries a status:
 
@@ -136,6 +136,7 @@ All `[decided]` unless marked.
 │   ├── permissions/      deployer.yaml: the deployer user, the cut-down CDK bootstrap and the policies (CloudFormation)
 │   ├── app/              CDK app: the service stack
 │   └── scripts/          sh scripts behind `just aws ...`
+├── .github/workflows/    validate.yml and deploy.yml, both started by hand only
 ├── scripts/              repo-wide scripts: deps.sh, check-agents.sh, check-docs.sh, pre-commit.sh, graph-rebuild.sh, tests/
 ├── dependencies          the tools the project needs, by group and system
 ├── docs/                 feature catalog, decision history; specs and plans, out of git

@@ -1,0 +1,60 @@
+# Deploys the account server's skeleton with the deployer's keys of the environment aws.
+# Started by hand only (D-40). It does not run Validate first; run that when you want to look.
+name: Deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: deploy
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: aws
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      NEO_STAGE: ${{ vars.NEO_STAGE || 'dev' }}
+      # The scripts check their tools with scripts/deps.sh, which does not support Linux. The
+      # steps below install every tool `up` needs; the AWS CLI is on the runner image.
+      NEO_DEPS_CHECKED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The toolchain, its components and the wasm32 target come from rust-toolchain.toml.
+      # The Lambda is built for arm64, so that target is added here too.
+      - name: Install the Rust toolchain
+        run: |
+          rustup toolchain install
+          rustup target add aarch64-unknown-linux-gnu
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      # pnpm comes at the version of "packageManager" in package.json.
+      - name: Enable pnpm
+        run: corepack enable
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      # just and cargo-lambda go into this Python, not into an isolated tool environment, so
+      # that cargo-lambda finds the zig that its package brings. Keep 1.9.2 as in the
+      # dependencies file. scripts/deps.sh supports macOS and Windows only, so it is not used.
+      - name: Install just and cargo-lambda
+        run: pip install rust-just==1.60.0 cargo-lambda==1.9.2
+
+      - name: Install JavaScript dependencies
+        run: just install
+
+      - name: Build the Lambda zip
+        run: just server build
+
+      - name: Deploy
+        run: just aws up

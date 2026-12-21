@@ -176,7 +176,7 @@ Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12
 
 **Agreed.** The owner chose what the workflow does and why. How it does it is the author's (P-14): `.github/workflows/validate.yml` runs on the branch the owner picked. It installs the tools, runs `just ci`, builds the Lambda zip and runs `cdk synth`. It uses no secret and changes nothing anywhere. As the apps appear, it builds them too. There are no Docker images to build, because the Lambda is a zip (D-10). The deploy workflow does not run `validate` first; the owner runs it when they want to look before deploying. How the workflows install tools is left to the builder.
 
-**Done.** Nothing yet.
+**Done.** 2026-12-21: `.github/workflows/validate.yml` runs `just install`, `just ci`, `just server build` and `just aws build` on `ubuntu-latest`, with no secret and no environment. It has not run yet.
 
 **Changed.** Nothing yet.
 

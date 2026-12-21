@@ -12,6 +12,20 @@ In GitHub Actions the environment `aws` gives the deployer's keys, `AWS_ACCESS_K
 `AWS_SECRET_ACCESS_KEY`, as secrets, and `AWS_REGION` and `NEO_STAGE` as variables. With a key in
 the environment the scripts need no profile.
 
+## What the owner sets in GitHub
+
+Settings, Environments, `aws`, once per repository:
+
+| Setting | Kind | Value |
+|---|---|---|
+| Deployment branches | environment rule | only `main` |
+| `AWS_ACCESS_KEY_ID` | secret | printed once by `just aws deployer-up` |
+| `AWS_SECRET_ACCESS_KEY` | secret | printed once by `just aws deployer-up` |
+| `AWS_REGION` | variable | the region, the same as in `.env` |
+| `NEO_STAGE` | variable, optional | the stage `deployer-up` was run with; `dev` when left out |
+
+`Validate` uses none of these. Both workflows are started by hand in Actions.
+
 ## Deployment order
 
 Once per account and stage, the admin:
@@ -45,5 +59,5 @@ When a deploy fails for a missing right, add that action on that resource to
 
 ## Not done yet
 
-- The GitHub workflows, Validate and Deploy, are not added yet.
+- The workflows `Validate` and `Deploy` (`.github/workflows/`) exist, but neither has run yet.
 - The scripts and the template pass a syntax check and the tests in `scripts/tests/`, but have never run against a real account. The execution policy is a first list that the first deploys will complete.
