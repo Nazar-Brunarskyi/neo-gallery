@@ -23,8 +23,9 @@ The same screens run inside the Tauri desktop app and as the web version.
   implementations. `packages/platform` writes only the signatures of its calls. (D-53)
 - **On the web, thumbnails are made in a Web Worker.** `[review]` The WebAssembly core and the
   network calls stay in the main thread; making a thumbnail runs in a Worker, which gets a video's
-  frame from the main thread. Move more work into a Worker only when it is shown to stall the
-  screen. (D-54)
+  frame from the main thread and loads its own copy of the core to run the thumbnail code; the
+  core in the main thread still decides what is made and when. Move more work into a Worker only
+  when it is shown to stall the screen. (D-54)
 - **No business logic in components.** `[review]` Upload order, bucket paths, key refresh and sync
   rules live in the Rust core. (I-8)
 - **Chrome 109 and Firefox ESR 115 are the floor.** `[review]` The web version targets Windows 7.

@@ -70,7 +70,7 @@ just <zone> <verb>        # zones: core, desktop, web, android, server, aws
 just install              # install the JavaScript dependencies (pnpm)
 just lint                 # every zone that exists
 just test
-just ci                   # lint, check-wasm, test and every check below, as Validate runs it
+just ci                   # lint, check-wasm, test, check-agents, check-docs, check-workflows: what Validate runs
 just core check-wasm      # the core must build for the browser
 just check-agents         # rules, skills, roles and links are consistent
 just check-docs           # the shape of docs/: features, decisions, the status row of specs
