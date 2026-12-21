@@ -67,7 +67,7 @@ just test
 just core check-wasm      # the core must build for the browser
 just check-agents         # rules, skills, roles and links are consistent
 just check-docs           # the shape of docs/: features, decisions, the status row of specs
-just check-workflows     # every GitHub Actions workflow is started by hand only
+just check-workflows      # every GitHub Actions workflow is started by hand only
 just test-scripts         # the tests of the sh scripts
 just pre-commit           # the checks the commit hook runs, on the staged files
 just hooks-install        # turn on the tracked git hooks in this clone
