@@ -24,6 +24,8 @@ Settings, Environments, `aws`, once per repository:
 | `AWS_REGION` | variable | the region, the same as in `.env` |
 | `NEO_STAGE` | variable, optional | the stage `deployer-up` was run with; `dev` when left out |
 
+Set the branch rule before pasting the keys: until it is set, a run started from any branch can read them.
+
 `Validate` uses none of these. Both workflows are started by hand in Actions.
 
 ## Deployment order

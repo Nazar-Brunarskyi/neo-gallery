@@ -208,9 +208,9 @@ Spec: "Delivery: deploying the service and releasing the apps: design", `2026-12
 
 **Agreed.** The owner sets the environment once, under Settings, Environments, `aws`: the secrets `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, both printed by `deployer-up`; the variable `AWS_REGION`, the same as in `.env`; and the variable `NEO_STAGE`, the same as in `.env`, which may be left out, and the scripts then use `dev`. Neither variable is a secret. The region says where in AWS the resources live; the keys do not carry it, and I-14 keeps it out of the code. The stage is part of every resource name and of the names of the CDK roles, so the workflow must use the stage that `deployer-up` was run with. The environment allows only the branch `main`. On GitHub's free plan an environment exists only in a public repository, which is one reason the repository is made public before the keys are pasted (D-36).
 
-**Done.** 2026-12-21: `.github/workflows/deploy.yml` runs in the environment `aws` and reads the two secrets and the variables `AWS_REGION` and `NEO_STAGE` (default `dev`) from it, in the job's `env` only. The environment itself, with its restriction to `main`, is set by the owner in GitHub; the workflow has not run yet.
+**Done.** 2026-12-21: `.github/workflows/deploy.yml` runs in the environment `aws` and reads the two secrets and the variables `AWS_REGION` and `NEO_STAGE` (default `dev`) from it, in the `env` of the one step that runs `just aws up` only. The environment itself, with its restriction to `main`, is set by the owner in GitHub; the workflow has not run yet.
 
-**Changed.** Nothing yet.
+**Changed.** 2026-12-21: the keys are given to the one step that deploys, not to the whole job, so that no other step can read them.
 
 **Outcome.** Nothing yet.
 

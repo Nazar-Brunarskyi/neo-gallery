@@ -15,7 +15,8 @@ A skeleton. The Rust crates under `crates/` are empty stubs with no external dep
 server in `apps/server` is a walking skeleton that answers `GET /health` and nothing else. The CDK
 app in `infrastructure/aws/app` exists and describes one stack with that skeleton. The desktop, web
 and Android apps are not generated yet; each of those folders has a `README.md` that says how it
-will be created. Two GitHub workflows, Validate and Deploy, exist and have not run yet. Do not assume code exists: look.
+will be created. Two GitHub workflows, Validate and Deploy, exist and have not run yet. Do not assume
+code exists: look.
 
 ## Core rules
 
