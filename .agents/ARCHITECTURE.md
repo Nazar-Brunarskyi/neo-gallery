@@ -5,7 +5,7 @@ How NeO Gallery is built, as it stands now. The history of why, decision by deci
 file; when they disagree with it, this file wins.
 
 **State (2026-12-21):** the repository is a skeleton. Folders, commands, scripts and empty Rust
-crates exist. The account server answers `GET /health` and nothing else, and the CDK app has
+crates exist. The account server answers `GET /health` and `GET /random` (the skeletons' scaffolding endpoint), and nothing else, and the CDK app has
 two stacks, the infrastructure and the server. Four GitHub workflows, Validate, Infrastructure up,
 Infrastructure down and Deploy server, exist, and each has run. Infrastructure up, Validate and
 Deploy server passed on the owner's Mac on 2026-12-21, once the project folder had no space in
@@ -209,7 +209,7 @@ folder is `infrastructure/`, not `infra/`. (D-39) `[decided]`
 ### The account server (`apps/server`) `[decided]`
 
 One Rust backend on AWS Lambda. It starts when a request arrives and costs nothing while idle. It
-does three things and only these:
+does three things and only these (`GET /random` is temporary scaffolding of the app skeletons, D-59, until the first real feature replaces it):
 
 1. signs a user in;
 2. remembers which storages are attached to an account;

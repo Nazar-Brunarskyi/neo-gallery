@@ -12,7 +12,7 @@ skills and roles. This file is the entry point. The project's documentation live
 ## State of the repo
 
 A skeleton. The Rust crates under `crates/` are empty stubs with no external dependencies. The account
-server in `apps/server` is a walking skeleton that answers `GET /health` and nothing else. The CDK
+server in `apps/server` is a walking skeleton that answers `GET /health` and `GET /random` (the skeletons' scaffolding endpoint), and nothing else. The CDK
 app in `infrastructure/aws/app` exists and describes two stacks, the infrastructure and the server. The
 desktop, web and Android apps are not generated yet; each of those folders has a `README.md` that
 says how it will be created. Four GitHub workflows, Validate, Infrastructure up, Infrastructure
