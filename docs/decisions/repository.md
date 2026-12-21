@@ -298,7 +298,7 @@ Spec: "React code style: components, hooks and where files live: design", file `
 
 **Done.** The two rule files. Task 1 of the plan `2026-12-21-react-code-style.md` writes them. 2026-12-21: carried out in commit 7759df5. 2026-12-21: the README of apps/web and of apps/desktop also say that generating the project adds to the code style guide the rule on how a shared component is imported, which this decision left out with the import aliases. 2026-12-21: the final review of the branch found the placement table and the fourth question of `components.md` at odds about a component that several components of one screen use; with the owner's approval, the table, that question, the rule on where a hook lives and the rows `components/` and `hooks/` of the package layout in `code-style.md` now say what the dropped `_components/` level meant: it lives in the nearest component or screen that holds all its users, and only what several screens use goes to `packages/ui/src/`.
 
-**Changed.** Nothing yet.
+**Changed.** 2026-12-21: "a holder, a hook and an app's entry file may import anything from it" is narrowed by D-51, which was decided on `main` while this entry was on its branch: a holder and a hook use the interface's calls and types, and only an app's `src/main.tsx` imports the web or the Tauri implementation.
 
 **Outcome.** Nothing yet.
 
