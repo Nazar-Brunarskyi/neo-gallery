@@ -23,7 +23,7 @@ fn router_with(source: Source) -> Router {
         .with_state(source)
 }
 
-/// A number drawn uniformly from `RANDOM_MIN..=RANDOM_MAX` by the operating system's generator.
+/// A number drawn uniformly from `RANDOM_MIN..=RANDOM_MAX` by `rand`'s thread generator, a ChaCha generator seeded by the operating system.
 fn os_number() -> u8 {
     rand::random_range(RANDOM_MIN..=RANDOM_MAX)
 }

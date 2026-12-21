@@ -40,7 +40,7 @@ async fn random_gives_the_highest_number() {
 fn os_number_stays_in_range() {
     for _ in 0..10_000 {
         let value = os_number();
-        assert!(value >= RANDOM_MIN && value <= RANDOM_MAX);
+        assert!((RANDOM_MIN..=RANDOM_MAX).contains(&value));
     }
 }
 
