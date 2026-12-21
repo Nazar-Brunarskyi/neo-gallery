@@ -339,6 +339,8 @@ Status: proposed, 2026-12-21
 
 **Done.** 2026-12-21: built with D-55; `scripts/tests/runner.test.sh` case 8 checks that start clears the five variables and keeps the rest.
 
+2026-12-21: start also clears `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `AWS_SESSION_TOKEN`, so no key a shell exported reaches a job; with `clean: false` the checkout also keeps whatever earlier runs left in ignored folders, which the trust of D-55 covers.
+
 **Changed.** Nothing yet.
 
 **Outcome.** Nothing yet.

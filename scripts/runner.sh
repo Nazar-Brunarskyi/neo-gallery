@@ -14,7 +14,7 @@ set -eu
 ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 DIR="$ROOT/github-runner"
 
-REPO=Nazar-Brunarskyi/neo
+REPO=Nazar-Brunarskyi/neo-gallery
 ACCOUNT=Nazar-Brunarskyi
 NAME=neo-mac
 # A workflow reaches the runner only by one of these labels: the macOS release asks for
@@ -78,7 +78,9 @@ start() {
     cd "$DIR"
     # just loads .env, which names the admin's AWS profile, the region and the stage. A job takes
     # those from its GitHub environment, and the deploy scripts refuse while a profile is set.
-    unset AWS_PROFILE AWS_DEFAULT_PROFILE AWS_REGION AWS_DEFAULT_REGION NEO_STAGE
+    # Keys a shell may have exported go too: the deploy step sets the deployer's own.
+    unset AWS_PROFILE AWS_DEFAULT_PROFILE AWS_REGION AWS_DEFAULT_REGION NEO_STAGE \
+        AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
     echo "Starting the runner $NAME. Press Ctrl+C to stop it."
     exec ./run.sh
 }

@@ -423,7 +423,7 @@ branch. (D-40, D-41) `[decided]`
   (D-48) `[decided]` It runs on the self-hosted runner on the owner's Mac, not on GitHub's
   machines, so a deploy compiles only what changed and waits in the queue until the owner starts
   the runner. (D-55) `[decided]` It reaches the runner by the label `neo-deploy`; the checkout keeps
-  `target/` between runs, and the tools are the Mac's own, checked and never installed by the run.
+  `target/` between runs, and with it whatever earlier runs left in ignored folders, and the tools are the Mac's own, checked and never installed by the run.
   (P-24) `[proposed]` A job there runs as the owner's macOS user and could read the admin's AWS
   session in `~/.aws`; the deploy scripts use only the deployer's keys, so that separation is a
   rule of the scripts, not of the machine. (D-55) `[decided]`
@@ -485,7 +485,7 @@ The web version has no release: it changes when it is deployed. (P-16) `[propose
   `gh` as the owner's personal account. (P-21) `[proposed]` It has two labels: `neo-macos-release`
   for the macOS release (P-21) `[proposed]` and `neo-deploy` for Deploy server (P-24)
   `[proposed]`. `just runner-start` clears the admin's AWS profile, the region and the stage that
-  just loads from `.env`, so a job takes them from GitHub. (P-24) `[proposed]` It is registered to
+  just loads from `.env`, and any AWS keys of the shell, so a job takes them from GitHub. (P-24) `[proposed]` It is registered to
   this repository alone. The hand-start rule does not
   make it safe in a public repository: a pull request from a fork can bring its own workflow file,
   and a run of that file could ask for the runner, so the runner must be closed to pull requests

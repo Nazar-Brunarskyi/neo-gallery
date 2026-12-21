@@ -58,16 +58,17 @@ rm -rf "$root/github-runner"
 expect_fail "7 setup off a Mac" "Apple silicon" env PATH="$stub:$PATH" sh "$root/scripts/runner.sh" setup
 if [ -e "$root/github-runner" ]; then fail_case "7b setup off a Mac creates nothing" "github-runner/ exists"; else pass; fi
 
-# 8: start hands the runner no admin profile, region or stage from .env, and keeps the rest of
+# 8: start hands the runner no admin profile, region, stage or AWS keys, and keeps the rest of
 # the environment. A fake run.sh prints what it was given.
 mkdir "$root/github-runner"
 printf '{}\n' >"$root/github-runner/.runner"
-printf '#!/bin/sh\necho "profile=[${AWS_PROFILE:-}] default=[${AWS_DEFAULT_PROFILE:-}] region=[${AWS_REGION:-}] dregion=[${AWS_DEFAULT_REGION:-}] stage=[${NEO_STAGE:-}] keep=[${KEEP:-}]"\n' \
+printf '#!/bin/sh\necho "profile=[${AWS_PROFILE:-}] default=[${AWS_DEFAULT_PROFILE:-}] region=[${AWS_REGION:-}] dregion=[${AWS_DEFAULT_REGION:-}] stage=[${NEO_STAGE:-}] keys=[${AWS_ACCESS_KEY_ID:-}${AWS_SECRET_ACCESS_KEY:-}${AWS_SESSION_TOKEN:-}] keep=[${KEEP:-}]"\n' \
     >"$root/github-runner/run.sh"
 chmod +x "$root/github-runner/run.sh"
 if env AWS_PROFILE=admin AWS_DEFAULT_PROFILE=admin AWS_REGION=r AWS_DEFAULT_REGION=r NEO_STAGE=s KEEP=k \
+    AWS_ACCESS_KEY_ID=a AWS_SECRET_ACCESS_KEY=b AWS_SESSION_TOKEN=c \
     sh "$root/scripts/runner.sh" start >"$TEST_TMP/out" 2>"$TEST_TMP/err"; then
-    if grep -qxF "profile=[] default=[] region=[] dregion=[] stage=[] keep=[k]" "$TEST_TMP/out"; then
+    if grep -qxF "profile=[] default=[] region=[] dregion=[] stage=[] keys=[] keep=[k]" "$TEST_TMP/out"; then
         pass
     else
         fail_case "8 start clears the admin profile, region and stage" "$(tail -n 1 "$TEST_TMP/out")"

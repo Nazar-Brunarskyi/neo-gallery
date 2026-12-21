@@ -122,6 +122,8 @@ Status: decided, 2026-12-21
 
 2026-12-21: Deploy server uses the runner, by a second label `neo-deploy` (D-55, P-24); `just runner-start` now clears the admin's AWS profile, region and stage before it starts the runner.
 
+2026-12-21: `scripts/runner.sh` named the repository `Nazar-Brunarskyi/neo`, another repository of the owner's, so `neo-mac` was registered there and no workflow of NeO Gallery could reach it. It now names `Nazar-Brunarskyi/neo-gallery`; the runner is to be removed with `just runner-remove` and registered again with `just runner-setup`, which also gives it both labels.
+
 **Outcome.** Nothing yet.
 
 ## P-21: The self-hosted runner is neo-mac, with the one label neo-macos-release, and gets its tokens through gh
