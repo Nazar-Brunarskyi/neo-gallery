@@ -78,4 +78,11 @@ fake_java 17.0.12
 expect_fail "8 a java that is not 21" "Install it with: just deps-install android" \
     sourced ANDROID_HOME="$sdk"
 
+# 9: NEO_ENV_JDK_ONLY (what deps.sh uses) looks for the JDK alone, so a missing SDK does not matter.
+expect_fail "9 JDK only, a java that is not 21" "No JDK 21 found" \
+    sourced ANDROID_HOME="$home/nowhere" NEO_ENV_JDK_ONLY=1
+fake_java 21.0.10
+expect_out "9 JDK only, a java 21 and no SDK" "$home/nowhere" \
+    sourced ANDROID_HOME="$home/nowhere" NEO_ENV_JDK_ONLY=1
+
 finish

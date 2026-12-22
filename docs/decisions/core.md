@@ -57,4 +57,6 @@ Spec: "App skeletons: one button through the core on web, desktop and Android, a
 
 **Changed.** 2026-12-22: the error of `neo-ffi` is a flat UniFFI error: in Kotlin each kind is a `CoreException` whose `message` is the core's message, read from `Display`. With fields, UniFFI 0.33 gives each Kotlin case a property `message` beside `Throwable.message`, which does not compile. `crates/core-ffi/uniffi.toml` asks for Android code that runs from Android 8.0 (`android`, `java_8_compatible`): without them the bindings call `Reference.reachabilityFence`, which needs Android 9, on every call. By Task 16 of the plan `2026-12-21-app-skeletons-and-deploys.md`.
 
+2026-12-22: the HTTP clients of `neo-ffi` and `src-tauri` carry two timeouts, the same in both: 10 seconds to open the connection and 30 seconds for the whole request. Without them a stalled network never ended the request, and the desktop and Android screens stayed on "Asking the server…" forever; a request that times out fails, and the core reports it as a network error. A test in each crate sends a request to a local socket that never answers and gets the network error. By the final review of the plan `2026-12-21-app-skeletons-and-deploys.md`.
+
 **Outcome.** Nothing yet.

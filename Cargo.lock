@@ -2233,9 +2233,9 @@ dependencies = [
  "pollster",
  "reqwest",
  "rustls",
- "serde",
  "tauri",
  "tauri-build",
+ "tokio",
  "webpki-roots",
 ]
 
@@ -2246,6 +2246,7 @@ dependencies = [
  "neo-core",
  "reqwest",
  "rustls",
+ "tokio",
  "uniffi",
  "webpki-roots",
 ]

@@ -5,8 +5,39 @@
 #   ANDROID_HOME  the Android SDK, in the folder where Android Studio puts it on this system
 #   JAVA_HOME     left unset when the `java` on PATH is a JDK 21; on macOS otherwise the installed
 #                 JDK 21 (Temurin), or else the JDK 21 bundled with Android Studio
-# Stops with a message naming what is missing: the SDK, its platform android-37.2 (the compileSdk
-# of app/build.gradle.kts), the NDK, or a JDK 21. POSIX sh; it is sourced, so it returns, never exits.
+# Stops with a message naming what is missing: a JDK 21, the SDK, its platform android-37.2 (the
+# compileSdk of app/build.gradle.kts), or the NDK. POSIX sh; it is sourced, so it returns, never exits.
+#
+# With NEO_ENV_JDK_ONLY set it looks for the JDK 21 alone and returns before the SDK: that is how
+# `sh scripts/deps.sh check android` decides whether java is installed, so the two never disagree.
+
+# Prints nothing and succeeds when the given java is version 21.
+neo_is_jdk_21() { # java-command
+    "$1" -version 2>&1 | grep -q 'version "21[."]'
+}
+
+if [ -z "${JAVA_HOME:-}" ] && ! neo_is_jdk_21 java && [ "$(uname -s)" = Darwin ]; then
+    # Fixed install locations of macOS and Android Studio, the same on every Mac.
+    if neo_jdk=$("/usr/libexec/java_home" -v 21 2>/dev/null); then
+        JAVA_HOME=$neo_jdk
+    elif neo_is_jdk_21 "/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/java"; then
+        JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+    fi
+    unset neo_jdk
+fi
+
+if [ -n "${JAVA_HOME:-}" ]; then
+    export JAVA_HOME
+elif ! neo_is_jdk_21 java; then
+    echo "No JDK 21 found: the java on PATH is not version 21 and JAVA_HOME is not set. Install it with: just deps-install android" >&2
+    unset -f neo_is_jdk_21
+    return 1
+fi
+unset -f neo_is_jdk_21
+
+if [ -n "${NEO_ENV_JDK_ONLY:-}" ]; then
+    return 0
+fi
 
 if [ -z "${ANDROID_HOME:-}" ]; then
     case "$(uname -s)" in
@@ -45,27 +76,3 @@ if [ "$neo_ndk_ok" = no ]; then
     return 1
 fi
 unset neo_sdk_manager neo_ndk_ok
-
-# Prints nothing and succeeds when the given java is version 21.
-neo_is_jdk_21() { # java-command
-    "$1" -version 2>&1 | grep -q 'version "21[."]'
-}
-
-if [ -z "${JAVA_HOME:-}" ] && ! neo_is_jdk_21 java && [ "$(uname -s)" = Darwin ]; then
-    # Fixed install locations of macOS and Android Studio, the same on every Mac.
-    if neo_jdk=$("/usr/libexec/java_home" -v 21 2>/dev/null); then
-        JAVA_HOME=$neo_jdk
-    elif neo_is_jdk_21 "/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/java"; then
-        JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
-    fi
-    unset neo_jdk
-fi
-
-if [ -n "${JAVA_HOME:-}" ]; then
-    export JAVA_HOME
-elif ! neo_is_jdk_21 java; then
-    echo "No JDK 21 found: the java on PATH is not version 21 and JAVA_HOME is not set. Install it with: just deps-install android" >&2
-    unset -f neo_is_jdk_21
-    return 1
-fi
-unset -f neo_is_jdk_21

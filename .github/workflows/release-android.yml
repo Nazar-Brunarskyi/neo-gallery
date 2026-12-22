@@ -24,6 +24,17 @@ jobs:
     environment: android-release
     timeout-minutes: 60
     steps:
+      # A release is built from main only. The environment android-release is limited to main as
+      # well; this step says so plainly, before anything is checked out on the runner.
+      - name: Check the branch
+        run: |
+          if [ "$NEO_REF" != refs/heads/main ]; then
+              echo "Releases run from main only (this run is on '$NEO_REF'). Start the workflow on main." >&2
+              exit 1
+          fi
+        env:
+          NEO_REF: ${{ github.ref }}
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         # Nothing after the checkout uses git credentials, so none are left on the runner.
         # clean: false keeps target/ and the Gradle build folders from the last run; that is the
@@ -33,11 +44,12 @@ jobs:
           clean: false
 
       # The Mac's own tools are not installed here: they come from `just deps-install` and Android
-      # Studio, and are only checked.
+      # Studio, and are only checked. gh publishes the release.
       - name: Check the tools
         run: |
           just deps-check base
           just deps-check android
+          just deps-check runner
 
       # The app shows this moment at the bottom, and the tag, the title and the version code are
       # made from it, so it is fixed once, before the build.
@@ -104,7 +116,11 @@ jobs:
           NEO_SERVER_URL: ${{ vars.NEO_SERVER_URL }}
           NEO_ANDROID_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
 
-      # The key is deleted whether the run passed, failed or was cancelled.
+      # The key is deleted whether the run passed, failed or was cancelled, and so is the signing
+      # configuration the Android Gradle plugin may keep among the build's intermediates, which
+      # clean: false would otherwise leave on the runner.
       - name: Remove the keystore
         if: always()
-        run: rm -f "$RUNNER_TEMP/neo-android-release.jks"
+        run: |
+          rm -f "$RUNNER_TEMP/neo-android-release.jks"
+          rm -rf apps/android/app/build/intermediates/signing_config*

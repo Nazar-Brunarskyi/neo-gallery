@@ -20,7 +20,7 @@ tauri = { version = "2", features = [] }
 reqwest = { workspace = true, features = ["rustls-no-provider"] }
 rustls.workspace = true
 webpki-roots.workspace = true
-serde.workspace = true
 
 [dev-dependencies]
 pollster.workspace = true
+tokio.workspace = true

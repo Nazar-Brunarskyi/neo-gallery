@@ -8,7 +8,7 @@ What each feature does and the history of every decision are in [docs/](docs/REA
 
 ## Status
 
-A skeleton: the folder structure, commands, scripts and empty Rust crates, an account server that answers `GET /health`, and a CDK app with two stacks for it, the infrastructure and the server. The web and desktop (macOS) apps exist, each with one button that asks the server for a number through the core. The Android app is not generated yet; its folder has a `README.md` that says how it will be created.
+A skeleton: the folder structure, commands, scripts and Rust crates that hold the core's one call and its wrappers, an account server that answers `GET /health` and `GET /random`, and a CDK app with three stacks, the infrastructure (with the web version's hosting), the server and the web version. The web version, the desktop app (macOS) and the Android app exist, each with one button that asks the server for a number through the core. GitHub workflows deploy the infrastructure, the server and the web version, and release the desktop app and the Android app; every one is started by hand.
 
 ## Getting started
 

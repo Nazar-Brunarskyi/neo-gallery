@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The window's theme before Compose draws: light here, dark in values-night, as the Compose
+         colour scheme of MainActivity follows the system's dark mode. A platform theme, so the app
+         needs no AppCompat. -->
+    <style name="Theme.NeoGallery" parent="@android:style/Theme.Material.Light.NoActionBar" />
+</resources>

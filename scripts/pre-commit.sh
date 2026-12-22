@@ -86,7 +86,8 @@ while IFS= read -r path || [ -n "$path" ]; do
         apps/desktop/src-tauri/*) core=1 ;;
     esac
     case "$path" in
-        apps/android/*) android=1 ;;
+        # The Kotlin bindings are generated from neo-ffi, so a change there can break the app's compile.
+        apps/android/* | crates/core-ffi/*) android=1 ;;
     esac
     case "$path" in
         apps/server/*) server=1 ;;

@@ -80,6 +80,15 @@ android {
 
     lint {
         warningsAsErrors = true
+        // These checks only say that a newer Gradle plugin, library or target SDK has come out. Their
+        // answer changes with the outside world, not with this code, so as errors they would fail a
+        // build of an unchanged commit. Versions are raised on purpose, in a change of their own.
+        disable += setOf(
+            "AndroidGradlePluginVersion",
+            "GradleDependency",
+            "NewerVersionAvailable",
+            "OldTargetApi",
+        )
     }
 }
 

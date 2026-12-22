@@ -94,8 +94,10 @@ from `apps/web/dist` and refuses without the deployer's keys, with a profile, or
 `NEO_SERVER_URL` does not start with `https://`. The recipe `just web deploy` and the workflow
 "Deploy web" call it; they are built and have not run.
 
-Recorded for later, not built: `just desktop deploy macos`, `just desktop deploy windows` and
-`just android deploy` (stage 3).
+The apps' releases touch no AWS account: `just desktop deploy macos` and `just android deploy`
+publish a GitHub Release, from the workflows "Release desktop macOS" and "Release Android" (see
+`apps/desktop/README.md` and `apps/android/README.md`). `just desktop deploy windows` is not built
+yet.
 
 ## The server's secret
 

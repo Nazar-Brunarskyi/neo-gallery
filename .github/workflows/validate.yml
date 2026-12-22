@@ -14,7 +14,8 @@ permissions:
 jobs:
   validate:
     runs-on: neo-validate
-    timeout-minutes: 60
+    # A first run builds the core for Android, the desktop bundle and the APK from cold caches.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         # Nothing after the checkout uses git credentials, so none are left on the runner.

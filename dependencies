@@ -13,6 +13,7 @@ base       pnpm           npm:pnpm                                     npm:pnpm
 
 web        wasm-pack      brew:wasm-pack                               cargo:wasm-pack
 
+# java is installed when apps/android/scripts/env.sh finds a JDK 21, Android Studio's own included.
 android    java           brew:temurin@21                              winget:EclipseAdoptium.Temurin.21.JDK
 android    cargo-ndk      cargo:cargo-ndk                              cargo:cargo-ndk
 

@@ -23,8 +23,9 @@ of its Gradle distribution; library versions are in `gradle/libs.versions.toml`.
 `scripts/env.sh`, which every recipe of this folder and `just core bindings` source, sets
 `ANDROID_HOME` to Android Studio's SDK folder when it is not set. When `JAVA_HOME` is not set and
 the `java` on PATH is not version 21, it sets `JAVA_HOME`, on macOS, to the installed JDK 21 or to
-the JDK 21 bundled with Android Studio. It stops with a message naming what is missing: the SDK,
-Platform 37.2, the NDK or a JDK 21.
+the JDK 21 bundled with Android Studio. It stops with a message naming what is missing: a JDK 21,
+the SDK, Platform 37.2 or the NDK. `just deps-check android` counts java as installed when this same
+search finds a JDK 21, so the JDK bundled with Android Studio is enough for both.
 
 ## Commands
 
@@ -74,9 +75,12 @@ A release build reads the key from `NEO_ANDROID_KEYSTORE_FILE`, `NEO_ANDROID_KEY
 `NEO_ANDROID_KEY_ALIAS` and `NEO_ANDROID_KEY_PASSWORD`, and stops, naming them, when one is missing.
 It runs with no Gradle or Kotlin daemon, so no process that outlives it keeps the passwords.
 
-The workflow "Release Android" (`.github/workflows/release-android.yml`) writes the key into the
-run's temporary folder, builds the core and the release APK without the GitHub token, then runs
-`just android deploy` with it, and deletes the key whether the run passed or failed. Only a runner
+The GitHub environment `android-release` exists and is limited to the branch `main`; it holds the
+four secrets and the variable above. The workflow "Release Android"
+(`.github/workflows/release-android.yml`) runs in it and its first step stops any run that is not on
+`main`. It writes the key into the run's temporary folder, builds the core and the release APK without the GitHub token, then runs
+`just android deploy` with it, and deletes the key, and the signing configuration the Android Gradle
+plugin may keep under `app/build/intermediates/`, whether the run passed or failed. Only a runner
 killed in the middle of a job, by a crash or a power cut, skips that last step: the key then stays,
 protected by its password and readable only by the owner's user, as `neo-android-release.jks` in
 the runner's temporary folder until the runner's next job empties it. To remove it at once:

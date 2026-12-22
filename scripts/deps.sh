@@ -46,12 +46,16 @@ install_package() {
     esac
 }
 
-# A tool is installed when its command is on PATH and, for java, also runs: macOS ships a
-# /usr/bin/java that only says no JDK is installed.
+# A tool is installed when its command is on PATH. java is installed when the Android build finds a
+# JDK 21: apps/android/scripts/env.sh looks for it, so the check and the build never disagree. It
+# may be outside PATH (Android Studio's own), and macOS ships a /usr/bin/java that only says no JDK
+# is installed.
 installed() { # command
-    command -v "$1" >/dev/null 2>&1 || return 1
     case "$1" in
-        java) java -version >/dev/null 2>&1 ;;
+        java)
+            NEO_ENV_JDK_ONLY=1 sh -c '. "$1"' sh "$ROOT/apps/android/scripts/env.sh" >/dev/null 2>&1
+            ;;
+        *) command -v "$1" >/dev/null 2>&1 ;;
     esac
 }
 

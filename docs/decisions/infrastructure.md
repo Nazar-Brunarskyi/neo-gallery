@@ -48,7 +48,7 @@ Status: decided, 2026-12-19
 
 2026-12-21: the folder is `infrastructure/aws` since D-39. The CDK app is generated in commit 116407b, with the review fixes in be1bef1, and split into the infrastructure stack and the server stack in 0e19cd4 and 4c75881 (D-49).
 
-**Changed.** Nothing yet.
+**Changed.** 2026-12-22: invariant I-14 reads "No AWS account id, region or absolute path in code; a system tool's fixed install location is not such a path." since commit ade5305, and the tooling rule names that one exception: a system tool's fixed install location, quoted, such as `/usr/libexec/java_home` or the JDK bundled in `/Applications/Android Studio.app`. Such a location is the same on every machine of that system, while a path into the repository or a user's folder is not; `apps/android/scripts/env.sh` needs the two to find a JDK 21 on macOS.
 
 **Outcome.** Nothing yet.
 

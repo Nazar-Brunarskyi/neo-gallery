@@ -20,3 +20,6 @@ uniffi = { workspace = true, features = ["tokio", "cli"] }
 reqwest = { workspace = true, features = ["rustls-no-provider"] }
 rustls.workspace = true
 webpki-roots.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true

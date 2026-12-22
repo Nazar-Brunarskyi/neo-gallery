@@ -58,6 +58,10 @@ expect_out "8m the Android app, whose lint reads the core's Kotlin bindings" "ju
     list apps/android/app/src/main/kotlin/com/neogallery/app/MainActivity.kt
 expect_out "8n the Android checks run once" "just core bindings${nl}just android lint" \
     list apps/android/app/build.gradle.kts apps/android/gradle/libs.versions.toml apps/android/settings.gradle.kts
+expect_out "8o the Android wrapper, whose change can break the Kotlin compile" "just core lint${nl}just core bindings${nl}just android lint" \
+    list crates/core-ffi/src/lib.rs
+expect_out "8p the Android wrapper and the app run the Android checks once" "just core lint${nl}just core bindings${nl}just android lint" \
+    list crates/core-ffi/Cargo.toml apps/android/app/build.gradle.kts
 
 run_in() { # folder env-assignment command...
     folder=$1
