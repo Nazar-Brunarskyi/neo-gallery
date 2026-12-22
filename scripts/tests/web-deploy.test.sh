@@ -13,10 +13,13 @@ set -eu
 
 . scripts/tests/lib.sh
 
-# Runs the recipe with exactly the variables given. The others are set empty, not removed, so that a
-# .env on the developer's machine (just loads it) cannot fill them.
+# Runs the recipe with the variables given. The others are set empty, not removed, so that just does
+# not fill them from a .env. The region is a placeholder, as in case 5: the runner has no .env, and
+# without a region the script stops before the checks tested here. With neither a profile nor a key,
+# common.sh reads .env itself: case 1 then meets the owner's profile, so its message differs between
+# the owner's machine and the runner, and both name GitHub Actions.
 deploy() { # VAR=value...
-    env AWS_PROFILE= AWS_ACCESS_KEY_ID= AWS_SECRET_ACCESS_KEY= NEO_SERVER_URL= "$@" just web deploy
+    env AWS_PROFILE= AWS_REGION=test-region AWS_ACCESS_KEY_ID= AWS_SECRET_ACCESS_KEY= NEO_SERVER_URL= "$@" just web deploy
 }
 
 assert() { # label command...
@@ -33,10 +36,15 @@ did_not_build() { # reads the last run's output
     ! grep -qiE 'vite|pnpm|building' "$TEST_TMP/out" "$TEST_TMP/err"
 }
 
+passed_the_region() { # reads the last run's output; that message names GitHub Actions too
+    ! grep -qF 'AWS_REGION is not set' "$TEST_TMP/err"
+}
+
 expect_fail "1 no keys" "GitHub Actions" deploy
 assert "1b it stopped before the build" did_not_build
+assert "1c it did not stop on the region" passed_the_region
 
-expect_fail "2 a profile and keys" "GitHub Actions" \
+expect_fail "2 a profile and keys" "This runs as the deployer" \
     deploy AWS_PROFILE=admin AWS_ACCESS_KEY_ID=AKIAEXAMPLE AWS_SECRET_ACCESS_KEY=secret NEO_SERVER_URL=https://example.invalid/
 assert "2b it stopped before the build" did_not_build
 
@@ -60,7 +68,7 @@ for tool in pnpm cdk vite; do
     chmod +x "$tmp/fake/bin/$tool"
 done
 no_site() {
-    (cd "$tmp" && env PATH="$tmp/fake/bin:$PATH" AWS_PROFILE= AWS_REGION=eu-central-1 AWS_ACCESS_KEY_ID=AKIAEXAMPLE AWS_SECRET_ACCESS_KEY=secret \
+    (cd "$tmp" && env PATH="$tmp/fake/bin:$PATH" AWS_PROFILE= AWS_REGION=test-region AWS_ACCESS_KEY_ID=AKIAEXAMPLE AWS_SECRET_ACCESS_KEY=secret \
         NEO_SERVER_URL=https://x NEO_DEPS_CHECKED=1 just web deploy)
 }
 expect_fail "5 keys, an address and no built site" "apps/web/dist/index.html" no_site
