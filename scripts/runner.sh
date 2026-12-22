@@ -18,9 +18,9 @@ REPO=Nazar-Brunarskyi/neo-gallery
 ACCOUNT=Nazar-Brunarskyi
 NAME=neo-mac
 # A workflow reaches the runner only by one of these labels: the macOS release asks for
-# neo-macos-release (D-44), the three AWS workflows for neo-deploy (D-55, D-57, P-24) and
-# Validate for neo-validate (D-57, P-25).
-LABELS=neo-macos-release,neo-deploy,neo-validate
+# neo-macos-release (D-44), the four AWS workflows for neo-deploy (D-55, D-57, P-24), Validate
+# for neo-validate (D-57, P-25) and the Android release for neo-android-release (D-61, P-30).
+LABELS=neo-macos-release,neo-deploy,neo-validate,neo-android-release
 VERSION=2.338.2
 ARCHIVE="actions-runner-osx-arm64-$VERSION.tar.gz"
 SHA256=25a065af409ffa317ab4d5a3b614dd15fc9c40f2172bc1b35a1b1258e919a388

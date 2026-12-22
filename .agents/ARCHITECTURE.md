@@ -8,8 +8,8 @@ file; when they disagree with it, this file wins.
 `neo-api`, `neo-core`, `neo-wasm` and `neo-ffi`, which hold the `GET /random` types, the call and its
 WebAssembly and UniFFI wrappers. The account server answers `GET /health` and `GET /random` (the skeletons' scaffolding endpoint), and nothing else, and the CDK app has
 three stacks, the infrastructure, the server and the web version; the web stack and the web
-hosting have not been deployed yet. Five GitHub workflows, Validate, Infrastructure up,
-Infrastructure down, Deploy server and Deploy web, exist. The first four have run; Deploy web has not. Infrastructure up, Validate and
+hosting have not been deployed yet. Seven GitHub workflows, Validate, Infrastructure up,
+Infrastructure down, Deploy server, Deploy web, Release desktop macOS and Release Android, exist. The first four have run; the other three have not. Infrastructure up, Validate and
 Deploy server passed on the owner's Mac on 2026-12-21, once the project folder had no space in
 its name (see D-57), and left both stacks of stage `dev` deployed, with the server answering
 `GET /health`. Infrastructure down has run once, on GitHub's machines, before the workflows moved
@@ -150,7 +150,7 @@ All `[decided]` unless marked.
 │   ├── permissions/      deployer.yaml: the deployer user, the cut-down CDK bootstrap and the policies (CloudFormation)
 │   ├── app/              CDK app: the infrastructure stack, the server stack and the web stack
 │   └── scripts/          sh scripts behind `just aws ...`
-├── .github/workflows/    validate.yml, infrastructure-up.yml, infrastructure-down.yml, deploy-server.yml and deploy-web.yml, all started by hand only
+├── .github/workflows/    validate.yml, infrastructure-up.yml, infrastructure-down.yml, deploy-server.yml, deploy-web.yml, release-desktop-macos.yml and release-android.yml, all started by hand only
 ├── scripts/              repo-wide scripts: deps.sh, check-agents.sh, check-docs.sh, check-workflows.sh, pre-commit.sh, graph-rebuild.sh, runner.sh, tests/
 ├── github-runner/        the self-hosted GitHub runner on the owner's Mac, out of git (D-47)
 ├── dependencies          the tools the project needs, by group and system
@@ -315,9 +315,10 @@ The rules that keep the design intact. Each names what catches a violation: a co
 - **Signing.** No operating-system signing of the desktop app for now: only the owner installs the
   apps. Revisit before giving an app to anyone else. (D-24) `[decided]` The macOS bundle carries an
   ad-hoc signature, the identity `-`: no certificate, no Apple account and no notarisation, which
-  is within D-24. (D-67) `[decided]` When releases are built,
-  Android gets one permanent signing key of its own and the Tauri updater a key of its own. (P-16)
-  `[proposed]`
+  is within D-24. (D-67) `[decided]` Android has one permanent release key of its own, made once
+  by `just android keystore-create` outside the repository; a release build reads it from four
+  `NEO_ANDROID_*` variables and stops without them. The Tauri updater will get a key of its own
+  when the desktop app updates itself. (P-16, P-30) `[proposed]`
 - **Tools.** The `dependencies` file is a table: group, command, package on macOS, package on
   Windows. `scripts/deps.sh` checks or installs a group. `[decided]` for one file, `[proposed]` for its format.
 - **Commit harness.** The review of the staged change is the skill `committing-changes`: the change
@@ -459,10 +460,10 @@ again: a second run updates the policies and prints no key. The names of the com
 each does are the author's calls (P-22) `[proposed]`; the three levels, and that the commands of
 the second and third run only in Actions, are the owner's (D-48) `[decided]`.
 
-Each thing that ships will have its own deploy command. `just web deploy` is built, with the
-workflow "Deploy web"; `just desktop deploy macos`, `just desktop deploy windows` and `just android
-deploy` (stage 3, the release workflows of D-42) are recorded and not built, because those apps do
-not exist yet. (D-48, P-22) `[decided]`/`[proposed]` The web's script: `deploy-web.sh` refuses, before any AWS
+Each thing that ships has its own deploy command. `just web deploy` is built, with the
+workflow "Deploy web", and so are `just desktop deploy macos` and `just android deploy`, with the
+release workflows (see Releases); `just desktop deploy windows` is recorded and not built, because
+the Windows app does not exist yet. (D-48, P-22) `[decided]`/`[proposed]` The web's script: `deploy-web.sh` refuses, before any AWS
 call, without the deployer's keys or with a profile, and deploys the web stack alone with `cdk
 deploy --exclusively`. (D-62) `[decided]` It also refuses when `NEO_SERVER_URL` does not start with
 `https://` or `apps/web/dist/index.html` is missing, and with `--check` it checks the keys and
@@ -485,7 +486,8 @@ branch. (D-40, D-41) `[decided]`
 - **validate**, started on any branch, runs the tests and builds what a deploy builds, so the
   owner can look before deploying. (D-41) `[decided]` That is `just ci`, the Lambda zip and
   `cdk synth` of the stacks; it uses no secret and changes nothing, and no deploy workflow runs it
-  first. (P-14, D-49) `[proposed]` It also builds the web version (`just build-web`).
+  first. (P-14, D-49) `[proposed]` It also builds the web version (`just build-web`), the desktop
+  app and the debug APK (`just build-android`).
 - **Infrastructure up** runs `just aws up` as the deployer user: the infrastructure stack. It
   installs no Rust. (D-48) `[decided]`
 - **Infrastructure down** asks for the stage name and stops, before any step has the keys, unless
@@ -507,7 +509,7 @@ branch. (D-40, D-41) `[decided]`
   missing or `NEO_SERVER_URL` does not start with `https://`. It runs on the same runner and by
   the same label as Deploy server. (D-62) `[decided]`
 
-All five workflows run on that runner, so none starts until the owner runs `just runner-start`,
+All seven workflows run on that runner, so none starts until the owner runs `just runner-start`,
 and a run waits in the queue until then. (D-57) `[decided]` The four AWS workflows ask for the
 label `neo-deploy` and Validate for `neo-validate`; each checks out with `clean: false` and checks
 the Mac's tools with `just deps-check` instead of installing any. (P-25) `[proposed]`
@@ -527,9 +529,9 @@ other real cost is storing the photos: about $0.023 per GB a month, roughly $2.3
 
 ## Releases
 
-Built so far: the self-hosted runner, `scripts/release.sh` and the workflow `release-desktop-macos.yml`
-(P-30) `[proposed]`; it has not run yet. The Windows and Android releases and the update feed are
-not built. The release workflows only publish; the apps do not update themselves yet. (D-65) `[decided]`
+Built so far: the self-hosted runner, `scripts/release.sh` and the workflows `release-desktop-macos.yml`
+and `release-android.yml` (P-30) `[proposed]`; neither has run yet. The Windows release and the
+update feed are not built. The release workflows only publish; the apps do not update themselves yet. (D-65) `[decided]`
 
 The repository is public, and its GitHub Releases carry the apps. (D-36) `[decided]` Each app has
 its own version and its own release workflow (D-42), started by hand like every workflow (D-40).
@@ -546,12 +548,22 @@ The web version has no release: it changes when it is deployed. (P-16) `[propose
 
 `release-desktop-macos.yml` ("Release desktop macOS") runs on the label `neo-macos-release` in the
 GitHub environment `desktop-release`, which holds no secret yet and only limits the run to `main`;
-the Android release will use the environment `android-release` for its signing secrets. (P-30)
+the Android release uses the environment `android-release` for its signing secrets. (P-30)
 `[proposed]` The workflow builds the app for Apple silicon without the token, with `CI=true` because
 the `.dmg` step cannot reach a Finder session on the runner, then `just desktop deploy macos`
 publishes the `.dmg` through `scripts/release.sh` with the workflow's own token. The version inside
 the app is `NEO_VERSION` (`YYYY.MDD.HMM`, UTC), which `apps/desktop/scripts/build.sh` refuses when it
 is not three numbers. (P-30) `[proposed]`
+
+`release-android.yml` ("Release Android") runs on the label `neo-android-release` in the
+environment `android-release`, which holds the release key and its passwords as the secrets
+`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and
+`ANDROID_KEY_PASSWORD`, and the certificate's SHA-256 as the variable `ANDROID_CERT_SHA256`. It
+decodes the key into the run's temporary folder, builds the core and the release APK without the
+token, with the passwords only in that step, then `just android deploy`, which never builds, checks
+the APK's certificate against `ANDROID_CERT_SHA256` with `apksigner` and publishes it through
+`scripts/release.sh`; a last step deletes the key whatever happened. The version code is
+`NEO_VERSION_CODE` (`YYDDDHHMM`, UTC). (P-30) `[proposed]`
 
 - **Names.** A release is named by its date and time in the Ukrainian format, not by a number such
   as `v1.2`. (D-43) `[decided]` The workflow makes the tag itself when it starts,
@@ -579,9 +591,11 @@ is not three numbers. (P-30) `[proposed]`
   owner's Mac, registered by `just runner-setup` into the git-ignored folder `github-runner/`, and
   online only while the owner runs `just runner-start`, until Ctrl+C; never a service. (D-47)
   `[decided]` It is named `neo-mac`, has no default label, and gets its GitHub tokens through
-  `gh` as the owner's personal account. (P-21) `[proposed]` It has three labels:
+  `gh` as the owner's personal account. (P-21) `[proposed]` It has four labels:
   `neo-macos-release` for the macOS release (P-21) `[proposed]`, `neo-deploy` for the AWS
-  workflows (P-24, P-25) `[proposed]` and `neo-validate` for Validate (P-25) `[proposed]`.
+  workflows (P-24, P-25) `[proposed]`, `neo-validate` for Validate (P-25) `[proposed]` and
+  `neo-android-release` for the Android release (P-30) `[proposed]`. The runner registered before
+  the fourth label gets it once, by registering again or through the GitHub API.
   `just runner-start` clears the admin's AWS profile, the region and the stage that just loads
   from `.env`, and any AWS keys of the shell, so a job takes them from GitHub. (P-24) `[proposed]`
   It is registered to this repository alone. The hand-start rule does not

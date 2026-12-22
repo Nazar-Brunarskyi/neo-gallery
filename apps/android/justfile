@@ -5,6 +5,21 @@
 build: _bindings
     . scripts/env.sh && ./gradlew assembleDebug
 
+# The release build runs with no Gradle or Kotlin daemon, so no process that outlives it keeps the
+# signing passwords of its environment.
+
+# build the signed release APK, app/build/outputs/apk/release/app-release.apk; needs the four NEO_ANDROID_* signing variables
+build-release: _bindings
+    . scripts/env.sh && ./gradlew --no-daemon -Pkotlin.compiler.execution.strategy=in-process assembleRelease
+
+# GitHub Actions only: check the built release APK's key and publish it as a dated release (`just android build-release` first)
+deploy: _release-check
+    . scripts/env.sh && sh scripts/publish.sh
+
+# make the release key once, in $HOME/.neo-gallery/android-release.jks (or NEO_ANDROID_KEYSTORE_FILE), and print what goes into GitHub
+keystore-create:
+    . scripts/env.sh && sh scripts/keystore.sh
+
 # install the debug APK on the connected device or running emulator
 run: _bindings
     . scripts/env.sh && ./gradlew installDebug
@@ -16,6 +31,11 @@ test: _bindings
 # run Android lint on the app and the bindings, with warnings as errors in the app
 lint: _bindings
     . scripts/env.sh && ./gradlew lint
+
+# stop before publishing when this is not a release run or the release's inputs are missing
+[private]
+_release-check:
+    sh "../../scripts/release.sh" android --check
 
 # stop with a message when the core's generated Kotlin bindings are missing
 [private]

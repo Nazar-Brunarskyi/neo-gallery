@@ -1,5 +1,8 @@
 # Secrets and local settings
 .env
+# Signing keys: the Android release key lives outside the repository (just android keystore-create)
+*.jks
+*.keystore
 
 # Rust
 /target/

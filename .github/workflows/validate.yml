@@ -47,6 +47,10 @@ jobs:
         env:
           CI: "true"
 
+      # The debug APK, signed with the debug key: Validate holds no secret.
+      - name: Build the Android app
+        run: just build-android
+
       - name: Build the Lambda zip
         run: just server build
 

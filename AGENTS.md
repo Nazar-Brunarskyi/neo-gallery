@@ -19,9 +19,9 @@ web version in `apps/web` exists: a Vite + React site that mounts the shared ran
 WebAssembly core. The desktop app in `apps/desktop` exists: a Tauri 2 app for macOS (Apple silicon)
 whose Rust side, `src-tauri` (crate `neo-desktop`), holds the core and exposes one command, over the same React screen. The Android app in `apps/android` exists: a Gradle project in Kotlin
 and Jetpack Compose with one screen over the core's Kotlin bindings, which `just core bindings`
-generates; it has not run on a device or an emulator yet. Six GitHub workflows, Validate, Infrastructure up, Infrastructure
-down, Deploy server, Deploy web and Release desktop macOS, exist. The first four have run: Validate, and the other three against stage
-`dev`, where the server was first deployed on 2026-12-21; Deploy web and Release desktop macOS have not run yet. Do not assume code exists: look.
+generates; it has not run on a device or an emulator yet. Seven GitHub workflows, Validate, Infrastructure up, Infrastructure
+down, Deploy server, Deploy web, Release desktop macOS and Release Android, exist. The first four have run: Validate, and the other three against stage
+`dev`, where the server was first deployed on 2026-12-21; Deploy web and the two releases have not run yet. Do not assume code exists: look.
 
 ## Core rules
 
@@ -91,6 +91,9 @@ just build-android        # the bindings, then the debug APK in apps/android/app
 just android lint         # Android lint on the app and the bindings
 just android test         # the unit tests of the Android app
 just android run          # install the debug APK on the connected device or emulator
+just android build-release  # the signed release APK; needs the NEO_ANDROID_* signing variables
+just android keystore-create  # make the Android release key once, outside the repository
+just android deploy       # GitHub Actions only: check the built release APK's key and publish it
 just web test             # the tests of apps/web and packages/
 just build-web            # types, WebAssembly and the static site in apps/web/dist
 just check-agents         # rules, skills, roles and links are consistent

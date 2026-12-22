@@ -156,6 +156,8 @@ Status: proposed, 2026-12-21
 
 2026-12-21: the runner has a third label, `neo-validate`, for Validate (P-25).
 
+2026-12-22: the runner has a fourth label, `neo-android-release`, for Release Android (P-30); `scripts/runner.sh` registers all four, and its test checks them. The runner registered before gets it once, by registering again or through the GitHub API.
+
 **Outcome.** Nothing yet.
 
 ## D-61: The web deploy and the macOS and Android releases run on the self-hosted runner, like every other workflow
@@ -170,6 +172,8 @@ Spec: "App skeletons: one button through the core on web, desktop and Android, a
 **Agreed.** The owner chose the three workflows and their runner. Their names, labels and environments are the author's (P-30), which the owner may overturn: "Deploy web", `deploy-web.yml`, with the label `neo-deploy`, the environment `aws` and the concurrency group `aws`; "Release desktop macOS", `release-desktop-macos.yml`, with `neo-macos-release`; "Release Android", `release-android.yml`, with a new label, `neo-android-release`. Each is started by hand (D-40), waits in the queue until the owner runs `just runner-start` (D-57), and checks the Mac's tools instead of installing them (P-25). The Windows release is not part of this decision: the spec makes no Windows build, because a Mac cannot build its installer, and leaves where it is built to a spec of its own.
 
 **Done.** 2026-12-21: "Release desktop macOS" (`release-desktop-macos.yml`, label `neo-macos-release`) exists and has not run; "Release Android" does not exist yet.
+
+2026-12-22: "Release Android" (`release-android.yml`, label `neo-android-release`, environment `android-release`) exists and has not run. "Validate" also builds the debug APK (`just build-android`).
 
 **Changed.** Nothing yet.
 
@@ -187,6 +191,8 @@ Spec: "App skeletons: one button through the core on web, desktop and Android, a
 **Agreed.** The owner's yes covers (d): no Tauri updater, no in-app Android update and no `update-feed` release are built here; D-37 and D-38 stand and become the next project, the feature `updates`. Two calls of the author, approved with the spec, which the owner may overturn. (e) The release workflows already follow D-43 and P-16 in what they publish: a dated tag, a dated release, and a version number inside the app made from the same moment, because the first installed build must already carry a number that a later one beats, or the first self-update cannot install over it. (f) The Android APK is signed with NeO Gallery's own permanent key from the first release, and the workflow refuses an APK signed with another (P-16), because a phone refuses an update signed with a different key, so a first release under a throwaway key would force an uninstall later. How the tag and the numbers are made is P-30.
 
 **Done.** 2026-12-21: the workflow "Release desktop macOS" exists (`release-desktop-macos.yml`) and only publishes the `.dmg`, with no updater and no `update-feed`; "Release Android" does not exist yet.
+
+2026-12-22: the workflow "Release Android" exists (`release-android.yml`) and only publishes the APK, with no in-app update and no `update-feed`. (f) is built: a release build is signed with NeO Gallery's own key and stops without it, and `apps/android/scripts/check-cert.sh` refuses an APK whose certificate is not `ANDROID_CERT_SHA256` before anything is published. The key itself is not made yet; `just android keystore-create` makes it.
 
 **Changed.** Nothing yet.
 
@@ -206,6 +212,8 @@ Spec: "App skeletons: one button through the core on web, desktop and Android, a
 **Done.** 2026-12-21: `scripts/release.sh <app> <file>` creates the release with `gh` and the workflow's token, after it checks `GITHUB_ACTIONS`, `GH_TOKEN`, `GITHUB_SHA`, the moment and an `https://` `NEO_SERVER_URL`; `just desktop deploy macos` runs it for the `.dmg`, copied to `NeO-Gallery-<stamp>-macos-arm64.dmg`, and the workflow "Release desktop macOS" (`release-desktop-macos.yml`, label `neo-macos-release`, environment `desktop-release`) builds without the token and publishes with it. The recipe does not build: the build step has no token. `apps/desktop/scripts/build.sh` refuses a `NEO_VERSION` that is not three numbers. Tests in `scripts/tests/release.test.sh`.
 
 2026-12-21: `scripts/build-moment.sh` reads the clock once (or `NEO_NOW`) and prints the four values in the form `$GITHUB_ENV` takes, with tests in `scripts/tests/build-moment.test.sh`. In `NEO_VERSION` the month-and-day part and the hour-and-minute part carry no leading zeros: `2026.1025.30` for 00:30 UTC on 25 October, never `2026.1025.0030`. The tool `wasm-pack` moved to a new group `web` of `dependencies`, and the group `desktop` is gone, since the Tauri CLI is a pnpm dependency.
+
+2026-12-22: the Android release. `just android keystore-create` (`apps/android/scripts/keystore.sh`) makes the key once with `keytool`, a PKCS12 store with an RSA 4096 key under the alias `neo-gallery`, valid 100 years, in `$HOME/.neo-gallery/android-release.jks` or `NEO_ANDROID_KEYSTORE_FILE`; it refuses an existing file, takes the password from `NEO_ANDROID_KEYSTORE_PASSWORD` when it is set and otherwise lets `keytool` ask, and prints the certificate's SHA-256 and the names of the four secrets and the variable, never a password. `app/build.gradle.kts` signs a release build from `NEO_ANDROID_KEYSTORE_FILE`, `NEO_ANDROID_KEYSTORE_PASSWORD`, `NEO_ANDROID_KEY_ALIAS` and `NEO_ANDROID_KEY_PASSWORD`, and stops, naming them, when one is missing; `just android build-release` runs it with no Gradle or Kotlin daemon. `just android deploy` never builds: after `scripts/release.sh android --check`, `apps/android/scripts/publish.sh` checks the release APK with `check-cert.sh` (the newest `apksigner` of the SDK, case and colons ignored) and publishes it as `NeO-Gallery-<stamp>.apk`. "Release Android" (`release-android.yml`, label `neo-android-release`, environment `android-release`, concurrency `release-android`) checks the server address before the build, decodes the key from the environment into `$RUNNER_TEMP`, builds without the token with the passwords in that step only, publishes with the token and the variable `ANDROID_CERT_SHA256`, and deletes the key with `if: always()`. `scripts/runner.sh` registers the fourth label. `*.jks` and `*.keystore` are ignored by git. Tests in `scripts/tests/android-scripts.test.sh` and `scripts/tests/runner.test.sh`. It has not run, and no key exists yet.
 
 **Changed.** 2026-12-21: the owner renamed the GitHub environment (q) `release` into two: `desktop-release` for the macOS release, which holds no secret yet and only limits the workflow to `main` (it will hold the Tauri updater key and an Apple certificate), and `android-release` for the Android signing secrets. Wherever this entry says the environment `release`, read those two.
 

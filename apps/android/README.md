@@ -33,9 +33,52 @@ just build-android     # the core for Android, its Kotlin bindings, then the deb
 just android test      # the unit tests of the app
 just android lint      # Android lint on both modules
 just android run       # install the debug APK on the connected device or running emulator
+just android build-release    # the signed release APK; needs the four signing variables below
+just android keystore-create  # make the release key, once
+just android deploy    # GitHub Actions only: publish the built release APK
 ```
 
 A local build asks the server at `http://10.0.2.2:8787`, which is how the emulator reaches
 `just server dev` on the computer. There is no network security config: the network runs in the
 Rust core over its own sockets, which Android's config does not govern. `NEO_SERVER_URL` and `NEO_BUILD_MOMENT` change the address and
 the moment shown at the bottom of the screen; `NEO_VERSION_CODE` sets the version code.
+
+## Release key and releases
+
+Every release APK is signed with one permanent key of NeO Gallery's own, because a phone refuses an
+update signed with another key. A debug build is signed with Android Studio's debug key and needs
+nothing.
+
+`just android keystore-create` makes the key once, with `keytool`, in
+`$HOME/.neo-gallery/android-release.jks`, or in `NEO_ANDROID_KEYSTORE_FILE` when that is set: a
+PKCS12 store with an RSA 4096 key under the alias `neo-gallery`, valid 100 years. It refuses when
+the file exists. `keytool` asks for the password, and once more to read the certificate; to make
+the key without a terminal, set `NEO_ANDROID_KEYSTORE_PASSWORD` and `keytool` reads it from there.
+In a PKCS12 store the key's password is the store's, so the key password is the same value, and the
+script refuses a different `NEO_ANDROID_KEY_PASSWORD`. It prints the certificate's SHA-256 and the
+names of what goes into the GitHub environment `android-release`, and no password. Keep a copy of
+the file somewhere safe: without it no update can be released.
+
+Into the environment `android-release`, with `gh` (each `gh secret set` without a value asks for it,
+so no password goes into the shell's history):
+
+```
+base64 < "$HOME/.neo-gallery/android-release.jks" | gh secret set ANDROID_KEYSTORE_BASE64 --env android-release
+gh secret set ANDROID_KEYSTORE_PASSWORD --env android-release
+gh secret set ANDROID_KEY_PASSWORD --env android-release        # the same password
+gh secret set ANDROID_KEY_ALIAS --env android-release --body neo-gallery
+gh variable set ANDROID_CERT_SHA256 --env android-release --body "<the SHA-256 it printed>"
+```
+
+A release build reads the key from `NEO_ANDROID_KEYSTORE_FILE`, `NEO_ANDROID_KEYSTORE_PASSWORD`,
+`NEO_ANDROID_KEY_ALIAS` and `NEO_ANDROID_KEY_PASSWORD`, and stops, naming them, when one is missing.
+It runs with no Gradle or Kotlin daemon, so no process that outlives it keeps the passwords.
+
+The workflow "Release Android" (`.github/workflows/release-android.yml`) writes the key into the
+run's temporary folder, builds the core and the release APK without the GitHub token, then runs
+`just android deploy` with it, and deletes the key whether the run passed or failed.
+`just android deploy` never builds: it refuses outside GitHub Actions, then
+`scripts/check-cert.sh` reads the APK's certificate with the newest `apksigner` of the SDK's
+build-tools and refuses it unless it matches `NEO_ANDROID_CERT_SHA256`, ignoring case and colons;
+then the APK, copied to `NeO-Gallery-<stamp>.apk`, is published by `scripts/release.sh` as the
+release `android-<stamp>`.

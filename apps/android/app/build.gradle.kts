@@ -12,6 +12,18 @@ val serverUrl = fromEnvironment("NEO_SERVER_URL", "http://10.0.2.2:8787")
 val buildMoment = fromEnvironment("NEO_BUILD_MOMENT", "")
 val versionCodeText = fromEnvironment("NEO_VERSION_CODE", "1")
 
+// The release key (P-30): the keystore file, its password, the key's alias and the key's password.
+// `just android keystore-create` makes the key; the workflow writes it into a temporary file. A
+// debug build, the tests and lint need none of them; a release build stops without them.
+val releaseSigningNames = listOf(
+    "NEO_ANDROID_KEYSTORE_FILE",
+    "NEO_ANDROID_KEYSTORE_PASSWORD",
+    "NEO_ANDROID_KEY_ALIAS",
+    "NEO_ANDROID_KEY_PASSWORD",
+)
+val releaseSigning = releaseSigningNames.associateWith { fromEnvironment(it, "") }
+val missingReleaseSigning = releaseSigningNames.filter { releaseSigning.getValue(it).isEmpty() }
+
 // A value as a Java string literal in BuildConfig.
 fun javaString(value: String): String =
     "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
@@ -39,6 +51,24 @@ android {
         buildConfigField("String", "BUILD_MOMENT", javaString(buildMoment))
     }
 
+    signingConfigs {
+        if (missingReleaseSigning.isEmpty()) {
+            create("release") {
+                storeFile = file(releaseSigning.getValue("NEO_ANDROID_KEYSTORE_FILE"))
+                storeType = "PKCS12"
+                storePassword = releaseSigning.getValue("NEO_ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = releaseSigning.getValue("NEO_ANDROID_KEY_ALIAS")
+                keyPassword = releaseSigning.getValue("NEO_ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.findByName("release")
+        }
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
@@ -56,6 +86,18 @@ android {
 kotlin {
     compilerOptions {
         allWarningsAsErrors.set(true)
+    }
+}
+
+// Without the release key, Gradle would make an unsigned release APK. The build stops instead, as
+// soon as the tasks are planned and before any runs, when they include packaging the release APK.
+gradle.taskGraph.whenReady {
+    if (missingReleaseSigning.isNotEmpty() && hasTask("${project.path}:packageRelease")) {
+        throw GradleException(
+            "A release build is signed with NeO Gallery's release key, so it needs " +
+                "${releaseSigningNames.joinToString(", ")}. Not set: " +
+                "${missingReleaseSigning.joinToString(", ")}.",
+        )
     }
 }
 

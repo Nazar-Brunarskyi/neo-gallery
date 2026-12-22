@@ -1,0 +1,101 @@
+# Builds the Android app, signs it with NeO Gallery's release key and publishes the APK as a dated
+# GitHub Release (P-30). Started by hand only (D-40); the app is released from the commit the run is
+# started on. It does not run Validate first; run that when you want to look. The repository
+# variable NEO_SERVER_URL must hold the server's address: the output ServerUrl of Deploy server.
+#
+# It runs on the self-hosted runner on the owner's Mac, by its label neo-android-release (D-61,
+# P-30), so the run waits in the queue until the owner starts the runner with `just runner-start`.
+# The environment android-release holds the release key (`just android keystore-create` prints what
+# goes there): the secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and
+# ANDROID_KEY_PASSWORD, and the variable ANDROID_CERT_SHA256.
+name: Release Android
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: release-android
+
+jobs:
+  release:
+    runs-on: neo-android-release
+    environment: android-release
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # Nothing after the checkout uses git credentials, so none are left on the runner.
+        # clean: false keeps target/ and the Gradle build folders from the last run; that is the
+        # build cache.
+        with:
+          persist-credentials: false
+          clean: false
+
+      # The Mac's own tools are not installed here: they come from `just deps-install` and Android
+      # Studio, and are only checked.
+      - name: Check the tools
+        run: |
+          just deps-check base
+          just deps-check android
+
+      # The app shows this moment at the bottom, and the tag, the title and the version code are
+      # made from it, so it is fixed once, before the build.
+      - name: Fix the build moment
+        run: sh scripts/build-moment.sh >> "$GITHUB_ENV"
+
+      # The app is built with the server's address in it, so a missing or wrong address stops the
+      # run here, before the long build. No token here. The script checks it again before it publishes.
+      - name: Check the server address
+        run: |
+          case "${NEO_SERVER_URL:-}" in
+              https://?*) ;;
+              *)
+                  echo "NEO_SERVER_URL must be the server's address and start with https:// (got '${NEO_SERVER_URL:-}'). Set the repository variable NEO_SERVER_URL to the output ServerUrl of Deploy server." >&2
+                  exit 1
+                  ;;
+          esac
+        env:
+          NEO_SERVER_URL: ${{ vars.NEO_SERVER_URL }}
+
+      # The key is decoded from the environment, never from the script's text, into the run's own
+      # temporary folder, readable only by the owner's user. "Remove the keystore" deletes it.
+      - name: Write the keystore
+        run: |
+          umask 077
+          if [ -z "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+              echo "The secret ANDROID_KEYSTORE_BASE64 of the environment android-release is missing. just android keystore-create prints what goes there." >&2
+              exit 1
+          fi
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/neo-android-release.jks"
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+
+      # The core and the app are built here, without the token, so no build script or plugin can
+      # read it. Only this step gets the signing passwords. The server's address, the moment and the
+      # version code go into the app; the build stops when a signing variable is missing.
+      - name: Build the app
+        run: |
+          just core bindings
+          just android build-release
+        env:
+          NEO_SERVER_URL: ${{ vars.NEO_SERVER_URL }}
+          NEO_ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/neo-android-release.jks
+          NEO_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          NEO_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          NEO_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+      # Only this step gets the token. The recipe never builds, so no build script sees the token:
+      # it checks the token and the server's address again, refuses an APK signed with any key but
+      # the recorded one, and makes the tag and the release in one call, from the commit this run is on.
+      - name: Publish the release
+        run: just android deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEO_SERVER_URL: ${{ vars.NEO_SERVER_URL }}
+          NEO_ANDROID_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
+
+      # The key is deleted whether the run passed, failed or was cancelled.
+      - name: Remove the keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/neo-android-release.jks"

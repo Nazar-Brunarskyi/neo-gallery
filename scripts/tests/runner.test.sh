@@ -78,4 +78,27 @@ else
 fi
 rm -rf "$root/github-runner"
 
+# 9: setup on a Mac with Apple silicon registers the runner with its four labels and no default
+# label. Stubs stand in for uname, curl, shasum, tar and gh; the runner's config.sh, which the
+# stub tar unpacks, records its arguments. Nothing is downloaded or registered.
+stub=$(mktemp -d "$TEST_TMP/stub.XXXXXX")
+printf '#!/bin/sh\ncase "$1" in -s) echo Darwin ;; -m) echo arm64 ;; esac\n' >"$stub/uname"
+printf '#!/bin/sh\nwhile [ $# -gt 0 ]; do if [ "$1" = -o ]; then : >"$2"; shift; fi; shift; done\n' >"$stub/curl"
+printf '#!/bin/sh\ncat >/dev/null\n' >"$stub/shasum"
+cat >"$stub/tar" <<'EOF'
+#!/bin/sh
+printf '#!/bin/sh\nfor a in "$@"; do printf "[%%s]" "$a"; done >config.log\n' >config.sh
+chmod +x config.sh
+EOF
+printf '#!/bin/sh\necho a-token\n' >"$stub/gh"
+chmod +x "$stub/uname" "$stub/curl" "$stub/shasum" "$stub/tar" "$stub/gh"
+expect_ok "9 setup on a Mac" env PATH="$stub:$PATH" sh "$root/scripts/runner.sh" setup
+if grep -qF '[--no-default-labels][--labels][neo-macos-release,neo-deploy,neo-validate,neo-android-release]' \
+    "$root/github-runner/config.log" 2>/dev/null; then
+    pass
+else
+    fail_case "9b the runner's labels" "$(cat "$root/github-runner/config.log" 2>/dev/null)"
+fi
+rm -rf "$root/github-runner"
+
 finish
