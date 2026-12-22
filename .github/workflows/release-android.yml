@@ -44,9 +44,10 @@ jobs:
       - name: Fix the build moment
         run: sh scripts/build-moment.sh >> "$GITHUB_ENV"
 
-      # The app is built with the server's address in it, so a missing or wrong address stops the
-      # run here, before the long build. No token here. The script checks it again before it publishes.
-      - name: Check the server address
+      # The app is built with the server's address in it, and published only when its certificate
+      # matches ANDROID_CERT_SHA256, so a wrong address or a missing certificate stops the run here,
+      # before the long build. No token here. The publish step checks both again.
+      - name: Check the server address and the certificate
         run: |
           case "${NEO_SERVER_URL:-}" in
               https://?*) ;;
@@ -55,8 +56,13 @@ jobs:
                   exit 1
                   ;;
           esac
+          if [ -z "${NEO_ANDROID_CERT_SHA256:-}" ]; then
+              echo "The variable ANDROID_CERT_SHA256 of the environment android-release is not set: the release certificate's SHA-256, which just android keystore-create printed." >&2
+              exit 1
+          fi
         env:
           NEO_SERVER_URL: ${{ vars.NEO_SERVER_URL }}
+          NEO_ANDROID_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
 
       # The key is decoded from the environment, never from the script's text, into the run's own
       # temporary folder, readable only by the owner's user. "Remove the keystore" deletes it.
@@ -71,13 +77,16 @@ jobs:
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
 
-      # The core and the app are built here, without the token, so no build script or plugin can
-      # read it. Only this step gets the signing passwords. The server's address, the moment and the
-      # version code go into the app; the build stops when a signing variable is missing.
+      # The core for Android and its Kotlin bindings, with neither the token nor the signing values,
+      # so no cargo build script, macro, cargo-ndk or uniffi can read them.
+      - name: Build the core's bindings
+        run: just core bindings
+
+      # Only Gradle gets the signing values, and still no token, so no build script or plugin can
+      # read it. The server's address, the moment and the version code go into the app; the build
+      # stops when a signing variable is missing.
       - name: Build the app
-        run: |
-          just core bindings
-          just android build-release
+        run: just android build-release
         env:
           NEO_SERVER_URL: ${{ vars.NEO_SERVER_URL }}
           NEO_ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/neo-android-release.jks

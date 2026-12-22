@@ -67,11 +67,16 @@ else
 fi
 
 # 2: with no password in the environment, keytool asks for it: no password option is passed.
-# The default file is $HOME/.neo-gallery/android-release.jks.
+# The default file is $HOME/.neo-gallery/android-release.jks; its folder, which exists here and is
+# readable by all, ends up readable by its owner only.
+mkdir -p "$home/.neo-gallery"
+chmod 755 "$home/.neo-gallery"
 reset
 expect_ok "2 creates the default keystore" keystore
 default="$home/.neo-gallery/android-release.jks"
 if [ -f "$default" ]; then pass; else fail_case "2b no file at $default"; fi
+mode=$(ls -ld "$home/.neo-gallery" | cut -c 1-10)
+if [ "$mode" = "drwx------" ]; then pass; else fail_case "2f the key's folder is the owner's only" "$mode"; fi
 want="[-genkeypair][-keystore][$default][-storetype][PKCS12][-alias][neo-gallery][-keyalg][RSA][-keysize][4096][-validity][36525][-dname][CN=NeO Gallery]"
 if [ "$(head -n 1 "$logs/keytool.log")" = "$want" ]; then
     pass

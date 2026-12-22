@@ -89,10 +89,11 @@ kotlin {
     }
 }
 
-// Without the release key, Gradle would make an unsigned release APK. The build stops instead, as
-// soon as the tasks are planned and before any runs, when they include packaging the release APK.
+// Without the release key, Gradle would make an unsigned release APK or bundle. The build stops
+// instead, as soon as the tasks are planned and before any runs, when they include packaging either.
 gradle.taskGraph.whenReady {
-    if (missingReleaseSigning.isNotEmpty() && hasTask("${project.path}:packageRelease")) {
+    val packagesRelease = listOf("packageRelease", "bundleRelease").any { hasTask("${project.path}:$it") }
+    if (missingReleaseSigning.isNotEmpty() && packagesRelease) {
         throw GradleException(
             "A release build is signed with NeO Gallery's release key, so it needs " +
                 "${releaseSigningNames.joinToString(", ")}. Not set: " +

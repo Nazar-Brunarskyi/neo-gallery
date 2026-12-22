@@ -76,7 +76,11 @@ It runs with no Gradle or Kotlin daemon, so no process that outlives it keeps th
 
 The workflow "Release Android" (`.github/workflows/release-android.yml`) writes the key into the
 run's temporary folder, builds the core and the release APK without the GitHub token, then runs
-`just android deploy` with it, and deletes the key whether the run passed or failed.
+`just android deploy` with it, and deletes the key whether the run passed or failed. Only a runner
+killed in the middle of a job, by a crash or a power cut, skips that last step: the key then stays,
+protected by its password and readable only by the owner's user, as `neo-android-release.jks` in
+the runner's temporary folder until the runner's next job empties it. To remove it at once:
+`rm -f github-runner/_work/_temp/neo-android-release.jks`.
 `just android deploy` never builds: it refuses outside GitHub Actions, then
 `scripts/check-cert.sh` reads the APK's certificate with the newest `apksigner` of the SDK's
 build-tools and refuses it unless it matches `NEO_ANDROID_CERT_SHA256`, ignoring case and colons;

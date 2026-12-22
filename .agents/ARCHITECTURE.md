@@ -559,8 +559,10 @@ is not three numbers. (P-30) `[proposed]`
 environment `android-release`, which holds the release key and its passwords as the secrets
 `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and
 `ANDROID_KEY_PASSWORD`, and the certificate's SHA-256 as the variable `ANDROID_CERT_SHA256`. It
-decodes the key into the run's temporary folder, builds the core and the release APK without the
-token, with the passwords only in that step, then `just android deploy`, which never builds, checks
+checks the server address and that `ANDROID_CERT_SHA256` is set before the build, decodes the key
+into the run's temporary folder, builds the core's bindings with neither the token nor the signing
+values, then the release APK without the token, with the signing values only in that Gradle step,
+then `just android deploy`, which never builds, checks
 the APK's certificate against `ANDROID_CERT_SHA256` with `apksigner` and publishes it through
 `scripts/release.sh`; a last step deletes the key whatever happened. The version code is
 `NEO_VERSION_CODE` (`YYDDDHHMM`, UTC). (P-30) `[proposed]`

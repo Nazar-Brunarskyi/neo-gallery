@@ -43,9 +43,10 @@ list_options=""
 [ -z "${JAVA_HOME:-}" ] || PATH="$JAVA_HOME/bin:$PATH"
 command -v keytool >/dev/null 2>&1 || fail "keytool is missing: it comes with a JDK 21. Install it with: just deps-install android"
 
-# The folder holds a key, so only its owner reads it.
+# The folder holds a key, so only its owner reads it; umask does not narrow a folder that exists.
 umask 077
 mkdir -p "$(dirname -- "$store")"
+chmod 700 "$(dirname -- "$store")"
 
 # The options are words without spaces, so they are split on purpose.
 # shellcheck disable=SC2086

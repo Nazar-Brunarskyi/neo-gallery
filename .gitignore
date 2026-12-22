@@ -3,6 +3,8 @@
 # Signing keys: the Android release key lives outside the repository (just android keystore-create)
 *.jks
 *.keystore
+*.p12
+*.pfx
 
 # Rust
 /target/
