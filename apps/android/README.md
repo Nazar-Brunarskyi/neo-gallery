@@ -20,9 +20,11 @@ of its Gradle distribution; library versions are in `gradle/libs.versions.toml`.
   SDK Tools, "NDK (Side by side)". `cargo-ndk` finds it in the SDK folder.
 - SDK Platform 37.2 (Android 17), installed the same way, on the SDK Platforms tab.
 
-`scripts/env.sh`, which every recipe of this folder sources, sets `ANDROID_HOME` to Android
-Studio's SDK folder and, on macOS, `JAVA_HOME` to the installed JDK 21, or to the JDK 21 bundled
-with Android Studio, when they are not set already.
+`scripts/env.sh`, which every recipe of this folder and `just core bindings` source, sets
+`ANDROID_HOME` to Android Studio's SDK folder when it is not set. When `JAVA_HOME` is not set and
+the `java` on PATH is not version 21, it sets `JAVA_HOME`, on macOS, to the installed JDK 21 or to
+the JDK 21 bundled with Android Studio. It stops with a message naming what is missing: the SDK,
+Platform 37.2, the NDK or a JDK 21.
 
 ## Commands
 
@@ -34,5 +36,6 @@ just android run       # install the debug APK on the connected device or runnin
 ```
 
 A local build asks the server at `http://10.0.2.2:8787`, which is how the emulator reaches
-`just server dev` on the computer. `NEO_SERVER_URL` and `NEO_BUILD_MOMENT` change the address and
+`just server dev` on the computer. There is no network security config: the network runs in the
+Rust core over its own sockets, which Android's config does not govern. `NEO_SERVER_URL` and `NEO_BUILD_MOMENT` change the address and
 the moment shown at the bottom of the screen; `NEO_VERSION_CODE` sets the version code.

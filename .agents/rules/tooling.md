@@ -15,6 +15,8 @@ paths:
 - **POSIX sh only.** `[check: sh -n <script>]` No bash-only syntax, no PowerShell. On Windows
   recipes run in Git Bash. (I-15)
 - **Quote every path; no absolute paths.** `[review]` A path may contain a space, and the scripts' tests run in a folder whose name has one. (I-14)
+  The one exception is a system tool's fixed install location, quoted, such as `/usr/libexec/java_home`:
+  it is the same on every machine of that system, while a path into the repository or a user's folder is not.
 - **Zone recipes in the zone's `justfile`; cross-zone order in the root one.** `[review]`
 - **Shared verbs.** `[review]` `dev` or `run`, `build`, `test`, `lint`, `fmt`. Add a verb only when none fits.
 - **A comment above every recipe.** `[check: just --list --list-submodules]` It becomes the description.

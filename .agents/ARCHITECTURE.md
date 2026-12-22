@@ -281,7 +281,7 @@ The rules that keep the design intact. Each names what catches a violation: a co
 | I-11 | Shared UI runs in Chrome 109 and Firefox ESR 115. | `[review]`, later a lint |
 | I-12 | Long-lived keys never reach a browser. Keys that come from an account are temporary and leave the device on sign-out. | `[review]` |
 | I-13 | Every deploy goes through this stage's CDK roles. The deployer user can do nothing but hand work to them, their rights are exact lists with no wildcard, except CloudFront's (D-66), and every role a stack creates carries the permissions boundary. | `just test-scripts` (`scripts/tests/aws-scripts.test.sh`, `aws-permissions.test.sh`), the CDK app's test of the synthesized template (`just aws test`), `[review]` |
-| I-14 | No AWS account id, region or absolute path in code. | `[review]` |
+| I-14 | No AWS account id, region or absolute path in code; a system tool's fixed install location is not such a path. | `[review]` |
 | I-15 | Every script is POSIX sh and quotes its paths. | `sh -n`, `[review]` |
 | I-16 | Every GitHub Actions workflow is started by hand. | `just check-workflows` |
 

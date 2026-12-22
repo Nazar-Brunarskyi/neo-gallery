@@ -29,6 +29,7 @@ jobs:
           just deps-check base
           just deps-check infra
           just deps-check web
+          just deps-check android
 
       - name: Install JavaScript dependencies
         run: just install
