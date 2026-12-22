@@ -349,6 +349,81 @@ else
     fail_case "8b the CloudFront statement sits under a comment that names D-66"
 fi
 
+# Prints the lines of the resource <name>, from its key to the next resource, comments left
+# out: <file> <name>
+resource_block() {
+    awk -v target="$2" '
+        $0 ~ ("^  " target ":$") { inside = 1; print; next }
+        inside && $0 ~ /^  [A-Za-z]/ { exit }
+        inside && $0 !~ /^ *#/ { print }
+    ' "$1"
+}
+
+# The server's secret (task 17a): one per stage, in this template so that its values outlive
+# "Infrastructure down"; created empty, never with a value; deleted with the stack.
+resource_block "$TEMPLATE" ServerSecret >"$TEST_TMP/secret"
+for line in \
+    '    Type: AWS::SecretsManager::Secret' \
+    '      Name: !Sub neo-${Stage}-server' \
+    "      SecretString: '{}'"; do
+    if grep -qxF -- "$line" "$TEST_TMP/secret"; then
+        pass
+    else
+        fail_case "10 the resource ServerSecret has the line '$line'" "$(tr '\n' ' ' <"$TEST_TMP/secret" | head -c 200)"
+    fi
+done
+if grep -qE 'DeletionPolicy|UpdateReplacePolicy|GenerateSecretString' "$TEST_TMP/secret"; then
+    fail_case "10b the secret is deleted with the stack and holds no generated value"
+else
+    pass
+fi
+
+# The boundary lets a role read that secret and nothing else of Secrets Manager. The six question
+# marks are the six characters that Secrets Manager adds to a secret's ARN.
+if json=$(policy_json "$TEMPLATE" Boundary); then
+    expected='{"Sid":"ServerReadsItsSecret","Effect":"Allow","Action":"secretsmanager:GetSecretValue","Resource":"arn:aws:secretsmanager:ap-southeast-4:123456789012:secret:neo-abcdefghijabcdefghij-server-??????"}'
+    case "$json" in
+        *"$expected"*) pass ;;
+        *) fail_case "10c the boundary allows GetSecretValue on the server's secret only" "$json" ;;
+    esac
+else
+    fail_case "10c the boundary could be read from the template"
+fi
+# A star after the name would also match the secret of a stage named <stage>-server
+# (neo-dev-server-server-AbCdEf): every secret ARN in the template ends in exactly six ?.
+# Prints every secret ARN that is not neo-${Stage}-server-??????, or "none" when the file has no
+# secret ARN at all: <file>
+odd_secret_arns() {
+    arns=$(grep -oE ':secret:[^ ]*' "$1" || true)
+    if [ -z "$arns" ]; then
+        echo none
+    else
+        printf '%s\n' "$arns" | grep -vxF ':secret:neo-${Stage}-server-??????' || true
+    fi
+}
+expect_silent "10f every secret ARN is neo-\${Stage}-server-?????? (six ?, no star)" odd_secret_arns "$TEMPLATE"
+cat >"$bad" <<'EOF2'
+    Resource: !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:neo-${Stage}-server-*
+    Resource: !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:neo-${Stage}-server-??????
+EOF2
+expect_out "10g the check finds a star after the secret's name" ":secret:neo-\${Stage}-server-*" odd_secret_arns "$bad"
+actions=$(grep -oE 'secretsmanager:[A-Za-z]+' "$TEMPLATE" | sort -u | tr '\n' ' ')
+if [ "$actions" = "secretsmanager:GetSecretValue " ]; then
+    pass
+else
+    fail_case "10d the one Secrets Manager action of the template is GetSecretValue" "$actions"
+fi
+# CloudFormation creates and deletes the secret as the admin, with this template; the stacks
+# need no right on it, and the server role reads it through its own inline policy.
+if json=$(policy_json "$TEMPLATE" ExecutionPolicy); then
+    case "$json" in
+        *secretsmanager*) fail_case "10e the execution policy has no Secrets Manager right" ;;
+        *) pass ;;
+    esac
+else
+    fail_case "10e the execution policy could be read from the template"
+fi
+
 # The change set is the one up.sh names for the stage, so a stage cannot touch the change
 # sets of another.
 if grep -qF 'changeSet/neo-${Stage}-deploy/*' "$TEMPLATE"; then

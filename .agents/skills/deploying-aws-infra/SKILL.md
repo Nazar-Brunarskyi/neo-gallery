@@ -11,8 +11,8 @@ Each stage has a permanent deployer user, `neo-<stage>-deployer`, that can do no
 work to the stage's own CDK roles. One CloudFormation template,
 `infrastructure/aws/permissions/deployer.yaml`, holds the user, the cut-down CDK bootstrap (the
 deploy role, the file-upload role, the role CloudFormation works as, the asset bucket, the version
-parameter), the execution policy and the permissions boundary. The admin applies it once; after
-that, deploys run in GitHub Actions with the deployer's key.
+parameter), the execution policy, the permissions boundary and the server's secret (P-31). The
+admin applies it once; after that, deploys run in GitHub Actions with the deployer's key.
 
 There are three levels (D-48): the deployer's commands on the admin's machine; the infrastructure
 stack `neo-<stage>-infra`, which `up` and `down` handle; and the app stacks, the server stack
@@ -35,7 +35,7 @@ permission.
 | `just aws whoami` | anyone | machine | shows the identity the scripts would use |
 | `just aws deployer-create` | admin | machine | applies the template; if the user has no key, creates one and prints it once |
 | `just aws deployer-rotate` | admin | machine | creates a new key, prints it once, deletes the old one after the owner answers `yes`; with two keys, creates nothing and deletes the older one on `yes` or the newer one on `lost` |
-| `just aws deployer-delete` | admin, asks first | machine | refuses while `neo-<stage>-web`, `neo-<stage>-server` or `neo-<stage>-infra` exists and says to run "Infrastructure down"; otherwise deletes the keys, empties the asset bucket and removes the stack |
+| `just aws deployer-delete` | admin, asks first | machine | refuses while `neo-<stage>-web`, `neo-<stage>-server` or `neo-<stage>-infra` exists and says to run "Infrastructure down"; otherwise deletes the keys, empties the asset bucket and removes the stack, the server's secret and its values with it |
 | `just aws up` | the deployer | Actions: "Infrastructure up", on the owner's Mac (runner label `neo-deploy`) | `cdk deploy --exclusively` of the infrastructure stack |
 | `just aws down` | the deployer | Actions: "Infrastructure down", on the owner's Mac (runner label `neo-deploy`) | `cdk destroy` of the web stack, then the server stack, then the infrastructure stack, and stops at the first failure; a stack that is not deployed counts as destroyed |
 | `just server deploy` | the deployer | Actions: "Deploy server", on the owner's Mac (runner label `neo-deploy`) | `just server build`, then `cdk deploy --exclusively` of the server stack |

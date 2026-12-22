@@ -46,6 +46,11 @@ describe('server stack, stage dev', () => {
     expect(fn.Properties?.LoggingConfig).toEqual({ LogGroup: 'neo-dev-server' });
   });
 
+  test('2b: the function gets the name of its secret, neo-dev-server, as NEO_SERVER_SECRET, and no other variable', () => {
+    const [fn] = ofType(resources, 'AWS::Lambda::Function');
+    expect(fn.Properties?.Environment).toEqual({ Variables: { NEO_SERVER_SECRET: 'neo-dev-server' } });
+  });
+
   test('3: one function URL with no authentication', () => {
     const urls = ofType(resources, 'AWS::Lambda::Url');
     expect(urls).toHaveLength(1);
@@ -102,5 +107,8 @@ describe('server stack, stage prod', () => {
     expect(JSON.stringify(ofType(resources, 'AWS::Lambda::Function')[0].Properties?.Role)).toMatch(
       /:role\/neo-prod-server"/,
     );
+    expect(ofType(resources, 'AWS::Lambda::Function')[0].Properties?.Environment).toEqual({
+      Variables: { NEO_SERVER_SECRET: 'neo-prod-server' },
+    });
   });
 });

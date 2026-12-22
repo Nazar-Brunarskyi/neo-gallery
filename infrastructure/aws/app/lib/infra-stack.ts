@@ -47,6 +47,16 @@ export class InfraStack extends Stack {
             }),
           ],
         }),
+        // The secret belongs to the deployer template, so it outlives this stack; the role finds
+        // it by its name. The boundary allows exactly this.
+        'read-secret': new iam.PolicyDocument({
+          statements: [
+            new iam.PolicyStatement({
+              actions: ['secretsmanager:GetSecretValue'],
+              resources: [Fn.sub(n.serverSecretArns)],
+            }),
+          ],
+        }),
       },
     });
 

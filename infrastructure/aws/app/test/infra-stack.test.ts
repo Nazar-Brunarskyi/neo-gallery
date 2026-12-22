@@ -34,21 +34,40 @@ const asList = (value: unknown) => (Array.isArray(value) ? value : [value]);
 describe('infrastructure stack, stage dev', () => {
   const { artifact, template, resources } = synth('dev');
 
-  test('1: the role neo-dev-server, under the boundary, writing only to its log group', () => {
+  test('1: the role neo-dev-server, under the boundary, writing only to its log group and reading only its secret', () => {
     expect(ofType(resources, 'AWS::IAM::Role')).toHaveLength(2);
     const role = roleNamed(resources, 'neo-dev-server');
     expect(role).toBeDefined();
     expect(JSON.stringify(role?.Properties?.PermissionsBoundary)).toContain('policy/neo-dev-boundary');
     const statements = statementsOf(role);
-    expect(statements).toHaveLength(1);
-    expect(statements[0].Action).toEqual(['logs:CreateLogStream', 'logs:PutLogEvents']);
+    expect(statements).toHaveLength(2);
+    const logs = statements.find((s: any) => asList(s.Action).includes('logs:PutLogEvents'));
+    expect(logs.Action).toEqual(['logs:CreateLogStream', 'logs:PutLogEvents']);
     // The log group's own ARN already ends in ':*'; adding another would make ':*:*'.
-    expect(JSON.stringify(statements[0].Resource)).not.toContain(':*:*');
+    expect(JSON.stringify(logs.Resource)).not.toContain(':*:*');
     const logGroupId = Object.keys(resources).find(
       (k) => resources[k].Type === 'AWS::Logs::LogGroup' && resources[k].Properties?.LogGroupName === 'neo-dev-server',
     );
     // The resource is the log group's ARN alone: one entry, not '*'.
-    expect(statements[0].Resource).toEqual({ 'Fn::GetAtt': [logGroupId, 'Arn'] });
+    expect(logs.Resource).toEqual({ 'Fn::GetAtt': [logGroupId, 'Arn'] });
+  });
+
+  test('1b: the server role may only read the secret neo-dev-server, by the ARN pattern the boundary allows', () => {
+    const statements = statementsOf(roleNamed(resources, 'neo-dev-server'));
+    const secret = statements.filter((s: any) =>
+      asList(s.Action).some((a: string) => a.startsWith('secretsmanager:')),
+    );
+    expect(secret).toHaveLength(1);
+    expect(secret[0].Effect).toBe('Allow');
+    expect(asList(secret[0].Action)).toEqual(['secretsmanager:GetSecretValue']);
+    // A secret's ARN ends in a hyphen and six characters Secrets Manager picks: six question marks
+    // match exactly those. A star would also match the secret of a stage named dev-server
+    // (neo-dev-server-server-AbCdEf). Partition, region and account stay placeholders (I-14).
+    expect(secret[0].Resource).toEqual({
+      'Fn::Sub': 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:neo-dev-server-??????',
+    });
+    expect(JSON.stringify(secret[0].Resource)).not.toContain('*');
+    expect(ofType(resources, 'AWS::SecretsManager::Secret')).toHaveLength(0);
   });
 
   test('2: two log groups, neo-dev-server and neo-dev-web-deploy, each with a retention', () => {
@@ -199,6 +218,9 @@ describe('infrastructure stack, other stages and bad input', () => {
     const { resources, artifact } = synth('prod');
     expect(artifact.stackName).toBe('neo-prod-infra');
     expect(roleNamed(resources, 'neo-prod-server')).toBeDefined();
+    expect(JSON.stringify(statementsOf(roleNamed(resources, 'neo-prod-server')))).toContain(
+      ':secret:neo-prod-server-??????',
+    );
     expect(roleNamed(resources, 'neo-prod-web-deploy')).toBeDefined();
     expect(ofType(resources, 'AWS::Logs::LogGroup').map((g) => g.Properties?.LogGroupName).sort()).toEqual([
       'neo-prod-server',

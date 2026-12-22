@@ -30,6 +30,8 @@ export class ServerStack extends Stack {
       code: lambda.Code.fromAsset(props.serverAsset),
       role,
       logGroup,
+      // The name of the server's secret, never a value: the secret is in permissions/deployer.yaml.
+      environment: { NEO_SERVER_SECRET: n.serverSecret },
     });
 
     // Public, with no AWS authentication: clients prove who they are with a sign-in token.

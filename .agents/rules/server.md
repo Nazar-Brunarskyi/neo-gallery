@@ -17,6 +17,9 @@ replaces it. (D-59)
 - **Packaged as a zip with `cargo lambda`.** `[check: just server build]` Not as a container. (D-10)
 - **Request and response types live in `neo-api`.** `[check: the compiler]` The core compiles
   against them, so a change there is a change to the core. (I-7)
+- **The server's own secrets live in the secret `neo-<stage>-server`.** `[review]` Its name reaches
+  the Lambda as `NEO_SERVER_SECRET`; a value never goes into code, a Lambda environment variable,
+  `.env` or git. (P-31)
 - **The server's AWS rights are defined in `infrastructure/aws`.** `[review]` If you need a new one, change
   it there under the infra rules; do not work around it in code.
 - **Tests sit beside the code they test, in their own file.** `[review]` In `apps/server`, a file `<name>.rs` is

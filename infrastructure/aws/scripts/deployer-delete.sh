@@ -1,5 +1,8 @@
 #!/bin/sh
-# Admin removes the stage's deployer user, its keys, the CDK bootstrap and the policies.
+# Admin removes the stage's deployer user, its keys, the CDK bootstrap, the policies and the
+# server's secret with its values. CloudFormation deletes the secret with
+# ForceDeleteWithoutRecovery (the DeletionPolicy page of the CloudFormation Template Reference),
+# so no recovery window holds its name and a later deployer-create can make it again.
 # Refuses while the web, the server or the infrastructure stack exists: their roles use the
 # boundary this removes, and their deploys the CDK roles. Also clears a half-made stack left by a failed first deployer-create:
 # no user, or no bucket.
@@ -71,4 +74,4 @@ fi
 aws cloudformation delete-stack --stack-name "$DEPLOYER_STACK"
 aws cloudformation wait stack-delete-complete --stack-name "$DEPLOYER_STACK"
 
-echo "The deployer of stage $STAGE is gone: the user, its keys, the CDK bootstrap and the policies."
+echo "The deployer of stage $STAGE is gone: the user, its keys, the CDK bootstrap, the policies and the server's secret."

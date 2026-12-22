@@ -83,7 +83,7 @@ workflow again.
 | Command (the admin's machine) | What it does |
 |---|---|
 | `just aws deployer-rotate` | a new key, printed once; the old one is deleted after you answer `yes`. Run again with two keys, it creates nothing and deletes the older one on `yes`, or the newer one on `lost` (never saved) |
-| `just aws deployer-delete` | removes the user, its keys, the bootstrap and the policies; asks first, and refuses while `neo-<stage>-web`, `neo-<stage>-server` or `neo-<stage>-infra` exists: run "Infrastructure down" first |
+| `just aws deployer-delete` | removes the user, its keys, the bootstrap, the policies and the server's secret with its values; asks first, and refuses while `neo-<stage>-web`, `neo-<stage>-server` or `neo-<stage>-infra` exists: run "Infrastructure down" first |
 
 To remove a stage: "Infrastructure down", then `just aws deployer-delete`.
 
@@ -97,11 +97,27 @@ from `apps/web/dist` and refuses without the deployer's keys, with a profile, or
 Recorded for later, not built: `just desktop deploy macos`, `just desktop deploy windows` and
 `just android deploy` (stage 3).
 
+## The server's secret
+
+Each stage has one Secrets Manager secret, `neo-<stage>-server`, for the server's own secrets
+later (sign-in, keys). `permissions/deployer.yaml` creates it with the value `{}`, so it lives as
+long as the deployer: values entered in AWS outlive "Infrastructure down" and "Infrastructure up".
+The server's role may read it (`secretsmanager:GetSecretValue`, nothing else), and the Lambda gets
+its name, never a value, as the environment variable `NEO_SERVER_SECRET`. Nothing reads it yet, and
+no recipe writes values: that comes with the first real secret.
+
+Values never go into git, `.env`, the template or a GitHub variable. Never change `SecretString`
+in the template: CloudFormation would replace the values entered in AWS. `just aws
+deployer-delete` deletes the secret and its values at once, with no recovery window
+(CloudFormation deletes it with `ForceDeleteWithoutRecovery`), so its name is free for the next
+`deployer-create`. `NEO_SERVER_URL` is not a secret: it stays a GitHub variable, since it is
+public and the builds read it.
+
 ## What is here
 
 | Folder | What |
 |---|---|
-| `permissions/` | `deployer.yaml`: the deployer user, the stage's cut-down CDK bootstrap (three roles, the asset bucket, the version parameter), the execution policy and the permissions boundary; CloudFront's statements are the one recorded exception to exact names (D-66) |
+| `permissions/` | `deployer.yaml`: the deployer user, the stage's cut-down CDK bootstrap (three roles, the asset bucket, the version parameter), the execution policy, the permissions boundary and the server's secret; CloudFront's statements are the one recorded exception to exact names (D-66) |
 | `scripts/` | the sh scripts that `just aws ...` calls |
 | `app/` | the CDK app: the infrastructure stack, the server stack and the web stack, `just aws lint`, `test` and `build` (`cdk synth`) |
 
@@ -111,4 +127,5 @@ Recorded for later, not built: `just desktop deploy macos`, `just desktop deploy
 - `Deploy server` has run once and created the server stack; a run that updates it is untried.
 - No run of `just aws deployer-delete` against the account is recorded.
 - The deployer of stage `dev` exists, and the infrastructure and server stacks were created with the rights in the template as they were then. The execution policy is still a first list, which the untried steps above may complete.
+- The server's secret is in the template and has never been created: the deployer of stage `dev` was made before it, so `just aws deployer-create` runs again before the next "Infrastructure up": it creates the secret and lets the boundary allow the server role's new right.
 - The web hosting and the web stack have never been deployed, and "Deploy web" has never run. Their rights in `permissions/deployer.yaml` are a first list, read from the synthesized templates and not yet tried; the deployer of stage `dev` does not have them until `just aws deployer-create` runs again.

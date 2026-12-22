@@ -436,3 +436,19 @@ Spec: "App skeletons: one button through the core on web, desktop and Android, a
 **Changed.** Nothing yet.
 
 **Outcome.** Nothing yet.
+
+## P-31: The server's secret is one Secrets Manager secret per stage, in the deployer template
+
+Status: proposed, 2026-12-22
+
+**Before.** The server held no secret. The stage's permanent part, `infrastructure/aws/permissions/deployer.yaml`, held the deployer user, the cut-down CDK bootstrap, the execution policy and the permissions boundary; the boundary let a stack's role write the server's logs and let the web version's helper copy the site in. The server's role `neo-<stage>-server` in the infrastructure stack could only write its logs, and the Lambda had no environment variable. The only value the builds read, `NEO_SERVER_URL`, is a GitHub repository variable (P-27).
+
+**Decision.** The owner asked on 2026-12-22 for a place for the server's own secrets, for sign-in and keys later, and approved this design: one Secrets Manager secret per stage, named `neo-<stage>-server`, created with the empty value `{}`, which only the server may read, with its name, never a value, given to the Lambda; values never in git. It is a resource of the deployer template, not of a CDK stack. The reason: values entered by hand must outlive "Infrastructure down" and "Infrastructure up", and a secret deleted with a stack and made again would meet a name that Secrets Manager holds for 7 to 30 days after an ordinary delete. A secret in a CDK stack would go with "Infrastructure down" on both counts; no other place is recorded. The entry is proposed: the owner approved the design, and the plan records it as the author's.
+
+**Agreed.** The template's resource `ServerSecret`, `AWS::SecretsManager::Secret`, `Name: neo-${Stage}-server`, `SecretString: '{}'`. The server's role gets `secretsmanager:GetSecretValue` on `arn:<partition>:secretsmanager:<region>:<account>:secret:neo-<stage>-server-??????`, where the six question marks are the six characters Secrets Manager adds to a secret's ARN, and the boundary allows exactly that action on that resource. Six question marks, not a star, because a star would also match the secret of a stage named `<stage>-server`, as the Secrets Manager User Guide warns (https://docs.aws.amazon.com/secretsmanager/latest/userguide/auth-and-access_iam-policies.html). The execution policy gains nothing, since CloudFormation creates the secret as the admin and the role's inline policy is already allowed. The Lambda gets the environment variable `NEO_SERVER_SECRET` with the secret's name. The server does not read it yet, and no recipe writes values: that comes with the first real secret. `NEO_SERVER_URL` stays a GitHub variable: it is public and the builds read it.
+
+**Done.** 2026-12-22: Task 17a of the plan "App Skeletons and Deploys", `2026-12-21-app-skeletons-and-deploys.md`, kept out of git by D-31, on the branch `work/app-skeletons`: `deployer.yaml` gained the secret and the boundary's statement `ServerReadsItsSecret`; `infrastructure/aws/app/lib/names.ts` gained the secret's name and ARN pattern, the infrastructure stack's server role an inline policy `read-secret`, and the server stack the variable `NEO_SERVER_SECRET`. The CloudFormation Template Reference, on the page of the `DeletionPolicy` attribute (https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-attribute-deletionpolicy.html), says "The default behavior of CloudFormation is to delete the secret with the ForceDeleteWithoutRecovery flag", so deleting the deployer stack frees the name at once and `deployer-delete.sh` makes no Secrets Manager call of its own; it says the secret is deleted with its values. Tested with `just aws test` and `just test-scripts`; never run against a real account.
+
+**Changed.** Nothing yet.
+
+**Outcome.** Nothing yet.

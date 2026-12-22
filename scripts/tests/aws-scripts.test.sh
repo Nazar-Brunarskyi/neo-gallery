@@ -274,6 +274,10 @@ expect_ok "6e deployer-delete once the three stacks are gone" run "$root" deploy
 assert "6f every key is deleted" logged "$root" "iam delete-access-key --user-name neo-dev-deployer --access-key-id AKIAOLDKEY"
 assert "6g the bucket is emptied" logged "$root" "s3 rm s3://neo-dev-cdk-assets-fake --recursive"
 assert "6h the stack is deleted" logged "$root" "cloudformation delete-stack --stack-name neo-dev-deployer"
+# The server's secret goes with the stack: CloudFormation deletes it with no recovery window, so
+# the script makes no Secrets Manager call of its own.
+assert "6n no Secrets Manager call" [ "$(calls "$root" "secretsmanager")" -eq 0 ]
+assert "6o the message names the secret" out_has "the server's secret"
 
 # 15: deployer-delete empties only a bucket whose name is the stage's asset bucket.
 for name in "neo-prod-cdk-assets-fake" "someone-elses-bucket" ""; do

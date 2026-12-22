@@ -2,7 +2,8 @@ AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
   NeO Gallery: the deployer user of one stage and the stage's own CDK bootstrap,
   cut down from the stock one (three roles, an asset bucket, a version parameter),
-  with the execution policy and the permissions boundary. Applied by the admin with
+  with the execution policy and the permissions boundary, and the server's secret,
+  created empty. Applied by the admin with
   `just aws deployer-create`, removed with `just aws deployer-delete`. It creates no access
   key: deployer-create creates the key and prints it once.
 
@@ -76,6 +77,20 @@ Resources:
             Condition:
               Bool:
                 aws:SecureTransport: 'false'
+
+  # The server's own secrets, for sign-in and keys later; nothing reads it yet. It lives here, in
+  # the stage's permanent part, so that values entered by hand outlive "Infrastructure down" and
+  # "up". The template holds no value, only an empty JSON object: never write a value here or
+  # anywhere in git, and never change SecretString, since a change would replace the values
+  # entered by hand. When this stack is deleted, CloudFormation deletes the secret with
+  # ForceDeleteWithoutRecovery, so its name is free again at once. The server role reads it (the
+  # boundary below); the Lambda gets its name as NEO_SERVER_SECRET.
+  ServerSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: !Sub neo-${Stage}-server
+      Description: The server's own secrets for this stage. Values are entered in AWS, never in git.
+      SecretString: '{}'
 
   # The version the CDK app checks before a deploy. 34 is the stock template this one is cut from.
   BootstrapVersion:
@@ -420,8 +435,9 @@ Resources:
               - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/neo-${Stage}-cdk-execution
               - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/neo-${Stage}-boundary
 
-  # The most a role made by a stack may ever do: write the server's logs, and for the web
-  # version's helper, read the site's zip, copy it into the hosting bucket and write its logs.
+  # The most a role made by a stack may ever do: write the server's logs and read the server's
+  # secret, and for the web version's helper, read the site's zip, copy it into the hosting
+  # bucket and write its logs.
   Boundary:
     Type: AWS::IAM::ManagedPolicy
     Properties:
@@ -436,6 +452,13 @@ Resources:
               - logs:CreateLogStream
               - logs:PutLogEvents
             Resource: !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:neo-${Stage}-server:*
+          # Secrets Manager ends a secret's ARN in a hyphen and six characters of its own: the six
+          # ? match exactly those. A star would also match neo-${Stage}-server-server-<six>, the
+          # secret of a stage named <stage>-server.
+          - Sid: ServerReadsItsSecret
+            Effect: Allow
+            Action: secretsmanager:GetSecretValue
+            Resource: !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:neo-${Stage}-server-??????
           - Sid: WriteWebDeployLogs
             Effect: Allow
             Action:

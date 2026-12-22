@@ -18,6 +18,12 @@ export function names(stage: string) {
     serverStack: `${prefix}-server`,
     // The Lambda function, its role and its log group share one name.
     server: `${prefix}-server`,
+    // The server's secret, which permissions/deployer.yaml creates, and every ARN it can have:
+    // Secrets Manager ends a secret's ARN in a hyphen and six characters of its own, which the six
+    // question marks match exactly. A star would also match the secret of a stage named
+    // `${stage}-server`.
+    serverSecret: `${prefix}-server`,
+    serverSecretArns: `arn:\${AWS::Partition}:secretsmanager:\${AWS::Region}:\${AWS::AccountId}:secret:${prefix}-server-??????`,
     // The web version: its stack, its hosting bucket, and the role, log group and function of the
     // helper that copies the site into the bucket, which share one name.
     webStack: `${prefix}-web`,

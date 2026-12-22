@@ -147,7 +147,7 @@ All `[decided]` unless marked.
 ├── tools/
 │   └── eslint/           the project's own ESLint plugin, with its tests: `just test-lint-rules`
 ├── infrastructure/aws/
-│   ├── permissions/      deployer.yaml: the deployer user, the cut-down CDK bootstrap and the policies (CloudFormation)
+│   ├── permissions/      deployer.yaml: the deployer user, the cut-down CDK bootstrap, the policies and the server's secret (CloudFormation)
 │   ├── app/              CDK app: the infrastructure stack, the server stack and the web stack
 │   └── scripts/          sh scripts behind `just aws ...`
 ├── .github/workflows/    validate.yml, infrastructure-up.yml, infrastructure-down.yml, deploy-server.yml, deploy-web.yml, release-desktop-macos.yml and release-android.yml, all started by hand only
@@ -365,6 +365,13 @@ group by their fixed names, with no CloudFormation export, and every deploy is `
 not been built, the CDK app gives the server stack a placeholder, which `up` and `down` never
 deploy. (P-22) `[proposed]`
 
+**The server's secret.** Each stage has one Secrets Manager secret, `neo-<stage>-server`, for the
+server's own secrets (sign-in, keys). It is a resource of the deployer template, not of a stack,
+created with the value `{}`, so values entered in AWS outlive "Infrastructure down"; deleting the
+deployer deletes it with no recovery window. The server's role may only `GetSecretValue` on it,
+which the boundary allows and nothing else does, and the Lambda gets its name, never a value, as
+`NEO_SERVER_SECRET`. Values never go into git. Nothing reads it yet. (P-31) `[proposed]`
+
 The infrastructure stack also holds the web version's hosting (D-62, D-63) `[decided]`: the bucket
 `neo-<stage>-web-<account>-<region>`, private, TLS only, read only by the CloudFront distribution
 through origin access control; the distribution, HTTPS only, the cheapest price class,
@@ -380,6 +387,7 @@ CDK app gives the web stack a placeholder page. (P-22) `[proposed]` The pieces o
 | Part | Purpose | When |
 |---|---|---|
 | Lambda `neo-<stage>-server`, a zip, with a public function URL and its role and log group | the account server | stage 1: a skeleton that answers `GET /health` with its version (P-14) `[proposed]` and `GET /random`, a number from 1 to 100, for the app skeletons (D-59) `[decided]`; the stack outputs the function URL as `ServerUrl` |
+| Secrets Manager secret `neo-<stage>-server`, empty until a value is entered in AWS | the server's own secrets | in the deployer template; read by nothing yet (P-31) `[proposed]` |
 | Aurora Serverless v2, PostgreSQL, private in a VPC | accounts and the storages attached to them | with the account feature (D-35) `[decided]`, (P-15) `[proposed]` |
 | Cognito | sign-in; one user for now, registration closed | with the account feature (P-04) `[proposed]` |
 | S3 + CloudFront | hosting of the web version: a private bucket behind CloudFront, at CloudFront's own address; the stack outputs it as `WebUrl` | in the infrastructure stack, written and not deployed yet (D-62, D-63) `[decided]` |
