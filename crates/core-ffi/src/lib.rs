@@ -16,7 +16,12 @@ pub struct RandomNumber {
 }
 
 /// What a call of the core failed with: the kind and a short message for the screen.
+///
+/// Flat: Kotlin gets one exception per kind whose `message` is the core's message, from
+/// `Display`. With fields, UniFFI's Kotlin declares a property `message` next to
+/// `Throwable.message`, which does not compile.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Error)]
+#[uniffi(flat_error)]
 pub enum CoreError {
     Network { message: String },
     Server { message: String },
@@ -117,6 +122,13 @@ mod tests {
                 message: "text".to_string()
             }
         );
+    }
+
+    #[test]
+    fn an_error_shows_as_its_message_alone() {
+        // Kotlin's exception message is this text: the error is flat.
+        let error = CoreError::from(core_error(CoreErrorKind::Server));
+        assert_eq!(error.to_string(), "text");
     }
 
     #[test]

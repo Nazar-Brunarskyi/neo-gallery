@@ -263,6 +263,8 @@ Spec: "App skeletons: one button through the core on web, desktop and Android, a
 
 **Done.** 2026-12-21: the macOS app is identified as `com.neogallery.desktop` in `apps/desktop/src-tauri/tauri.conf.json`, with the product name "NeO Gallery", by Task 14 of the plan `2026-12-21-app-skeletons-and-deploys.md`. The Android identifier is not done yet.
 
+2026-12-22: the Android app is identified as `com.neogallery.app`, both its `applicationId` and its namespace, in `apps/android/app/build.gradle.kts`, with the name "NeO Gallery"; the Kotlin bindings of the core are in the package `com.neogallery.core`, by Task 16 of the plan `2026-12-21-app-skeletons-and-deploys.md`.
+
 **Changed.** Nothing yet.
 
 **Outcome.** Nothing yet.
@@ -299,6 +301,8 @@ Spec: "App skeletons: one button through the core on web, desktop and Android, a
 
 2026-12-21: the desktop app reads `NEO_SERVER_URL` in `apps/desktop/src-tauri/build.rs` when the crate is compiled (default `http://127.0.0.1:8787`, re-run when it changes) and `NEO_BUILD_MOMENT` through `apps/desktop/vite.config.ts` (default empty), by Task 14 of the plan `2026-12-21-app-skeletons-and-deploys.md`. The Android part is not done yet.
 
+2026-12-22: the Android app reads `NEO_SERVER_URL` (default `http://10.0.2.2:8787`, the emulator's address of the machine it runs on) and `NEO_BUILD_MOMENT` (default empty) in `apps/android/app/build.gradle.kts` into the build-config values `SERVER_URL` and `BUILD_MOMENT`; an empty variable counts as unset. `NEO_VERSION_CODE` (default `1`) is the version code and the moment the version name (default `dev`), by Task 16 of the plan `2026-12-21-app-skeletons-and-deploys.md`.
+
 **Changed.** 2026-12-21: the server sets `Access-Control-Allow-Origin: *` on every response of its router, by a layer in `apps/server/src/app.rs`, not on `GET /random` alone: otherwise a 404, 405 or 5xx reads in a browser as a network error. An error AWS Lambda answers itself, such as a 502, still has no header.
 
 **Outcome.** Nothing yet.
@@ -314,7 +318,7 @@ Spec: "App skeletons: one button through the core on web, desktop and Android, a
 
 **Agreed.** Android is a Gradle project in Kotlin with a module `app` and a module `core-bindings`, which holds the generated Kotlin and the native libraries, neither committed. It has one activity, one Compose screen with the same four states and the same bottom line as the React screen, and one `ViewModel` that calls the core (I-8). `rust-toolchain.toml` gains the two Android targets.
 
-**Done.** Nothing yet.
+**Done.** 2026-12-22: `apps/android` is a Gradle project with the modules `app` and `core-bindings`, the Gradle wrapper committed. The app is Compose with Material 3, one activity, one screen with the four states and the bottom line, and `RandomViewModel` over a `RandomSource`, which is the core in the app and a fake in its unit tests; `minSdk` 26, compiled against Android 17 with its minor release 37.2 (the Compose libraries need 37.1 or later) and targeting 37, for `arm64-v8a` and `x86_64`. No dependency-injection library and no HTTP library: the network is `neo-ffi`'s. By Task 16 of the plan `2026-12-21-app-skeletons-and-deploys.md`.
 
 **Changed.** Nothing yet.
 

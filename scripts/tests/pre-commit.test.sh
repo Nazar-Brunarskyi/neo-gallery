@@ -54,6 +54,10 @@ expect_out "8k the desktop shell, whose formatting the core lint checks" "just c
     list apps/desktop/src-tauri/src/lib.rs
 expect_out "8l the shared packages run both lints once" "just core types${nl}just core wasm${nl}just web lint${nl}just desktop lint" \
     list packages/ui/src/index.ts apps/desktop/src/main.tsx apps/web/src/main.tsx
+expect_out "8m the Android app, whose lint reads the core's Kotlin bindings" "just core bindings${nl}just android lint" \
+    list apps/android/app/src/main/kotlin/com/neogallery/app/MainActivity.kt
+expect_out "8n the Android checks run once" "just core bindings${nl}just android lint" \
+    list apps/android/app/build.gradle.kts apps/android/gradle/libs.versions.toml apps/android/settings.gradle.kts
 
 run_in() { # folder env-assignment command...
     folder=$1

@@ -53,6 +53,8 @@ Spec: "App skeletons: one button through the core on web, desktop and Android, a
 
 2026-12-21: `src-tauri` (the crate `neo-desktop`) holds a `Core` over `reqwest` with rustls, the ring provider and bundled root certificates, in Tauri's state, and exposes the command `random_number`, which returns the core's `RandomNumber` or its `CoreError` unchanged, by Task 14 of the plan `2026-12-21-app-skeletons-and-deploys.md`. Its tests run the command against a `Core` with a fake `HttpClient`. The Android app is not built yet.
 
-**Changed.** Nothing yet.
+2026-12-22: `just core bindings` builds `neo-ffi` for Android with `cargo-ndk` and generates its Kotlin, and the Android app calls `NeoCore` through them, by Task 16 of the plan `2026-12-21-app-skeletons-and-deploys.md`.
+
+**Changed.** 2026-12-22: the error of `neo-ffi` is a flat UniFFI error: in Kotlin each kind is a `CoreException` whose `message` is the core's message, read from `Display`. With fields, UniFFI 0.33 gives each Kotlin case a property `message` beside `Throwable.message`, which does not compile. `crates/core-ffi/uniffi.toml` asks for Android code that runs from Android 8.0 (`android`, `java_8_compatible`): without them the bindings call `Reference.reachabilityFence`, which needs Android 9, on every call. By Task 16 of the plan `2026-12-21-app-skeletons-and-deploys.md`.
 
 **Outcome.** Nothing yet.

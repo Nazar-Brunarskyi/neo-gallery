@@ -17,8 +17,9 @@ app in `infrastructure/aws/app` exists and describes three stacks, the infrastru
 version's hosting), the server and the web version; the web stack has not been deployed yet. The
 web version in `apps/web` exists: a Vite + React site that mounts the shared random number screen over the
 WebAssembly core. The desktop app in `apps/desktop` exists: a Tauri 2 app for macOS (Apple silicon)
-whose Rust side, `src-tauri` (crate `neo-desktop`), holds the core and exposes one command, over the same React screen. The Android app is not generated yet; its folder has a
-`README.md` that says how it will be created. Six GitHub workflows, Validate, Infrastructure up, Infrastructure
+whose Rust side, `src-tauri` (crate `neo-desktop`), holds the core and exposes one command, over the same React screen. The Android app in `apps/android` exists: a Gradle project in Kotlin
+and Jetpack Compose with one screen over the core's Kotlin bindings, which `just core bindings`
+generates; it has not run on a device or an emulator yet. Six GitHub workflows, Validate, Infrastructure up, Infrastructure
 down, Deploy server, Deploy web and Release desktop macOS, exist. The first four have run: Validate, and the other three against stage
 `dev`, where the server was first deployed on 2026-12-21; Deploy web and Release desktop macOS have not run yet. Do not assume code exists: look.
 
@@ -85,6 +86,11 @@ just desktop build        # the macOS bundle, the .app and the .dmg, under targe
 just desktop deploy macos # GitHub Actions only: publish the built .dmg as a dated GitHub Release
 just desktop lint         # ESLint and tsc over apps/desktop and packages/, then clippy on src-tauri
 just desktop test         # the tests of apps/desktop and packages/, and cargo test on src-tauri
+just core bindings        # build the core for Android and generate its Kotlin bindings (git-ignored)
+just build-android        # the bindings, then the debug APK in apps/android/app/build/outputs/apk/debug
+just android lint         # Android lint on the app and the bindings
+just android test         # the unit tests of the Android app
+just android run          # install the debug APK on the connected device or emulator
 just web test             # the tests of apps/web and packages/
 just build-web            # types, WebAssembly and the static site in apps/web/dist
 just check-agents         # rules, skills, roles and links are consistent

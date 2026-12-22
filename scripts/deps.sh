@@ -46,6 +46,15 @@ install_package() {
     esac
 }
 
+# A tool is installed when its command is on PATH and, for java, also runs: macOS ships a
+# /usr/bin/java that only says no JDK is installed.
+installed() { # command
+    command -v "$1" >/dev/null 2>&1 || return 1
+    case "$1" in
+        java) java -version >/dev/null 2>&1 ;;
+    esac
+}
+
 matched=0
 missing=0
 
@@ -58,7 +67,7 @@ while read -r row_group command macos windows; do
 
     if [ "$system" = macos ]; then package=$macos; else package=$windows; fi
 
-    if command -v "$command" >/dev/null 2>&1; then
+    if installed "$command"; then
         printf 'ok        %-13s\n' "$command"
     elif [ "$action" = install ]; then
         printf 'install   %-13s %s\n' "$command" "$package"

@@ -16,7 +16,9 @@ its name (see D-57), and left both stacks of stage `dev` deployed, with the serv
 to the Mac.
 The web version exists, a Vite + React site that mounts the random number screen over the
 WebAssembly core. The desktop app exists, a Tauri 2 app for macOS (Apple silicon) that mounts the
-same screen over a Tauri command into the core; the Android app is not generated yet.
+same screen over a Tauri command into the core. The Android app exists, Kotlin and Jetpack
+Compose with one screen of the same four states over the core's Kotlin bindings; it has run in
+its unit tests, not yet on a device or an emulator.
 
 Every statement that is a choice carries a status:
 
@@ -132,7 +134,7 @@ All `[decided]` unless marked.
 ├── apps/
 │   ├── desktop/          React UI + src-tauri (macOS, Windows 10+): package @neo/desktop, crate neo-desktop; macOS only so far
 │   ├── web/              web version (Vite + React): package @neo/web
-│   ├── android/          Kotlin + Jetpack Compose, a standalone Gradle project
+│   ├── android/          Kotlin + Jetpack Compose, a standalone Gradle project: modules app (com.neogallery.app) and core-bindings (generated, not in git)
 │   └── server/           account server (Rust, AWS Lambda): package neo-server
 ├── crates/
 │   ├── core/             shared logic: package neo-core
@@ -293,7 +295,8 @@ The rules that keep the design intact. Each names what catches a violation: a co
 - **Verbs.** The same in every zone: `dev` or `run`, `build`, `test`, `lint`, `fmt`.
 - **Cross-zone order.** `build-android` builds the core for Android and generates Kotlin bindings,
   then runs Gradle. `build-web` generates the core's TypeScript types, builds the core as WebAssembly, then the site;
-  `just lint` and `just test` generate the same two inputs before `web lint` and `web test`.
+  `just lint` and `just test` generate the same two inputs before `web lint` and `web test`, and the
+  Kotlin bindings before `android lint` and `android test`.
 - **Shell.** Every recipe and script is POSIX sh. `[decided]` On Windows it runs in Git Bash. `[proposed]`
 - **Desktop builds.** `just desktop build` builds for the system it runs on: the macOS app on macOS, the Windows app on Windows.
   Only the macOS build exists so far: it is for Apple silicon, an `.app` and a `.dmg` with an ad-hoc signature (D-67), and

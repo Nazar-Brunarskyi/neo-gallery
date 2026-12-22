@@ -1,16 +1,23 @@
-# Module `android`: the Android app (Kotlin + Jetpack Compose).
-# The project is not generated yet: see README.md in this folder.
+# Module `android`: the Android app (Kotlin + Jetpack Compose) over the core's Kotlin bindings.
+# Every recipe sources scripts/env.sh first, which finds the Android SDK and a JDK 21.
 
-# build a debug APK
-build:
-    ./gradlew assembleDebug
+# build the debug APK, app/build/outputs/apk/debug/app-debug.apk (just build-android builds the core first)
+build: _bindings
+    . scripts/env.sh && ./gradlew assembleDebug
 
-# install on a connected device or emulator
-run:
-    ./gradlew installDebug
+# install the debug APK on the connected device or running emulator
+run: _bindings
+    . scripts/env.sh && ./gradlew installDebug
 
-test:
-    ./gradlew test
+# run the unit tests of the app
+test: _bindings
+    . scripts/env.sh && ./gradlew test
 
-lint:
-    ./gradlew lint
+# run Android lint on the app and the bindings, with warnings as errors in the app
+lint: _bindings
+    . scripts/env.sh && ./gradlew lint
+
+# stop with a message when the core's generated Kotlin bindings are missing
+[private]
+_bindings:
+    @test -d "core-bindings/src/main/kotlin" || { echo "Run just core bindings first."; exit 1; }

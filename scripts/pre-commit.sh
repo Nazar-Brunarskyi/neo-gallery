@@ -50,6 +50,7 @@ docs=0
 core=0
 web=0
 desktop=0
+android=0
 server=0
 aws=0
 workflows=0
@@ -85,6 +86,9 @@ while IFS= read -r path || [ -n "$path" ]; do
         apps/desktop/src-tauri/*) core=1 ;;
     esac
     case "$path" in
+        apps/android/*) android=1 ;;
+    esac
+    case "$path" in
         apps/server/*) server=1 ;;
     esac
     case "$path" in
@@ -106,6 +110,8 @@ if [ "$web" -eq 1 ] || [ "$desktop" -eq 1 ]; then
 fi
 [ "$web" -eq 0 ] || printf 'just web lint\n' >>"$CHECKS"
 [ "$desktop" -eq 0 ] || printf 'just desktop lint\n' >>"$CHECKS"
+# The Android lint compiles against the core's generated Kotlin bindings.
+[ "$android" -eq 0 ] || printf 'just core bindings\njust android lint\n' >>"$CHECKS"
 [ "$server" -eq 0 ] || printf 'just server lint\n' >>"$CHECKS"
 [ "$aws" -eq 0 ] || printf 'just aws lint\n' >>"$CHECKS"
 [ "$workflows" -eq 0 ] || printf 'just check-workflows\n' >>"$CHECKS"

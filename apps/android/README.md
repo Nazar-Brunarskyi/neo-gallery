@@ -1,7 +1,38 @@
 # Android app
 
-A native app in Kotlin and Jetpack Compose. Not generated yet.
+A native app in Kotlin and Jetpack Compose with Material 3: one screen that asks the account
+server for a number through the shared Rust core. It is a Gradle project with two modules:
 
-Create the project in Android Studio (the Empty Activity template with Compose) in this folder. Keep the `justfile`. Android Studio is installed separately: the `dependencies` file lists only the JDK and `cargo-ndk`.
+- `app`: the app, `com.neogallery.app`. Its unit tests run on the computer, against a fake core.
+- `core-bindings`: the core's Kotlin bindings (package `com.neogallery.core`) and its native
+  libraries for `arm64-v8a` and `x86_64`. `just core bindings` generates both into
+  `core-bindings/src/main`; they are never committed.
 
-The core is used through generated Kotlin bindings: `just build-android` builds the core for Android first, then runs Gradle.
+The Gradle wrapper (`gradlew`, `gradlew.bat`, `gradle/wrapper/`) is committed, with the checksum
+of its Gradle distribution; library versions are in `gradle/libs.versions.toml`.
+
+## What a build needs
+
+- A JDK 21 and `cargo-ndk`: `just deps-install android`.
+- Android Studio, installed separately; it brings the Android SDK. The `dependencies` file does not
+  list it.
+- The Android NDK, installed through Android Studio: Settings, Languages & Frameworks, Android SDK,
+  SDK Tools, "NDK (Side by side)". `cargo-ndk` finds it in the SDK folder.
+- SDK Platform 37.2 (Android 17), installed the same way, on the SDK Platforms tab.
+
+`scripts/env.sh`, which every recipe of this folder sources, sets `ANDROID_HOME` to Android
+Studio's SDK folder and, on macOS, `JAVA_HOME` to the installed JDK 21, or to the JDK 21 bundled
+with Android Studio, when they are not set already.
+
+## Commands
+
+```
+just build-android     # the core for Android, its Kotlin bindings, then the debug APK
+just android test      # the unit tests of the app
+just android lint      # Android lint on both modules
+just android run       # install the debug APK on the connected device or running emulator
+```
+
+A local build asks the server at `http://10.0.2.2:8787`, which is how the emulator reaches
+`just server dev` on the computer. `NEO_SERVER_URL` and `NEO_BUILD_MOMENT` change the address and
+the moment shown at the bottom of the screen; `NEO_VERSION_CODE` sets the version code.

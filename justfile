@@ -54,16 +54,15 @@ runner-start:
 runner-remove:
     sh scripts/runner.sh remove
 
-# Add android below once that app is generated.
 # A zone joins the pre-commit hook (scripts/pre-commit.sh) when it joins lint and test.
 
 # lint every zone that exists
 [group('check')]
-lint: core::lint server::lint aws::lint core::types core::wasm web::lint desktop::lint
+lint: core::lint server::lint aws::lint core::types core::wasm web::lint desktop::lint core::bindings android::lint
 
 # test every zone that exists
 [group('check')]
-test: core::test server::test aws::test core::types core::wasm web::test desktop::test test-scripts test-lint-rules
+test: core::test server::test aws::test core::types core::wasm web::test desktop::test core::bindings android::test test-scripts test-lint-rules
 
 # check that the agent files (rules, skills, roles, links) are consistent
 [group('check')]
